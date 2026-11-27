@@ -3,13 +3,14 @@
 Punto de partida para retomar desde cualquier estación. `PENDIENTES.md` es la
 bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 
-> **Servidor al día hasta `0bae30a` (27/11/2026).** El usuario subió
+> **Servidor al día hasta `b568241` (27/11/2026).** El usuario subió
 > `despliegue/parche_0bae30a.zip` (14 archivos desde `a4bdf6d`, más el
-> `UPDATE` de `nucleo_ajustes` de REG-PNP), con todo el punto 12 de §3. El
-> siguiente parche se arma desde ahí:
-> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only 0bae30a HEAD -- app public sql config)`.
+> `UPDATE` de `nucleo_ajustes` de REG-PNP), con todo el punto 12 de §3, y
+> después `despliegue/parche_b568241.zip` (lo de abajo). El siguiente parche
+> se arma desde ahí:
+> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only b568241 HEAD -- app public sql config)`.
 >
-> **Hecho después de `0bae30a` (27/11), por subir:** campo **Edad** en los
+> **Subido el 27/11 (`parche_b568241`):** campo **Edad** en los
 > dos registros PNP, otras enfermedades y febriles (`enfermedad.unidades_edad`:
 > años, meses, días), y fecha de nacimiento o edad obligatoria al crear y
 > editar (`CasosController::errorRegistroSinEdad()`): RENIEC no da la fecha y
