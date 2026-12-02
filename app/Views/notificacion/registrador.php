@@ -130,6 +130,8 @@ $ico = [
         <label class="ns-confirma"><input type="checkbox" name="confirmo" value="1" id="confirmoCierre" required>
           <span>Confirmo que <b>no hay más casos</b> por notificar en la SE <?= $semana ?> en <?= e($nombreEst) ?>.</span></label>
         <button type="submit" class="btn btn-primary ns-cerrar" id="btnCerrar" disabled<?= $diasFebrilesBloquean ? ' data-bloqueado="1" title="Falta notificar días del registro de febriles"' : '' ?>><?= $ico['candado'] ?>Cerrar SE <?= $semana ?></button>
+        <?php // Qué falta para cerrar (2026-12-02): con el botón deshabilitado no se veía por qué. Lo llena notificacion-semanal.js. ?>
+        <p class="hint" id="faltaCierre" aria-live="polite" style="margin:8px 0 0;text-align:center" hidden></p>
       </form>
     <?php else: ?>
       <div class="card tarjeta ns-cierre">

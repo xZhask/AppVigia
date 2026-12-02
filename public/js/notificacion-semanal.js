@@ -31,7 +31,18 @@ document.addEventListener('DOMContentLoaded', function () {
     var boton = document.getElementById('btnCerrar');
     // data-bloqueado: faltan días del registro de febriles (obligatorio desde 2026-11-15).
     var listo = function () { return !boton.dataset.bloqueado && confirmo.checked && (!motivo || motivo.value.trim() !== ''); };
-    var actualizar = function () { boton.disabled = !listo(); };
+    // Qué falta, bajo el botón (2026-12-02), en el orden del formulario.
+    var falta = document.getElementById('faltaCierre');
+    var queFalta = function () {
+      if (boton.dataset.bloqueado) return 'Falta notificar días del registro de febriles (ver el aviso de arriba).';
+      if (motivo && motivo.value.trim() === '') return 'Escribe el motivo del cierre tardío.';
+      if (!confirmo.checked) return 'Marca la confirmación de que no hay más casos.';
+      return '';
+    };
+    var actualizar = function () {
+      boton.disabled = !listo();
+      if (falta) { falta.textContent = queFalta(); falta.hidden = !falta.textContent; }
+    };
     confirmo.addEventListener('change', actualizar);
     if (motivo) motivo.addEventListener('input', actualizar);
     actualizar();
