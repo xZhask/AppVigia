@@ -22,6 +22,10 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > `UPDATE enfermedad SET unidades_edad = '["ANIOS","MESES","DIAS"]' WHERE cie10 IN ('REG-PNP', 'REG-FEB');`
 >
 > **Pendiente:**
+> - **Subir `f250365` al servidor** (02/12): bajo «Cerrar SE» se dice qué
+>   falta para cerrar. 2 archivos, sin SQL; no se armó el ZIP. Detalle en `PLAN_DIAGNOSTICOS_NO_VIGILANCIA.md`, punto 1.
+> - **Diagnósticos no sujetos a vigilancia** (hipertensión y obesidad),
+>   acordado el 02/12: plan completo en `PLAN_DIAGNOSTICOS_NO_VIGILANCIA.md`.
 > - **Sábanas DIRSAPOL, fase 3:** para la tabla de equivalencias de
 >   macrorregiones falta **decidir con Epidemiología** quién valida la lista
 >   de unidades.
