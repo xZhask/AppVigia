@@ -1,38 +1,30 @@
-# Hoja de ruta — estado al 2026-11-25
+# Hoja de ruta — estado al 2026-12-10
 
 Punto de partida para retomar desde cualquier estación. `PENDIENTES.md` es la
 bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 
-> **Servidor al día hasta `b568241` (27/11/2026).** El usuario subió
-> `despliegue/parche_0bae30a.zip` (14 archivos desde `a4bdf6d`, más el
-> `UPDATE` de `nucleo_ajustes` de REG-PNP), con todo el punto 12 de §3, y
-> después `despliegue/parche_b568241.zip` (lo de abajo). El siguiente parche
-> se arma desde ahí:
-> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only b568241 HEAD -- app public sql config)`.
+> **Servidor al día hasta `53e7987` (10/12/2026).** El usuario corrió en
+> phpMyAdmin `sql/migraciones/add_registro_sin_vigilancia_servidor.sql`
+> (resultado: 3 secciones, 11 campos, catálogo Sí/No encontrado) y subió
+> `despliegue/parche_53e7987.zip` (25 archivos desde `b568241`). El siguiente
+> parche se arma desde ahí:
+> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only 53e7987 HEAD -- app public sql config)`.
 >
-> **Subido el 27/11 (`parche_b568241`):** campo **Edad** en los
-> dos registros PNP, otras enfermedades y febriles (`enfermedad.unidades_edad`:
-> años, meses, días), y fecha de nacimiento o edad obligatoria al crear y
-> editar (`CasosController::errorRegistroSinEdad()`): RENIEC no da la fecha y
-> los registros quedaban fuera de los grupos de edad. Como en las fichas que
-> ya tenían edad, la fecha es la canónica: con ella la edad se calcula
-> (navegador y servidor) aunque se haya escrito otra. Migración
-> `sql/migraciones/set_reg_pnp_unidades_edad.php` (aplicada en local).
-> **SQL en phpMyAdmin:**
-> `UPDATE enfermedad SET unidades_edad = '["ANIOS","MESES","DIAS"]' WHERE cie10 IN ('REG-PNP', 'REG-FEB');`
+> **Subido el 10/12 (`parche_53e7987`):**
+> - **Diagnósticos no sujetos a vigilancia** (hipertensión y obesidad, §3
+>   punto 13): menú «Otros diagnósticos», registro REG-NOV fuera de la
+>   vigilancia, lista, resumen, historial y Excel.
+> - `f250365`: en Notificación semanal, bajo «Cerrar SE», se dice qué falta
+>   para cerrar.
+>
+> **Antes, el 27/11 (`parche_b568241`):** EDAs e IRAs y formato NOTI (§3,
+> punto 12) y la edad obligatoria en los registros PNP (fecha de nacimiento
+> canónica; `enfermedad.unidades_edad`).
 >
 > **Pendiente:**
-> - **Subir `f250365` al servidor** (02/12): bajo «Cerrar SE» se dice qué
->   falta para cerrar. 2 archivos, sin SQL; no se armó el ZIP. Detalle en `PLAN_DIAGNOSTICOS_NO_VIGILANCIA.md`, punto 1.
-> - **Diagnósticos no sujetos a vigilancia** (hipertensión y obesidad):
->   **hecho y probado en local el 10/12, FALTA SUBIRLO** (§3, punto 13). Va
->   con un SQL en phpMyAdmin: `sql/migraciones/add_registro_sin_vigilancia_servidor.sql`.
 > - **Sábanas DIRSAPOL, fase 3:** para la tabla de equivalencias de
 >   macrorregiones falta **decidir con Epidemiología** quién valida la lista
 >   de unidades.
-> - **EDAs e IRAs y formato NOTI (§3, punto 12): hecho el 26/11, FALTA
->   SUBIRLO.** Va en el próximo parche, con **un UPDATE en phpMyAdmin**
->   (está en el punto 12).
 
 ## 0. Al llegar a una estación (lista corta)
 
@@ -989,7 +981,7 @@ No tocar sin una respuesta explícita.
       - **SQL en phpMyAdmin** (idempotente):
         `UPDATE enfermedad SET nucleo_ajustes = JSON_SET(COALESCE(nucleo_ajustes, '{}'), '$.registrar_y_agregar_otra', TRUE) WHERE cie10 = 'REG-PNP';`
 
-13. **Diagnósticos no sujetos a vigilancia (10/12) — hecho, FALTA SUBIRLO.**
+13. **Diagnósticos no sujetos a vigilancia (10/12) — hecho y SUBIDO al servidor (10/12).**
     Hipertensión arterial y obesidad, para el control de cada establecimiento
     (plan y decisiones en `PLAN_DIAGNOSTICOS_NO_VIGILANCIA.md`). Un registro
     por atención en `caso`, enfermedad `REG-NOV` con
