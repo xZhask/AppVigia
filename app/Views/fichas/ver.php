@@ -86,6 +86,8 @@ $accionEtiquetas = [
     <div class="page-desc"><?= e($caso['enfermedad_nombre']) ?><?= ($dxPnp = diagnosticoDelCaso($caso)) !== null ? ' · ' . e($dxPnp) : '' ?> · <?= e($caso['establecimiento_nombre']) ?></div>
   </div>
   <div class="spacer"></div>
+  <?php // Diagnósticos no sujetos a vigilancia (2026-12-10): los demás registros del paciente. ?>
+  <?php if (($caso['enfermedad_modalidad'] ?? '') === 'SIN_VIGILANCIA'): ?><a class="btn btn-ghost btn-sm" href="/otros-diagnosticos?persona_id=<?= (int) $caso['persona_id'] ?>">Historial del paciente</a><?php endif; ?>
   <?php if ($mostrarClasificacionVer): ?><span class="chip"><span class="dot <?= $c['dot'] ?>"></span> <?= $c['etiqueta'] ?></span><?php endif; ?>
   <?php if ($caso['anulado']): ?>
     <span class="state"><span class="dot st-closed"></span> Anulada</span>

@@ -64,7 +64,10 @@ class Caso extends Model
      */
     private static function condicionesListado(array $filtros): array
     {
-        $condiciones = ['1=1'];
+        // Diagnósticos no sujetos a vigilancia (2026-12-10): nunca van en el
+        // listado de fichas, el Panel ni los reportes de vigilancia, ni aunque
+        // se elija «Todas». Tienen su propia pantalla (DiagnosticoSinVigilancia).
+        $condiciones = ["e.modalidad <> 'SIN_VIGILANCIA'"];
         $parametros = [];
 
         if (!empty($filtros['q'])) {

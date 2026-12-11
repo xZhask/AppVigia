@@ -16,6 +16,7 @@ use App\Controllers\IaasParametrosController;
 use App\Controllers\IaasRondaController;
 use App\Controllers\ImportacionController;
 use App\Controllers\NotificacionSemanalController;
+use App\Controllers\OtrosDiagnosticosController;
 use App\Controllers\PanelController;
 use App\Controllers\RedesController;
 use App\Controllers\ReportesController;
@@ -278,6 +279,14 @@ $router->post('/febriles/sin-casos', function () {
 });
 $router->post('/febriles/sin-casos/anular', function () {
     (new ReportesController())->anularSinFebriles();
+});
+
+// Diagnósticos no sujetos a vigilancia (2026-12-10): hipertensión y obesidad.
+$router->get('/otros-diagnosticos', function () {
+    (new OtrosDiagnosticosController())->index();
+});
+$router->get('/otros-diagnosticos/exportar', function () {
+    (new OtrosDiagnosticosController())->exportar();
 });
 
 // Sábana individual de Epidemiología DIRSAPOL (2026-11-24): nacional, por periodo, solo ADMIN.

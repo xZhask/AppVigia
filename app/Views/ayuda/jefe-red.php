@@ -2,13 +2,14 @@
 // Guía del jefe de red (2026-11-04). Sin datos reales.
 $guiaTitulo = 'Guía del jefe de red';
 $guiaDescripcion = 'Cómo supervisar la notificación y consultar las cifras de su red';
-$guiaFecha = '04/11/2026';
+$guiaFecha = '10/12/2026';
 $indice = [
     'alcance-red'     => ['Qué puede hacer', []],
     'ingreso-red'     => ['Ingresar al sistema', []],
     'seguimiento-red' => ['Seguimiento semanal', ['recordatorios-red' => 'Recordatorios', 'febriles-red' => 'Febriles por día']],
     'panel-red'       => ['Panel', []],
     'reportes-red'    => ['Reportes', []],
+    'otros-dx-red'    => ['Otros diagnósticos', []],
     'problemas-red'   => ['Problemas frecuentes', []],
 ];
 require __DIR__ . '/_inicio.php';
@@ -118,6 +119,12 @@ require __DIR__ . '/_inicio.php';
             <tr><td><b>Barras</b></td><td>En las demás agrupaciones</td></tr>
           </tbody>
         </table></div>
+      </section>
+
+      <section class="guia-seccion" id="otros-dx-red" data-bloque>
+        <h2>Otros diagnósticos <?= $ir('/otros-diagnosticos', 'Abrir Otros diagnósticos') ?></h2>
+        <p>La hipertensión arterial y la obesidad no son de vigilancia: las IPRESS las registran, si quieren, para su propio control. No entran en la notificación semanal, el Panel ni Reportes.</p>
+        <p>En <b>Otros diagnósticos</b> puede consultar los registros de las IPRESS de su red, por periodo y diagnóstico, y el <b>Resumen</b> por mes, sexo y grupo de edad. Pulse el nombre de un paciente para ver su historial. El botón <b>Excel</b> descarga la lista y el resumen. No puede registrar ni corregir.</p>
       </section>
 
       <section class="guia-seccion" id="problemas-red" data-bloque>

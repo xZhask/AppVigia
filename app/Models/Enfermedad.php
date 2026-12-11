@@ -8,10 +8,23 @@ class Enfermedad extends Model
 {
     protected static string $tabla = 'enfermedad';
 
+    /**
+     * Enfermedades activas de la vigilancia. Sin los diagnósticos no sujetos a
+     * vigilancia (modalidad SIN_VIGILANCIA, 2026-12-10): no se notifican, así
+     * que no van en la Notificación semanal, la importación ni los selectores.
+     */
     public static function activas(): array
     {
         return Database::conexion()->query(
-            'SELECT * FROM enfermedad WHERE activo = 1 ORDER BY nombre'
+            "SELECT * FROM enfermedad WHERE activo = 1 AND modalidad <> 'SIN_VIGILANCIA' ORDER BY nombre"
+        )->fetchAll();
+    }
+
+    /** Todas las de la vigilancia (activas o no), para los filtros de listados y reportes. */
+    public static function deVigilancia(): array
+    {
+        return Database::conexion()->query(
+            "SELECT * FROM enfermedad WHERE modalidad <> 'SIN_VIGILANCIA' ORDER BY nombre"
         )->fetchAll();
     }
 
@@ -30,7 +43,7 @@ class Enfermedad extends Model
                         SELECT 1 FROM seccion_def sd WHERE sd.enfermedad_id = e.id
                     ) AS tiene_definicion
                FROM enfermedad e
-              WHERE e.activo = 1
+              WHERE e.activo = 1 AND e.modalidad <> 'SIN_VIGILANCIA'
            ORDER BY e.modalidad = 'REGISTRO',
                     FIELD(e.familia, 'Inmunoprevenibles', 'Metaxénicas y zoonóticas', 'Transmisión hídrica y alimentaria', 'Materno-perinatal y transmisión vertical', 'Otros eventos bajo vigilancia'),
                     tiene_definicion DESC, 
@@ -48,9 +61,20 @@ class Enfermedad extends Model
         return $r ?: null;
     }
 
-    /** ¿Es un registro PNP (enfermedad.modalidad, 2026-10-21) y no una ficha MINSA? */
+    /**
+     * ¿Es un registro ligero y no una ficha MINSA? Los registros PNP
+     * (enfermedad.modalidad REGISTRO, 2026-10-21) y los diagnósticos no
+     * sujetos a vigilancia (SIN_VIGILANCIA, 2026-12-10) usan el mismo
+     * formulario corto, la edad obligatoria y «Registrar y agregar otra».
+     */
     public static function esRegistro(array $enfermedad): bool
     {
-        return ($enfermedad['modalidad'] ?? 'FICHA') === 'REGISTRO';
+        return in_array($enfermedad['modalidad'] ?? 'FICHA', ['REGISTRO', 'SIN_VIGILANCIA'], true);
+    }
+
+    /** ¿Diagnóstico no sujeto a vigilancia (hipertensión, obesidad...)? */
+    public static function esSinVigilancia(array $enfermedad): bool
+    {
+        return ($enfermedad['modalidad'] ?? 'FICHA') === 'SIN_VIGILANCIA';
     }
 }

@@ -19,7 +19,11 @@ if ($calculoTexto !== null): ?>
   <div class="control mono" style="background:var(--paper)">
     <input type="text" name="<?= e($nombreCampo) ?>" value="<?= e($valor) ?>" readonly tabindex="-1" data-calculado="<?= e($calculoTexto) ?>">
   </div>
-  <span class="hint">Iniciales + fecha de nacimiento</span>
+  <span class="hint"><?= e([
+      'iniciales_fecha_nac' => 'Iniciales + fecha de nacimiento',
+      'imc'                 => 'Se calcula: peso / talla²',
+      'clasificacion_imc'   => 'Se calcula del IMC (adultos)',
+  ][$calculoTexto] ?? 'Se calcula al guardar') ?></span>
 </div>
 <?php return; endif;
 // {"formato": "distrito"} (V99, 2026-10-08): el campo es un lugar del PDF

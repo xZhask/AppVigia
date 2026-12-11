@@ -27,7 +27,12 @@ $es = $estados[$caso['estado']];
   <a class="btn btn-ghost" href="/casos/<?= (int) $caso['id'] ?>">Cancelar</a>
 </div>
 
-<form method="post" action="/casos/<?= (int) $caso['id'] ?>">
+<?php // Diagnósticos no sujetos a vigilancia (2026-12-10): ver nueva/index.php.
+$prefijosSinVigilancia = \App\Models\Enfermedad::esSinVigilancia($enfermedad) ? \App\Models\DiagnosticoSinVigilancia::prefijosPorGrupo() : [];
+$campoGrupoNov = $prefijosSinVigilancia ? \App\Models\CampoDef::porClave((int) $enfermedad['id'], 'nov_diagnostico') : null;
+$prefijosDxSinVigilancia = $campoGrupoNov ? ($prefijosSinVigilancia[(string) ($valoresCampos[(int) $campoGrupoNov['id']] ?? '')] ?? '') : '';
+?>
+<form method="post" action="/casos/<?= (int) $caso['id'] ?>"<?= $prefijosSinVigilancia ? ' data-prefijos-dx="' . e($prefijosDxSinVigilancia) . '" data-prefijos-grupos="' . e(json_encode($prefijosSinVigilancia)) . '"' : '' ?>>
   <?= Csrf::campoOculto() ?>
   <script type="application/json" id="mapaCampos"><?= json_encode($mapaClaveNombreCampos, JSON_UNESCAPED_UNICODE) ?></script>
 

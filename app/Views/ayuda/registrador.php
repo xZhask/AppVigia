@@ -2,7 +2,7 @@
 // Guía del registrador (2026-11-04). Sin datos reales.
 $guiaTitulo = 'Guía del registrador';
 $guiaDescripcion = 'Cómo registrar y notificar casos en VIGÍA SPNP';
-$guiaFecha = '04/11/2026';
+$guiaFecha = '10/12/2026';
 $indice = [
     'empezar'        => ['Antes de empezar', []],
     'ingresar'       => ['Ingresar al sistema', ['contrasena' => 'Contraseña']],
@@ -18,6 +18,7 @@ $indice = [
         'b24' => 'VIH/SIDA (B24)',
     ]],
     'registros-pnp'  => ['Registros PNP', []],
+    'otros-diagnosticos' => ['Otros diagnósticos', []],
     'notificacion'   => ['Notificación semanal', []],
     'importar'       => ['Importar desde Excel', []],
     'reportes'       => ['Reportes y descargas', []],
@@ -295,6 +296,26 @@ require __DIR__ . '/_inicio.php';
         <p><b>Dónde verlos.</b> En <b>Fichas</b>, con «Todas las enfermedades», aparecen junto con las fichas MINSA; para ver solo un registro, elíjalo en el filtro de enfermedad. En el Panel y en Reportes no suman con «Todas»: un aviso indica cuántas atenciones quedan fuera.</p>
         <p><b>Edad.</b> En los registros PNP (febriles, EDA, IRA y demás) es obligatorio registrar la <b>fecha de nacimiento</b> o, si no se conoce, la <b>edad</b>, aunque sea aproximada: los registros se cuentan por grupo de edad. RENIEC no entrega la fecha de nacimiento. Si escribe la fecha, la edad se calcula de ella y no se puede cambiar.</p>
         <p><b>Pasar a ficha MINSA.</b> Si el diagnóstico tiene ficha MINSA (por ejemplo, un febril con dengue), al guardar se abre el registro con un aviso. Pulse <b>Pasar a ficha MINSA</b> y llene la ficha; ambos quedan relacionados.</p>
+      </section>
+
+      <section class="guia-seccion" id="otros-diagnosticos" data-bloque>
+        <h2>Otros diagnósticos (no sujetos a vigilancia) <?= $ir('/otros-diagnosticos', 'Abrir Otros diagnósticos') ?></h2>
+        <p>La <b>hipertensión arterial</b> y la <b>obesidad</b> no son de vigilancia epidemiológica. Se registran aparte, para el control del propio establecimiento: no entran en la notificación semanal, el Panel, Reportes, el consolidado ni NOTI, y no tienen plazos. Registrarlas es voluntario.</p>
+        <ol class="guia-pasos">
+          <li>En el menú, pulse <b>Otros diagnósticos</b> y luego <b>Registrar</b>.</li>
+          <li>Llene el paciente (fecha de nacimiento o edad) y la <b>fecha de atención</b>.</li>
+          <li>Elija el <b>diagnóstico</b>. Al pulsar en <b>Diagnóstico CIE-10</b> se despliegan solo sus códigos: I10 a I15 para hipertensión y E66 para obesidad.</li>
+          <li><b>Hipertensión:</b> presión sistólica y diastólica (la diastólica debe ser menor), si es caso nuevo o conocido (control) y si recibe tratamiento.</li>
+          <li><b>Obesidad:</b> peso (kg) y talla (cm). El <b>IMC</b> y su clasificación se calculan solos. En menores de 18 años la clasificación remite a las tablas por edad. El perímetro abdominal es opcional.</li>
+          <li>Pulse <b>Registrar ficha</b> para volver a la lista, o <b>Registrar y agregar otra</b> para cargar el siguiente paciente con el mismo establecimiento y fecha.</li>
+        </ol>
+        <ul>
+          <li><b>Cada control es un registro.</b> Un paciente hipertenso que vuelve cada mes tiene un registro por cada atención.</li>
+          <li><b>Historial del paciente:</b> en la lista, pulse el nombre del paciente; o, dentro de un registro, pulse <b>Historial del paciente</b>. Se ven todas sus atenciones, con la presión o el peso y el IMC de cada una.</li>
+          <li><b>Resumen:</b> la pestaña <b>Resumen</b> cuenta las atenciones por mes y, por sexo y grupo de edad, las atenciones y las personas distintas.</li>
+          <li>La lista y el resumen se descargan en <b>Excel</b> o se imprimen.</li>
+          <li>En el registro de otras enfermedades (Registro PNP), los códigos de hipertensión y obesidad no se aceptan: se registran aquí.</li>
+        </ul>
       </section>
 
       <section class="guia-seccion" id="notificacion" data-bloque>

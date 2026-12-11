@@ -24,8 +24,9 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > **Pendiente:**
 > - **Subir `f250365` al servidor** (02/12): bajo «Cerrar SE» se dice qué
 >   falta para cerrar. 2 archivos, sin SQL; no se armó el ZIP. Detalle en `PLAN_DIAGNOSTICOS_NO_VIGILANCIA.md`, punto 1.
-> - **Diagnósticos no sujetos a vigilancia** (hipertensión y obesidad),
->   acordado el 02/12: plan completo en `PLAN_DIAGNOSTICOS_NO_VIGILANCIA.md`.
+> - **Diagnósticos no sujetos a vigilancia** (hipertensión y obesidad):
+>   **hecho y probado en local el 10/12, FALTA SUBIRLO** (§3, punto 13). Va
+>   con un SQL en phpMyAdmin: `sql/migraciones/add_registro_sin_vigilancia_servidor.sql`.
 > - **Sábanas DIRSAPOL, fase 3:** para la tabla de equivalencias de
 >   macrorregiones falta **decidir con Epidemiología** quién valida la lista
 >   de unidades.
@@ -987,6 +988,57 @@ No tocar sin una respuesta explícita.
         paciente y Reportes › Formatos › NOTI.
       - **SQL en phpMyAdmin** (idempotente):
         `UPDATE enfermedad SET nucleo_ajustes = JSON_SET(COALESCE(nucleo_ajustes, '{}'), '$.registrar_y_agregar_otra', TRUE) WHERE cie10 = 'REG-PNP';`
+
+13. **Diagnósticos no sujetos a vigilancia (10/12) — hecho, FALTA SUBIRLO.**
+    Hipertensión arterial y obesidad, para el control de cada establecimiento
+    (plan y decisiones en `PLAN_DIAGNOSTICOS_NO_VIGILANCIA.md`). Un registro
+    por atención en `caso`, enfermedad `REG-NOV` con
+    `enfermedad.modalidad = 'SIN_VIGILANCIA'`, voluntario y sin plazos.
+    - **Formulario:** se elige el diagnóstico y aparecen solo sus campos (HTA:
+      presión, tipo de caso, tratamiento; obesidad: peso, talla, IMC y
+      clasificación calculados, perímetro abdominal). La lista CIE-10 se
+      acota al grupo (I10–I15, E66); el servidor rechaza un código de otro
+      grupo y una diastólica mayor o igual que la sistólica, y recalcula el
+      IMC. Edad obligatoria como en los registros PNP. Sin «Cambiar
+      enfermedad» ni etiqueta de notificación.
+    - **Pantalla `/otros-diagnosticos`** (menú «Otros diagnósticos»): lista por
+      establecimiento, fechas y diagnóstico; pestaña Resumen (por mes, y por
+      sexo y grupo de edad: atenciones y personas); historial del paciente
+      (`?persona_id=`, también desde el registro); Excel e impresión. ADMIN
+      todo, REGISTRADOR su establecimiento, JEFE_RED su red en solo lectura
+      (rutas agregadas a `Auth::RUTAS_JEFE_RED`).
+    - **Fuera de la vigilancia:** `Caso::condicionesListado()` (Fichas,
+      Panel, Reportes, consolidado, contador de pendientes),
+      `Enfermedad::activas()`/`activasConDefinicion()`/`deVigilancia()`,
+      Notificación semanal (conteos y tardías) y `ResumenCatalogo`. REG-PNP
+      rechaza I10–I15 y E66 con un aviso que lleva al módulo.
+    - **Probado (10/12, Playwright):** validaciones, IMC en vivo y guardado,
+      menor de 18 años, sin edad, «Registrar y agregar otra», lista, resumen,
+      historial, Excel, exclusión en Fichas, Panel, Reportes y Notificación
+      semanal, REG-PNP con I10, y accesos de REGISTRADOR y de dos jefes de red
+      (propia y ajena) con usuarios temporales ya borrados.
+    - **Para el servidor:**
+      - Archivos: `app/Controllers/CasosController.php`,
+        `app/Controllers/OtrosDiagnosticosController.php` (nuevo),
+        `app/Controllers/ReportesController.php`, `app/Core/Auth.php`,
+        `app/Core/ayudantes.php`, `app/Models/Caso.php`,
+        `app/Models/DiagnosticoSinVigilancia.php` (nuevo),
+        `app/Models/Enfermedad.php`, `app/Models/NotificacionSemanal.php`,
+        `app/Models/ResumenCatalogo.php`, `app/Views/ayuda/jefe-red.php`,
+        `app/Views/ayuda/registrador.php`, `app/Views/fichas/editar.php`,
+        `app/Views/fichas/ver.php`, `app/Views/layouts/shell.php`,
+        `app/Views/nueva/index.php`,
+        `app/Views/otros-diagnosticos/index.php` (nuevo),
+        `app/Views/partials/campos/texto.php`, `public/index.php` y
+        `public/js/ficha.js`.
+      - **SQL en phpMyAdmin, una sola vez y ANTES de subir los archivos:**
+        `sql/migraciones/add_registro_sin_vigilancia_servidor.sql` (ALTER del
+        ENUM, la enfermedad, sus catálogos, secciones y campos, resueltos por
+        código y nombre, sin ids fijos; probado en una copia de la base:
+        queda idéntico a `cargar_fichas`). La última consulta debe mostrar 3
+        secciones, 11 campos y el catálogo Sí/No no nulo.
+      - Después: registrar una HTA y una obesidad de prueba, ver la lista y
+        el resumen, y anular los registros de prueba.
 
 ## 4. Pendiente — técnico, sin decisión de por medio
 

@@ -64,7 +64,8 @@ class ResumenCatalogo
     public static function ultimaNotificacion(): array
     {
         return array_column(Database::conexion()->query(
-            'SELECT establecimiento_id, MAX(fecha_notif) AS ultima FROM caso WHERE anulado = 0 GROUP BY establecimiento_id'
+            "SELECT c.establecimiento_id, MAX(c.fecha_notif) AS ultima FROM caso c JOIN enfermedad e ON e.id = c.enfermedad_id
+              WHERE c.anulado = 0 AND e.modalidad <> 'SIN_VIGILANCIA' GROUP BY c.establecimiento_id"
         )->fetchAll(), 'ultima', 'establecimiento_id');
     }
 
@@ -84,7 +85,8 @@ class ResumenCatalogo
     /** Fichas no anuladas registradas por cada usuario en un año epidemiológico. */
     public static function fichasPorUsuario(int $anio): array
     {
-        $consulta = Database::conexion()->prepare('SELECT usuario_id, COUNT(*) AS n FROM caso WHERE anulado = 0 AND anio_epi = :a GROUP BY usuario_id');
+        $consulta = Database::conexion()->prepare("SELECT c.usuario_id, COUNT(*) AS n FROM caso c JOIN enfermedad e ON e.id = c.enfermedad_id
+                                                     WHERE c.anulado = 0 AND c.anio_epi = :a AND e.modalidad <> 'SIN_VIGILANCIA' GROUP BY c.usuario_id");
         $consulta->execute(['a' => $anio]);
 
         return array_map('intval', array_column($consulta->fetchAll(), 'n', 'usuario_id'));
@@ -131,8 +133,8 @@ class ResumenCatalogo
     {
         $resultado = [];
         $consulta = Database::conexion()->prepare(
-            'SELECT enfermedad_id, anio_epi, semana_epi, COUNT(*) AS n FROM caso
-              WHERE anulado = 0 AND anio_epi <= :a GROUP BY enfermedad_id, anio_epi, semana_epi'
+            "SELECT c.enfermedad_id, c.anio_epi, c.semana_epi, COUNT(*) AS n FROM caso c JOIN enfermedad e ON e.id = c.enfermedad_id
+              WHERE c.anulado = 0 AND c.anio_epi <= :a AND e.modalidad <> 'SIN_VIGILANCIA' GROUP BY c.enfermedad_id, c.anio_epi, c.semana_epi"
         );
         $consulta->execute(['a' => $actual['anio']]);
         foreach ($consulta->fetchAll() as $fila) {

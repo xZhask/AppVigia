@@ -25,6 +25,7 @@ use App\Models\CasoVacuna;
 use App\Models\CasoViaje;
 use App\Models\CatalogoItem;
 use App\Models\Cie10Vigilancia;
+use App\Models\DiagnosticoSinVigilancia;
 use App\Models\Enfermedad;
 use App\Models\Establecimiento;
 use App\Models\GradoPnp;
@@ -80,7 +81,7 @@ class CasosController extends Controller
             'filtros'          => $filtros,
             'consulta'         => $consulta,
             'hayFichas'        => Caso::contarTodos() > 0,
-            'enfermedades'     => Enfermedad::todos('nombre'),
+            'enfermedades'     => Enfermedad::deVigilancia(),
             'redes'            => $redes,
             'establecimientos' => $establecimientos,
             'esRegistrador'    => $usuario['rol'] === 'REGISTRADOR',
@@ -649,6 +650,7 @@ class CasosController extends Controller
         // "comparar_fechas"/"maximo_dias_entre" (P96).
         [$valoresCampos, $erroresCampos, $paraGuardar] = $this->validarCamposDinamicos($enfermedadId, $this->valoresNucleoParaReglas($valoresFijos, $fechaNacIso));
         $erroresCampos = $this->errorCie10ConFicha($enfermedad, $valoresCampos, $erroresCampos);
+        $erroresCampos = $this->errorDiagnosticoSinVigilancia($enfermedad, $valoresCampos, $erroresCampos);
         $erroresCampos = $this->errorNeumoniaGraveSinDato($enfermedad, $valoresCampos, $erroresCampos, $fechaNacIso, $fechaNotifIso ?: null, $valoresFijos);
         $erroresFijos += $this->errorRegistroSinEdad($enfermedad, $fechaNacIso, $valoresFijos);
         if ($fechaInicioSintomasEsDerivada) {
@@ -912,6 +914,15 @@ class CasosController extends Controller
             if (($enfermedad['cie10'] ?? '') === Cie10Vigilancia::REGISTRO_FEBRILES) {
                 header('Location: /febriles?' . http_build_query(array_merge(
                     ['anio' => $semana['anio'], 'semana' => $semana['semana'], 'dia' => $fechaNotifIso],
+                    $puedeElegirEstablecimiento ? ['establecimiento_id' => (int) $establecimiento['id']] : []
+                )));
+                exit;
+            }
+            // Diagnósticos no sujetos a vigilancia (2026-12-10): "Registrar"
+            // vuelve a la lista del establecimiento, con la semana del registro.
+            if (($enfermedad['cie10'] ?? '') === DiagnosticoSinVigilancia::REGISTRO) {
+                header('Location: /otros-diagnosticos?' . http_build_query(array_merge(
+                    ['desde' => inicioSemanaEpidemiologica($semana['anio'], $semana['semana'])->format('Y-m-d'), 'hasta' => $fechaNotifIso],
                     $puedeElegirEstablecimiento ? ['establecimiento_id' => (int) $establecimiento['id']] : []
                 )));
                 exit;
@@ -1399,6 +1410,7 @@ class CasosController extends Controller
         $erroresFijos += $erroresObservacionesPnp;
         [$valoresCampos, $erroresCampos, $paraGuardar] = $this->validarCamposDinamicos($enfermedadId, $this->valoresNucleoParaReglas($valoresFijos, $fechaNacIso));
         $erroresCampos = $this->errorCie10ConFicha($enfermedad, $valoresCampos, $erroresCampos);
+        $erroresCampos = $this->errorDiagnosticoSinVigilancia($enfermedad, $valoresCampos, $erroresCampos);
         $erroresCampos = $this->errorNeumoniaGraveSinDato($enfermedad, $valoresCampos, $erroresCampos, $fechaNacIso, $fechaNotifIso ?: null, $valoresFijos);
         $erroresFijos += $this->errorRegistroSinEdad($enfermedad, $fechaNacIso, $valoresFijos);
         if ($fechaInicioSintomasEsDerivada) {
@@ -1838,6 +1850,29 @@ class CasosController extends Controller
                 $paraGuardar[$campoId] = $codigoCalculado;
                 continue;
             }
+            // TEXTO "calculado" imc / clasificacion_imc (diagnósticos no
+            // sujetos a vigilancia, 2026-12-10): de nov_peso y nov_talla, ya
+            // validados (van antes en la misma sección). No se lee el POST.
+            $calculoImc = $tipo === 'TEXTO' ? ((json_decode((string) ($campo['config'] ?? ''), true) ?: [])['calculado'] ?? null) : null;
+            if (in_array($calculoImc, ['imc', 'clasificacion_imc'], true)) {
+                $idPorClave = array_column(array_map(fn($c, $id) => ['clave' => $c['clave'], 'id' => $id], $campos, array_keys($campos)), 'id', 'clave');
+                $imc = imcDesdePesoTalla(
+                    isset($idPorClave['nov_peso']) ? ($paraGuardar[(int) $idPorClave['nov_peso']] ?? null) : null,
+                    isset($idPorClave['nov_talla']) ? ($paraGuardar[(int) $idPorClave['nov_talla']] ?? null) : null
+                );
+                $edadAnios = edadDesdeFecha($valoresNucleo['fecha_nac'] ?? null);
+                if ($edadAnios === null && ctype_digit((string) ($valoresNucleo['edad_valor'] ?? ''))) {
+                    $edadAnios = ($valoresNucleo['edad_unidad'] ?? '') === 'ANIOS' ? (int) $valoresNucleo['edad_valor'] : 0;
+                }
+                $calculado = $calculoImc === 'imc'
+                    ? ($imc !== null ? number_format($imc, 1, '.', '') : '')
+                    : clasificacionImc($imc, $edadAnios);
+                $valoresCampos[$campoId] = $calculado;
+                if ($calculado !== '') {
+                    $paraGuardar[$campoId] = $calculado;
+                }
+                continue;
+            }
 
             if ($tipo === 'MULTISELECT') {
                 $seleccion = array_map('strval', $_POST[$nombreCampo] ?? []);
@@ -2158,6 +2193,9 @@ class CasosController extends Controller
             'apellido_paterno' => (string) ($valoresFijos['apellido_paterno'] ?? ''),
             'apellido_materno' => (string) ($valoresFijos['apellido_materno'] ?? ''),
             'nombres'          => (string) ($valoresFijos['nombres'] ?? ''),
+            // Edad declarada sin fecha de nacimiento (clasificación del IMC).
+            'edad_valor'       => (string) ($valoresFijos['edad_valor'] ?? ''),
+            'edad_unidad'      => (string) ($valoresFijos['edad_unidad'] ?? ''),
         ];
     }
 
@@ -2308,6 +2346,53 @@ class CasosController extends Controller
     }
 
     /**
+     * Diagnósticos no sujetos a vigilancia (2026-12-10): en REG-NOV el
+     * código CIE-10 tiene que ser del diagnóstico elegido (I10-I15 para
+     * hipertensión, E66 para obesidad) y la sistólica mayor que la
+     * diastólica. En el registro de otras enfermedades (REG-PNP), la
+     * hipertensión y la obesidad no van: no son de vigilancia.
+     */
+    private function errorDiagnosticoSinVigilancia(array $enfermedad, array $valoresCampos, array $erroresCampos): array
+    {
+        $campoDx = $this->campoCie10Dx($enfermedad);
+        if (!$campoDx || isset($erroresCampos[(int) $campoDx['id']])) {
+            return $erroresCampos;
+        }
+        $dx = (string) ($valoresCampos[(int) $campoDx['id']] ?? '');
+        $grupoDelCodigo = $dx !== '' ? DiagnosticoSinVigilancia::grupoDeCodigo($dx) : null;
+
+        if (($enfermedad['cie10'] ?? '') === Cie10Vigilancia::REGISTRO_OTRAS) {
+            if ($grupoDelCodigo !== null) {
+                $erroresCampos[(int) $campoDx['id']] = 'La hipertensión y la obesidad no son de vigilancia: regístrelas en «Otros diagnósticos» (Diagnósticos no sujetos a vigilancia).';
+            }
+
+            return $erroresCampos;
+        }
+        if (($enfermedad['cie10'] ?? '') !== DiagnosticoSinVigilancia::REGISTRO) {
+            return $erroresCampos;
+        }
+
+        $campoGrupo = CampoDef::porClave((int) $enfermedad['id'], 'nov_diagnostico');
+        $grupo = $campoGrupo ? (string) ($valoresCampos[(int) $campoGrupo['id']] ?? '') : '';
+        if ($dx !== '' && isset(DiagnosticoSinVigilancia::GRUPOS[$grupo]) && $grupoDelCodigo !== $grupo) {
+            $datos = DiagnosticoSinVigilancia::GRUPOS[$grupo];
+            $erroresCampos[(int) $campoDx['id']] = 'El código no es de ' . mb_strtolower($datos['nombre']) . ': elige uno de ' . implode(', ', $datos['prefijos']) . '.';
+        }
+
+        $campoSistolica = CampoDef::porClave((int) $enfermedad['id'], 'nov_pa_sistolica');
+        $campoDiastolica = CampoDef::porClave((int) $enfermedad['id'], 'nov_pa_diastolica');
+        if ($grupo === 'HIPERTENSION_ARTERIAL' && $campoSistolica && $campoDiastolica && !isset($erroresCampos[(int) $campoDiastolica['id']])) {
+            $sistolica = $valoresCampos[(int) $campoSistolica['id']] ?? '';
+            $diastolica = $valoresCampos[(int) $campoDiastolica['id']] ?? '';
+            if (is_numeric($sistolica) && is_numeric($diastolica) && (float) $diastolica >= (float) $sistolica) {
+                $erroresCampos[(int) $campoDiastolica['id']] = 'La diastólica tiene que ser menor que la sistólica.';
+            }
+        }
+
+        return $erroresCampos;
+    }
+
+    /**
      * Neumonía en un menor de 5 años (2026-11-26, NOTI y consolidado de IRA):
      * hay que decir si es grave, porque va en otra columna. Desde los 2 meses:
      * en un menor de 2 meses toda neumonía cuenta como grave. La edad sale de
@@ -2356,7 +2441,7 @@ class CasosController extends Controller
     private function errorRegistroSinEdad(array $enfermedad, ?string $fechaNacIso, array $valoresFijos): array
     {
         $unidades = json_decode((string) ($enfermedad['unidades_edad'] ?? ''), true);
-        if (($enfermedad['modalidad'] ?? 'FICHA') !== 'REGISTRO' || !is_array($unidades) || !$unidades || $fechaNacIso) {
+        if (!Enfermedad::esRegistro($enfermedad) || !is_array($unidades) || !$unidades || $fechaNacIso) {
             return [];
         }
         if (ctype_digit((string) ($valoresFijos['edad_valor'] ?? '')) && in_array($valoresFijos['edad_unidad'] ?? '', $unidades, true)) {

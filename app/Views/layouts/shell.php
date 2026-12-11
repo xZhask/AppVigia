@@ -49,12 +49,18 @@ $registroFebriles = $registroFebriles && $registroFebriles['activo'] ? $registro
 // Lleva a la hoja del día (/febriles), con el botón para registrar.
 $enFebriles = $registroFebriles && ($rutaActual === 'febriles'
     || ($rutaActual === 'casos/nuevo' && (int) ($enfermedad['id'] ?? 0) === (int) $registroFebriles['id']));
+// Diagnósticos no sujetos a vigilancia (2026-12-10): mismo patrón, para los
+// tres roles (el jefe de red, solo lectura).
+$registroOtrosDx = \App\Models\DiagnosticoSinVigilancia::enfermedad();
+$enOtrosDx = $registroOtrosDx && ($rutaActual === 'otros-diagnosticos'
+    || ($rutaActual === 'casos/nuevo' && (int) ($enfermedad['id'] ?? 0) === (int) $registroOtrosDx['id']));
 
 $navItems = [
     ['ruta' => '',            'etiqueta' => 'Panel',       'crumb' => 'Panel'],
     ['ruta' => 'casos',       'etiqueta' => 'Fichas',      'crumb' => 'Fichas', 'contador' => $fichasPendientes],
     ['ruta' => 'casos/nuevo', 'etiqueta' => 'Nueva ficha', 'crumb' => 'Nueva ficha'],
     ['ruta' => 'febriles',    'etiqueta' => 'Registro de febriles', 'crumb' => 'Registro de febriles'],
+    ['ruta' => 'otros-diagnosticos', 'etiqueta' => 'Otros diagnósticos', 'crumb' => 'Diagnósticos no sujetos a vigilancia'],
     ['ruta' => 'notificacion-semanal', 'etiqueta' => 'Notificación semanal', 'crumb' => 'Notificación semanal'],
     ['ruta' => 'reportes',    'etiqueta' => 'Reportes',    'crumb' => 'Reportes'],
     ['ruta' => 'iaas/ronda',       'etiqueta' => 'Ronda diaria',       'crumb' => 'IAAS · Ronda diaria'],
@@ -181,7 +187,7 @@ $enIaas = fn(string $seccion) => $rutaActual === 'iaas/' . $seccion || str_start
         Fichas
         <?php if ($fichasPendientes > 0): ?><span class="count pendientes mono" title="Fichas abiertas sin clasificación final"><?= number_format($fichasPendientes, 0, ',', ' ') ?></span><?php endif; ?>
       </a>
-      <a class="nav-item<?= $rutaActual === 'casos/nuevo' && !$enFebriles ? ' active' : '' ?>" href="/casos/nuevo">
+      <a class="nav-item<?= $rutaActual === 'casos/nuevo' && !$enFebriles && !$enOtrosDx ? ' active' : '' ?>" href="/casos/nuevo">
         <svg width="17" height="17" viewBox="0 0 17 17" fill="none"><path d="M8.5 3.5v10M3.5 8.5h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
         Nueva ficha
       </a>
@@ -191,6 +197,12 @@ $enIaas = fn(string $seccion) => $rutaActual === 'iaas/' . $seccion || str_start
         Registro de febriles
       </a>
       <?php endif; ?>
+      <?php endif; ?>
+      <?php if ($registroOtrosDx): ?>
+      <a class="nav-item<?= $enOtrosDx ? ' active' : '' ?>" href="/otros-diagnosticos" title="Diagnósticos no sujetos a vigilancia">
+        <svg width="17" height="17" viewBox="0 0 17 17" fill="none"><rect x="2.5" y="2.5" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M8.5 5.5v6M5.5 8.5h6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        Otros diagnósticos
+      </a>
       <?php endif; ?>
       <a class="nav-item<?= $rutaActual === 'notificacion-semanal' ? ' active' : '' ?>" href="/notificacion-semanal">
         <svg width="17" height="17" viewBox="0 0 17 17" fill="none"><rect x="2.5" y="3.5" width="12" height="11" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M2.5 7h12M6 2v3M11 2v3M6.5 10.5l1.5 1.5 2.7-2.7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -289,7 +301,7 @@ $enIaas = fn(string $seccion) => $rutaActual === 'iaas/' . $seccion || str_start
       // nombrar lo que muestra (la enfermedad en Nueva ficha) y traer una
       // barra compacta que reemplaza a la ruta al bajar (clase .compacto). ?>
       <div class="topbar-ranura">
-        <div class="crumb"><b><?= htmlspecialchars($crumbActual) ?></b> · <?= htmlspecialchars($crumbDetalle ?? 'vigilancia epidemiológica') ?></div>
+        <div class="crumb"><b><?= htmlspecialchars($crumbActual) ?></b> · <?= htmlspecialchars($crumbDetalle ?? ($rutaActual === 'otros-diagnosticos' ? 'control del establecimiento' : 'vigilancia epidemiológica')) ?></div>
         <?= $topbarContexto ?? '' ?>
       </div>
       <div class="topbar-right">

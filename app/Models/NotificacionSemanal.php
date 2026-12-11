@@ -150,9 +150,10 @@ class NotificacionSemanal extends Model
     public static function fichasPorEnfermedad(int $establecimientoId, int $anio, int $semana): array
     {
         $consulta = Database::conexion()->prepare(
-            'SELECT enfermedad_id, COUNT(*) AS n FROM caso
-              WHERE anulado = 0 AND establecimiento_id = :e AND anio_epi = :a AND semana_epi = :s
-           GROUP BY enfermedad_id'
+            "SELECT c.enfermedad_id, COUNT(*) AS n FROM caso c JOIN enfermedad e ON e.id = c.enfermedad_id
+              WHERE c.anulado = 0 AND c.establecimiento_id = :e AND c.anio_epi = :a AND c.semana_epi = :s
+                AND e.modalidad <> 'SIN_VIGILANCIA'
+           GROUP BY c.enfermedad_id"
         );
         $consulta->execute(['e' => $establecimientoId, 'a' => $anio, 's' => $semana]);
 
@@ -168,9 +169,11 @@ class NotificacionSemanal extends Model
         $sql = 'SELECT c.establecimiento_id, COUNT(*) AS fichas,
                        SUM(ns.id IS NOT NULL AND c.creado_en > ns.creado_en) AS tardias
                   FROM caso c
+                  JOIN enfermedad e ON e.id = c.enfermedad_id
              LEFT JOIN notificacion_semanal ns ON ns.establecimiento_id = c.establecimiento_id
                        AND ns.anio_epi = c.anio_epi AND ns.semana_epi = c.semana_epi AND ns.anulada_en IS NULL
-                 WHERE c.anulado = 0 AND c.anio_epi = :a AND c.semana_epi = :s';
+                 WHERE c.anulado = 0 AND c.anio_epi = :a AND c.semana_epi = :s
+                   AND e.modalidad <> \'SIN_VIGILANCIA\'';
         $parametros = ['a' => $anio, 's' => $semana];
         if ($establecimientoId !== null) {
             $sql .= ' AND c.establecimiento_id = :e';
@@ -189,6 +192,10 @@ class NotificacionSemanal extends Model
     /** ¿La ficha se registró después de que su establecimiento cerró esa SE? */
     public static function fichaEsTardia(array $caso): ?array
     {
+        // Diagnósticos no sujetos a vigilancia (2026-12-10): no se notifican.
+        if (($caso['enfermedad_modalidad'] ?? '') === 'SIN_VIGILANCIA') {
+            return null;
+        }
         $cierre = self::deSemana((int) $caso['establecimiento_id'], (int) $caso['anio_epi'], (int) $caso['semana_epi']);
         if (!$cierre || $cierre['anulada_en'] !== null || $caso['creado_en'] <= $cierre['creado_en']) {
             return null;

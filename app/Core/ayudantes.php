@@ -1166,6 +1166,45 @@ function cie10Legible(string $codigo): string
 }
 
 /**
+ * IMC (kg/m²) con un decimal desde el peso en kg y la talla en cm (campos
+ * "calculado": "imc", diagnósticos no sujetos a vigilancia, 2026-12-10). null
+ * si falta alguno o no es un número positivo. La misma cuenta hace ficha.js.
+ */
+function imcDesdePesoTalla(mixed $pesoKg, mixed $tallaCm): ?float
+{
+    if (!is_numeric($pesoKg) || !is_numeric($tallaCm) || (float) $pesoKg <= 0 || (float) $tallaCm <= 0) {
+        return null;
+    }
+    $metros = (float) $tallaCm / 100;
+
+    return round((float) $pesoKg / ($metros * $metros), 1);
+}
+
+/**
+ * Clasificación del IMC en adultos (OMS), campo "calculado":
+ * "clasificacion_imc". En menores de 18 años no aplica: se valora con tablas
+ * por edad y sexo. Sin edad conocida se clasifica como adulto.
+ */
+function clasificacionImc(?float $imc, ?int $edadAnios = null): string
+{
+    if ($imc === null) {
+        return '';
+    }
+    if ($edadAnios !== null && $edadAnios < 18) {
+        return 'Menor de 18 años: usar tablas por edad';
+    }
+
+    return match (true) {
+        $imc < 18.5 => 'Bajo peso',
+        $imc < 25   => 'Normal',
+        $imc < 30   => 'Sobrepeso',
+        $imc < 35   => 'Obesidad I',
+        $imc < 40   => 'Obesidad II',
+        default     => 'Obesidad III',
+    };
+}
+
+/**
  * Campo TEXTO "calculado": "iniciales_fecha_nac" (B24, 2026-09-14). Código del
  * paciente de la NTS 115 (Anexo 3, ítem 6): primera letra del apellido paterno
  * (AP), del materno (AM), del primer nombre (N1) y del segundo nombre (N2), y

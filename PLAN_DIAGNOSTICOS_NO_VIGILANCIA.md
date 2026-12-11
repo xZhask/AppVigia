@@ -1,5 +1,8 @@
 # Plan: Diagnósticos no sujetos a vigilancia (hipertensión y obesidad)
 
+> **Ejecutado el 10/12/2026** y probado en local. Lo hecho y lo que falta
+> para el servidor está en HOJA_DE_RUTA §3, punto 13.
+
 Acordado el 02/12/2026. Para ejecutar desde otra estación de trabajo: este
 archivo, la HOJA_DE_RUTA y el código bastan; no hace falta la conversación
 en que se decidió.

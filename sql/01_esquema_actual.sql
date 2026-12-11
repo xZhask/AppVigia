@@ -1076,7 +1076,7 @@ CREATE TABLE `enfermedad` (
   `criterio` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `cie10` varchar(10) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `tipo_notif` enum('INMEDIATA','SEMANAL','MENSUAL') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'SEMANAL',
-  `modalidad` enum('FICHA','REGISTRO') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'FICHA',
+  `modalidad` enum('FICHA','REGISTRO','SIN_VIGILANCIA') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'FICHA',
   `grupo` varchar(40) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `familia` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `usa_contactos` tinyint(1) NOT NULL DEFAULT '0',

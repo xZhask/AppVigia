@@ -295,7 +295,10 @@ const FORMATO_DENTRO_DE = ['provincia' => 'departamento', 'distrito' => 'provinc
 // "iniciales_fecha_nac": código del paciente de la NTS 115 (primera letra del
 // apellido paterno, del materno, del primer y del segundo nombre, más la fecha
 // de nacimiento ddmmaa); ver codigoInicialesFechaNac() en ayudantes.php.
-const CALCULOS_TEXTO = ['iniciales_fecha_nac'];
+// "imc" y "clasificacion_imc" (diagnósticos no sujetos a vigilancia,
+// 2026-12-10): el IMC desde los NUMERO nov_peso (kg) y nov_talla (cm) de la
+// misma ficha, y su clasificación; ver imcDesdePesoTalla() en ayudantes.php.
+const CALCULOS_TEXTO = ['iniciales_fecha_nac', 'imc', 'clasificacion_imc'];
 
 // reglas_campos: datos del núcleo que puede leer la condición "si" de una regla
 // en vez de un campo_def (B24, 2026-09-14: la identidad de género y "Gestante

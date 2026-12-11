@@ -44,7 +44,18 @@ $esInmediata = ($enfermedad['tipo_notif'] ?? '') === 'INMEDIATA';
 // Registros PNP (2026-10-21): formato del Área de Epidemiología PNP, no
 // ficha MINSA; su "CIE-10" (REG-PNP, REG-FEB) es solo la clave del manifiesto.
 $esRegistroPnp = Enfermedad::esRegistro($enfermedad);
-$etiquetaCie = $esRegistroPnp ? 'Registro PNP' : 'CIE-10 · ' . ($enfermedad['cie10'] ?? '—');
+// Diagnósticos no sujetos a vigilancia (2026-12-10): REG-NOV no está en la
+// ventana "Cambiar enfermedad" (se entra por su menú) y no se notifica.
+$esSinVigilancia = Enfermedad::esSinVigilancia($enfermedad);
+$etiquetaCie = $esSinVigilancia ? 'No sujeto a vigilancia' : ($esRegistroPnp ? 'Registro PNP' : 'CIE-10 · ' . ($enfermedad['cie10'] ?? '—'));
+// Su diagnóstico (hipertensión, obesidad) acota la lista de códigos CIE-10:
+// ficha.js cambia data-prefijos-dx al elegirlo.
+$prefijosSinVigilancia = $esSinVigilancia ? \App\Models\DiagnosticoSinVigilancia::prefijosPorGrupo() : [];
+$prefijosDxSinVigilancia = '';
+if ($esSinVigilancia && ($campoGrupoNov = \App\Models\CampoDef::porClave((int) $enfermedad['id'], 'nov_diagnostico'))) {
+    $prefijosDxSinVigilancia = $prefijosSinVigilancia[(string) ($valoresCampos[(int) $campoGrupoNov['id']] ?? '')] ?? '';
+}
+$enfermedadFueraDeLista = !in_array((int) $enfermedad['id'], array_map('intval', array_column($enfermedades, 'id')), true);
 $casoOrigen = $casoOrigen ?? null;
 $abrirSugerenciasCie10 = $abrirSugerenciasCie10 ?? false;
 // El registro de otras enfermedades se titula con su diagnóstico
@@ -105,48 +116,55 @@ ob_start(); ?>
 <div class="ctxbar" id="ctxBar" aria-hidden="true">
   <span class="ctxbar-franja"></span>
   <span class="ctxbar-nombre" data-titulo-dx><?= e($tituloEncabezado) ?></span>
-  <span class="tag"><?= e($esRegistroPnp ? 'Registro PNP' : ($enfermedad['cie10'] ?? '—')) ?></span>
+  <span class="tag"><?= e($esSinVigilancia ? 'No sujeto a vigilancia' : ($esRegistroPnp ? 'Registro PNP' : ($enfermedad['cie10'] ?? '—'))) ?></span>
   <?php if ($esRegistroOtras): ?><span class="tag mono" data-tag-dx<?= $dxRegistro === '' ? ' hidden' : '' ?>><?= e($dxRegistro) ?></span><?php endif; ?>
-  <span class="badge-notif <?= $esInmediata ? 'inmediata' : '' ?>"<?= $esRegistroOtras ? ' data-notif-dx="corto" data-notif-base="' . e($tipoNotifBase) . '"' : '' ?>><i></i><?= e(etiquetaTipoNotif($tipoNotif)) ?></span>
+  <?php if (!$esSinVigilancia): ?><span class="badge-notif <?= $esInmediata ? 'inmediata' : '' ?>"<?= $esRegistroOtras ? ' data-notif-dx="corto" data-notif-base="' . e($tipoNotifBase) . '"' : '' ?>><i></i><?= e(etiquetaTipoNotif($tipoNotif)) ?></span><?php endif; ?>
   <span class="ctxbar-avance"><span class="barra-avance"><span data-avance-barra></span></span><span data-avance-texto></span></span>
-  <button type="button" class="btn-enlace" data-abrir-enfermedad>Cambiar</button>
+  <?php if (!$esSinVigilancia): ?><button type="button" class="btn-enlace" data-abrir-enfermedad>Cambiar</button><?php endif; ?>
 </div>
 <?php $topbarContexto = ob_get_clean();
 ?>
 
-<form method="post" action="/casos/nuevo"<?= $esRegistroPnp ? ' data-registro-pnp="' . (($enfermedad['cie10'] ?? '') === Cie10Vigilancia::REGISTRO_OTRAS ? 'otras' : 'febriles') . '"' : '' ?><?= $abrirSugerenciasCie10 ? ' data-abrir-cie10' : '' ?><?= $grupoRegistro ? ' data-prefijos-dx="' . e($grupoRegistro['prefijos']) . '"' : '' ?>>
+<form method="post" action="/casos/nuevo"<?= $esRegistroPnp ? ' data-registro-pnp="' . ($esSinVigilancia ? 'sin-vigilancia' : (($enfermedad['cie10'] ?? '') === Cie10Vigilancia::REGISTRO_OTRAS ? 'otras' : 'febriles')) . '"' : '' ?><?= $abrirSugerenciasCie10 ? ' data-abrir-cie10' : '' ?><?= $grupoRegistro ? ' data-prefijos-dx="' . e($grupoRegistro['prefijos']) . '"' : '' ?><?= $esSinVigilancia ? ' data-prefijos-dx="' . e($prefijosDxSinVigilancia) . '" data-prefijos-grupos="' . e(json_encode($prefijosSinVigilancia)) . '"' : '' ?>>
   <?= Csrf::campoOculto() ?><?= EnvioUnico::campoOculto() ?>
   <?php if ($grupoRegistro): ?><input type="hidden" name="grupo_registro" value="<?= e($grupoRegistro['codigo']) ?>"><?php endif; ?>
   <script type="application/json" id="mapaCampos"><?= json_encode($mapaClaveNombreCampos, JSON_UNESCAPED_UNICODE) ?></script>
 
   <section class="ctx-head" id="ctxHead">
     <div class="ctx-main">
-      <div class="eyebrow ctx-eyebrow"><?= $esRegistroPnp ? 'Nuevo registro' : 'Nueva ficha de notificación' ?></div>
+      <div class="eyebrow ctx-eyebrow"><?= $esSinVigilancia ? 'Nuevo registro · no se notifica' : ($esRegistroPnp ? 'Nuevo registro' : 'Nueva ficha de notificación') ?></div>
       <h1 class="ctx-title" data-titulo-dx data-titulo-base="<?= e($nombreEnfermedad) ?>"><?= e($tituloEncabezado) ?></h1>
       <div class="ctx-meta">
         <?php if ($esRegistroOtras): ?><span class="tag mono" data-tag-dx<?= $dxRegistro === '' ? ' hidden' : '' ?>><?= e($dxRegistro) ?></span><?php endif; ?>
         <span class="tag" id="cieTag"><?= e($etiquetaCie) ?></span>
-        <span class="badge-notif <?= $esInmediata ? 'inmediata' : '' ?>" id="tipoNotifTag"<?= $esRegistroOtras ? ' data-notif-dx="largo" data-notif-base="' . e($tipoNotifBase) . '"' : '' ?>><i></i><?= e(etiquetaTipoNotif($tipoNotif, true)) ?></span>
+        <?php if (!$esSinVigilancia): ?><span class="badge-notif <?= $esInmediata ? 'inmediata' : '' ?>" id="tipoNotifTag"<?= $esRegistroOtras ? ' data-notif-dx="largo" data-notif-base="' . e($tipoNotifBase) . '"' : '' ?>><i></i><?= e(etiquetaTipoNotif($tipoNotif, true)) ?></span><?php endif; ?>
       </div>
-      <p class="ctx-desc"><?= $esRegistroPnp
+      <p class="ctx-desc"><?= $esSinVigilancia
+        ? 'Registro de atención para el control del establecimiento. No es de vigilancia epidemiológica: no entra en la notificación semanal ni en los reportes.'
+        : ($esRegistroPnp
         ? 'Formato del Área de Epidemiología de la Dirección de Salud Policial. Si el diagnóstico tiene ficha MINSA, se notifica en esa ficha.'
-        : 'El formulario sigue la ficha modelo MINSA de esta enfermedad.' ?>
+        : 'El formulario sigue la ficha modelo MINSA de esta enfermedad.') ?>
         <?php
-        $anclaGuia = $esRegistroPnp ? 'registros-pnp' : ([
+        $anclaGuia = $esSinVigilancia ? 'otros-diagnosticos' : ($esRegistroPnp ? 'registros-pnp' : ([
             'Z21' => 'z21', 'A50' => 'a50', 'O95' => 'o95', 'Y59.0' => 'y59', 'P96' => 'p96',
             'Y07' => 'y07-v99', 'V99' => 'y07-v99', 'B24' => 'b24', 'A97' => 'dengue',
-        ][$enfermedad['cie10'] ?? ''] ?? 'registrar');
+        ][$enfermedad['cie10'] ?? ''] ?? 'registrar'));
         ?>
         <a class="enlace-txt" href="/ayuda#<?= e($anclaGuia) ?>" target="_blank" rel="noopener" title="Se abre en otra pestaña: lo que escribió aquí no se pierde">¿Cómo se registra?</a></p>
     </div>
+    <?php if (!$esSinVigilancia): ?>
     <button type="button" class="btn btn-ghost ctx-cambiar" data-abrir-enfermedad>
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h13l-3-3M17 17H4l3 3"/></svg>
       Cambiar enfermedad
     </button>
+    <?php endif; ?>
     <?php // El select sigue siendo el dato: viaja en el POST y lo leen varias
     // partes de ficha.js (data-cie10, texto de la opción). Oculto y sin
     // buscador; lo cambia la ventana "Cambiar enfermedad". ?>
       <select class="disease" id="diseaseSel" name="enfermedad_id" hidden data-sin-buscador>
+        <?php if ($enfermedadFueraDeLista): ?>
+          <option value="<?= (int) $enfermedad['id'] ?>" data-cie10="<?= e($enfermedad['cie10'] ?? '') ?>" data-tipo-notif="<?= e($enfermedad['tipo_notif']) ?>" data-nombre-corto="<?= e($nombreEnfermedad) ?>" selected><?= e($nombreEnfermedad) ?></option>
+        <?php endif; ?>
         <?php foreach ($enfermedadesPorGrupo as $familia => $lista): ?>
           <optgroup label="<?= e($familia) ?>">
             <?php foreach ($lista as $enf): ?>
@@ -747,7 +765,7 @@ if (nucleoAjuste($enfermedad, 'registrar_y_agregar_otra')): ?>
           </div>
           <div style="display:flex;justify-content:space-between;gap:8px">
             <span style="color:var(--muted)">Notificación</span>
-            <span id="resumenTipoNotif" style="font-weight:600;text-align:right"><?= e(etiquetaTipoNotif($enfermedad['tipo_notif'])) ?></span>
+            <span id="resumenTipoNotif" style="font-weight:600;text-align:right"><?= e($esSinVigilancia ? 'No se notifica' : etiquetaTipoNotif($enfermedad['tipo_notif'])) ?></span>
           </div>
         </div>
       </div>

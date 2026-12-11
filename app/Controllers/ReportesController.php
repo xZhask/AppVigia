@@ -42,7 +42,7 @@ class ReportesController extends Controller
             'rutaActual'   => 'reportes',
             'vistaAncha'   => true,
             'pestana'      => ($_GET['vista'] ?? '') === 'formatos' && $usuario['rol'] !== 'JEFE_RED' ? 'formatos' : 'consolidado',
-            'enfermedades' => Enfermedad::todos('nombre'),
+            'enfermedades' => Enfermedad::deVigilancia(),
             'enfermedad'   => $enfermedad,
             'filtros'      => $f,
             'dimensiones'  => Consolidado::dimensiones(),

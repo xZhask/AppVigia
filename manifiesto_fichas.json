@@ -16205,6 +16205,177 @@
           ]
         }
       ]
+    },
+    "REG-NOV": {
+      "enfermedad": "Diagnósticos no sujetos a vigilancia",
+      "_nota_general": "Registro ligero (2026-12-10, PLAN_DIAGNOSTICOS_NO_VIGILANCIA.md) para diagnósticos que piden los establecimientos y que no son de vigilancia epidemiológica: hipertensión arterial y obesidad. Una fila por atención, como febriles. Modalidad SIN_VIGILANCIA: no se notifica y queda fuera de la Notificación semanal, el Panel, los reportes de vigilancia, el consolidado, las sábanas y NOTI. Los grupos de diagnóstico y sus prefijos CIE-10 están en App\\Models\\DiagnosticoSinVigilancia::GRUPOS; para agregar otro (diabetes, dislipidemia) se suma la opción en nov_diagnostico, su grupo en GRUPOS y una sección con sus campos.",
+      "tablas_hijas": {
+        "caso_contacto": false,
+        "caso_contacto_directo": false,
+        "caso_viaje": false,
+        "caso_vacuna": false,
+        "caso_muestra": false,
+        "caso_lugar_infeccion": false,
+        "caso_evolucion": false,
+        "caso_examen_auxiliar": false
+      },
+      "nucleo_omitidos": [
+        "observaciones_pnp",
+        "celular",
+        "nacionalidad",
+        "referencia_localizar",
+        "etnia",
+        "pueblo_etnico",
+        "ocupacion",
+        "nombre_tutor",
+        "celular_tutor",
+        "gestante",
+        "captacion",
+        "clasificacion",
+        "investigador",
+        "localidad",
+        "fecha_inicio_sintomas"
+      ],
+      "nucleo_incluidos": [
+        "n_historia_clinica"
+      ],
+      "unidades_edad": [
+        "ANIOS",
+        "MESES",
+        "DIAS"
+      ],
+      "nucleo_ajustes": {
+        "cie10_dx_desde": "nov_cie10",
+        "registrar_y_agregar_otra": true,
+        "etiquetas": {
+          "fecha_notif": "Fecha de atención"
+        }
+      },
+      "secciones": [
+        {
+          "nombre": "Atención",
+          "orden": 1,
+          "campos": [
+            {
+              "clave": "nov_diagnostico",
+              "etiqueta": "Diagnóstico",
+              "tipo": "SELECT",
+              "orden": 1,
+              "obligatorio": true,
+              "opciones": [
+                "Hipertensión arterial",
+                "Obesidad"
+              ]
+            },
+            {
+              "clave": "nov_cie10",
+              "etiqueta": "Diagnóstico CIE-10",
+              "tipo": "TEXTO",
+              "formato": "cie10",
+              "orden": 2,
+              "obligatorio": true
+            }
+          ]
+        },
+        {
+          "nombre": "Hipertensión arterial",
+          "orden": 2,
+          "depende_de": "nov_diagnostico",
+          "valor_activador": "HIPERTENSION_ARTERIAL",
+          "campos": [
+            {
+              "clave": "nov_pa_sistolica",
+              "etiqueta": "Presión sistólica (mmHg)",
+              "tipo": "NUMERO",
+              "minimo": 60,
+              "maximo": 300,
+              "orden": 1,
+              "obligatorio": true
+            },
+            {
+              "clave": "nov_pa_diastolica",
+              "etiqueta": "Presión diastólica (mmHg)",
+              "tipo": "NUMERO",
+              "minimo": 30,
+              "maximo": 200,
+              "orden": 2,
+              "obligatorio": true
+            },
+            {
+              "clave": "nov_hta_tipo_caso",
+              "etiqueta": "Tipo de caso",
+              "tipo": "SELECT",
+              "orden": 3,
+              "obligatorio": true,
+              "opciones": [
+                "Caso nuevo",
+                "Caso conocido (control)"
+              ]
+            },
+            {
+              "clave": "nov_hta_tratamiento",
+              "etiqueta": "¿Recibe tratamiento?",
+              "tipo": "SELECT",
+              "orden": 4,
+              "obligatorio": true,
+              "opciones": [
+                "Sí",
+                "No"
+              ]
+            }
+          ]
+        },
+        {
+          "nombre": "Obesidad",
+          "orden": 3,
+          "depende_de": "nov_diagnostico",
+          "valor_activador": "OBESIDAD",
+          "campos": [
+            {
+              "clave": "nov_peso",
+              "etiqueta": "Peso (kg)",
+              "tipo": "NUMERO",
+              "decimales": true,
+              "minimo": 10,
+              "maximo": 400,
+              "orden": 1,
+              "obligatorio": true
+            },
+            {
+              "clave": "nov_talla",
+              "etiqueta": "Talla (cm)",
+              "tipo": "NUMERO",
+              "minimo": 50,
+              "maximo": 250,
+              "orden": 2,
+              "obligatorio": true
+            },
+            {
+              "clave": "nov_imc",
+              "etiqueta": "IMC (kg/m²)",
+              "tipo": "TEXTO",
+              "calculado": "imc",
+              "orden": 3
+            },
+            {
+              "clave": "nov_imc_clasificacion",
+              "etiqueta": "Clasificación por IMC",
+              "tipo": "TEXTO",
+              "calculado": "clasificacion_imc",
+              "orden": 4
+            },
+            {
+              "clave": "nov_perimetro_abdominal",
+              "etiqueta": "Perímetro abdominal (cm)",
+              "tipo": "NUMERO",
+              "decimales": true,
+              "minimo": 30,
+              "maximo": 250,
+              "orden": 5
+            }
+          ]
+        }
+      ]
     }
   }
 }

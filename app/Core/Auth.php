@@ -11,6 +11,7 @@ class Auth
         '', 'reportes', 'reportes/exportar',
         'notificacion-semanal', 'notificacion-semanal/recordar',
         'notificacion-semanal/febriles', 'notificacion-semanal/febriles/exportar',
+        'otros-diagnosticos', 'otros-diagnosticos/exportar',
         'perfil/contrasena', 'perfil/completar', 'ayuda/jefe-red',
         'login', 'login/olvide', 'login/restablecer', 'logout',
     ];

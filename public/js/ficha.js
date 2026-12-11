@@ -51,6 +51,27 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   renumerarSeccionesSiguientes();
 
+  // Diagnósticos no sujetos a vigilancia (2026-12-10): sus secciones de
+  // hipertensión y obesidad dependen del diagnóstico; la oculta no cuenta
+  // ("3 Atención, 4 Obesidad", no "5"). Solo en ese formulario: las fichas
+  // MINSA conservan la numeración que ya tenían.
+  function renumerarSeccionesSinVigilancia() {
+    if (!contenedorClinico || !contenedorClinico.closest('form[data-prefijos-grupos]')) return;
+    var numero = null;
+    Array.prototype.forEach.call(contenedorClinico.querySelectorAll('.section'), function (seccion) {
+      var num = seccion.querySelector('.section-num');
+      if (!num) return;
+      if (!num.hasAttribute('data-num-original')) num.setAttribute('data-num-original', num.textContent);
+      if (numero === null) numero = parseInt(num.getAttribute('data-num-original'), 10);
+      if (seccion.hidden || seccion.closest('[hidden]')) return;
+      num.textContent = numero++;
+    });
+  }
+  if (contenedorClinico && contenedorClinico.closest('form[data-prefijos-grupos]')) {
+    renumerarSeccionesSinVigilancia();
+    document.addEventListener('change', function () { setTimeout(renumerarSeccionesSinVigilancia, 0); });
+  }
+
   // ---------- Motor de dependencias condicionales entre campos ----------
   // (AUDITORIA_FICHA_DIFTERIA.md, punto 4): un .dep-wrap con
   // data-depende-de="campo_ID" se oculta mientras ese campo padre no tenga
@@ -430,10 +451,60 @@ document.addEventListener('DOMContentLoaded', function () {
       + inicial(valor('nombres'), 0) + inicial(valor('nombres'), 1)
       + (fecha ? fecha[3] + fecha[2] + fecha[1].slice(2) : '------');
   }
+  // IMC y su clasificación (diagnósticos no sujetos a vigilancia,
+  // 2026-12-10): misma cuenta que imcDesdePesoTalla() y clasificacionImc() de
+  // app/Core/ayudantes.php (peso en kg, talla en cm, un decimal).
+  function imcCalculado() {
+    function numero(clave) {
+      var nombre = campoPorClave(clave);
+      var el = nombre ? document.querySelector('[name="' + nombre + '"]') : null;
+      var v = el ? parseFloat(String(el.value || '').replace(',', '.')) : NaN;
+      return isNaN(v) || v <= 0 ? null : v;
+    }
+    var peso = numero('nov_peso');
+    var talla = numero('nov_talla');
+    if (peso === null || talla === null) return null;
+    return Math.round(peso / Math.pow(talla / 100, 2) * 10) / 10;
+  }
+  function edadEnAnios() {
+    var nac = (document.querySelector('[name="fecha_nac"]') || {}).value || '';
+    var ref = (document.querySelector('[name="fecha_notif"]') || {}).value || '';
+    var m = nac.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (m) {
+      var r = ref.match(/^(\d{4})-(\d{2})-(\d{2})$/) || [null, String(new Date().getFullYear()), '12', '31'];
+      var anios = parseInt(r[1], 10) - parseInt(m[1], 10);
+      if (r[2] + r[3] < m[2] + m[3]) anios--;
+      return anios;
+    }
+    var valor = (document.querySelector('[name="edad_valor"]') || {}).value || '';
+    var unidad = (document.querySelector('[name="edad_unidad"]') || {}).value || '';
+    if (!/^\d+$/.test(valor)) return null;
+    return unidad === 'ANIOS' ? parseInt(valor, 10) : 0;
+  }
+  function clasificacionImc(imc) {
+    if (imc === null) return '';
+    var edad = edadEnAnios();
+    if (edad !== null && edad < 18) return 'Menor de 18 años: usar tablas por edad';
+    if (imc < 18.5) return 'Bajo peso';
+    if (imc < 25) return 'Normal';
+    if (imc < 30) return 'Sobrepeso';
+    if (imc < 35) return 'Obesidad I';
+    if (imc < 40) return 'Obesidad II';
+    return 'Obesidad III';
+  }
   function aplicarCamposCalculados() {
     document.querySelectorAll('input[data-calculado="iniciales_fecha_nac"]').forEach(function (input) {
       input.value = codigoInicialesFechaNac();
     });
+    var imcInputs = document.querySelectorAll('input[data-calculado="imc"], input[data-calculado="clasificacion_imc"]');
+    if (imcInputs.length) {
+      var imc = imcCalculado();
+      imcInputs.forEach(function (input) {
+        input.value = input.getAttribute('data-calculado') === 'imc'
+          ? (imc === null ? '' : imc.toFixed(1))
+          : clasificacionImc(imc);
+      });
+    }
   }
   if (document.querySelector('input[data-calculado]')) {
     aplicarCamposCalculados();
@@ -4898,6 +4969,31 @@ document.addEventListener('DOMContentLoaded', function () {
   });
   window.addEventListener('scroll', function () { if (lista && !lista.hidden && campoActivo) posicionar(); }, true);
   window.addEventListener('resize', function () { if (lista && !lista.hidden && campoActivo) posicionar(); });
+
+  // Diagnósticos no sujetos a vigilancia (2026-12-10): el diagnóstico
+  // elegido (hipertensión, obesidad) acota la lista de códigos CIE-10; un
+  // código de otro diagnóstico se borra.
+  var formularioSinVigilancia = document.querySelector('form[data-prefijos-grupos]');
+  if (formularioSinVigilancia) {
+    var prefijosGrupos = {};
+    try { prefijosGrupos = JSON.parse(formularioSinVigilancia.getAttribute('data-prefijos-grupos') || '{}'); } catch (err) { prefijosGrupos = {}; }
+    var mapaNov = document.getElementById('mapaCampos');
+    var nombreGrupo = '';
+    try { nombreGrupo = mapaNov ? (JSON.parse(mapaNov.textContent || '{}').nov_diagnostico || '') : ''; } catch (err) { nombreGrupo = ''; }
+    formularioSinVigilancia.addEventListener('change', function (e) {
+      if (!nombreGrupo || !e.target || e.target.name !== nombreGrupo) return;
+      var prefijos = prefijosGrupos[e.target.value] || '';
+      formularioSinVigilancia.setAttribute('data-prefijos-dx', prefijos);
+      formularioSinVigilancia.querySelectorAll('input[data-cie10]').forEach(function (input) {
+        var codigo = input.value.trim().toUpperCase().replace('.', '');
+        var cabe = !codigo || prefijos.split(',').some(function (p) { return p && codigo.indexOf(p) === 0; });
+        if (!cabe) {
+          input.value = '';
+          mostrarDescripcion(input, '', false);
+        }
+      });
+    });
+  }
 
   // Registros PNP (2026-10-21): un código ya escrito al abrir (desde la
   // ventana "Cambiar enfermedad") se coteja; si es una categoría del listado
