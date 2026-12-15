@@ -3,15 +3,14 @@
 Punto de partida para retomar desde cualquier estación. `PENDIENTES.md` es la
 bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 
-> **Servidor al día hasta el commit «Formulario diario de EDAs e IRAs,
-> macrorregiones…» (15/12/2026; ver `git log`).** El usuario corrió en
+> **Servidor al día hasta `17ebfb6` (15/12/2026).** El usuario corrió en
 > phpMyAdmin los 4 SQL de abajo y subió `despliegue/parche_2026-12-15.zip`
 > (54 archivos desde `53e7987`, armado del árbol de trabajo). Un backup de
 > producción posterior a los SQL (`backups/produccion_2026-12-15_1407.sql`)
 > se cotejó con la base local: misma estructura (columnas, índices, claves
 > foráneas), 23 agrupaciones con los 82 establecimientos, tablas de EDAs e
-> IRAs creadas. El siguiente parche se arma desde ese commit:
-> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only <ese commit> HEAD -- app public sql config)`.
+> IRAs creadas. El siguiente parche se arma desde ahí:
+> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only 17ebfb6 HEAD -- app public sql config)`.
 >
 > **Subido el 15/12 (`parche_2026-12-15`):** formulario diario de EDAs e
 > IRAs desde la SE 50, macrorregiones/redes, personal en formación como
