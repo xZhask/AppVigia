@@ -85,6 +85,11 @@ class NotificacionSemanalController extends Controller
                 FebrilesSinCasos::estadoDias($establecimientoId, inicioSemanaEpidemiologica($anio, $semana)->format('Y-m-d'), inicioSemanaEpidemiologica($anio, $semana)->modify('+6 days')->format('Y-m-d')),
                 fn($d) => $d['estado'] === 'PEND'
             )), $bloquean)),
+            // EDAs e IRAs (2026-12-15): los días sin reportar solo avisan.
+            'diasEdaIraPendientes' => array_keys(array_filter(
+                \App\Models\EdaIraDiario::estadoDias($establecimientoId, inicioSemanaEpidemiologica($anio, $semana)->format('Y-m-d'), inicioSemanaEpidemiologica($anio, $semana)->modify('+6 days')->format('Y-m-d')),
+                fn($d) => $d['estado'] === 'PEND'
+            )),
         ]);
     }
 
@@ -137,7 +142,7 @@ class NotificacionSemanalController extends Controller
             'total'        => $total,
             'conteo'       => $conteo,
             'previas'      => $previas,
-            'redes'        => $redDelJefe === null ? RedSalud::todos('nombre') : [],
+            'redes'        => $redDelJefe === null ? RedSalud::ordenadas() : [],
             'redId'        => $redId,
             'filtroEstado' => $filtroEstado,
             'busqueda'     => $busqueda,
@@ -298,7 +303,7 @@ class NotificacionSemanalController extends Controller
         Auth::exigirRol('ADMIN', 'JEFE_RED');
         $datos = $this->datosFebriles($_GET);
         $nombresDia = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
-        $columnas = [['titulo' => 'Red', 'anchoMax' => 24], ['titulo' => 'Establecimiento', 'anchoMax' => 40], ['titulo' => 'Categoría', 'tipo' => 'centro']];
+        $columnas = [['titulo' => 'Macrorregión / red', 'anchoMax' => 24], ['titulo' => 'Establecimiento', 'anchoMax' => 40], ['titulo' => 'Categoría', 'tipo' => 'centro']];
         foreach ($datos['dias'] as $d) {
             $columnas[] = ['titulo' => $nombresDia[(int) date('w', strtotime($d))] . ' ' . date('d/m', strtotime($d)), 'grupo' => 'Día', 'tipo' => 'centro', 'ancho' => 14];
         }
@@ -324,7 +329,7 @@ class NotificacionSemanalController extends Controller
             ->titulo('CUMPLIMIENTO DEL REGISTRO DIARIO DE FEBRILES')
             ->datos([
                 'Semana' => 'SE ' . $datos['semana'] . ' - ' . $datos['anio'] . ' (del ' . $inicio->format('d/m') . ' al ' . $inicio->modify('+6 days')->format('d/m/Y') . ')',
-                'Red'    => $datos['redNombre'] ?? 'Todas',
+                'Macrorregión / red' => $datos['redNombre'] ?? 'Todas',
                 'IPRESS al día' => $datos['conteo']['D'] . ' de ' . $datos['total'],
             ], 3)
             ->nota('Nivel I: domingos y feriados nacionales figuran sin atención sin notificarse. Plazo de cada día: hasta el día siguiente.')
@@ -374,7 +379,7 @@ class NotificacionSemanalController extends Controller
         }));
         // Las que deben días, arriba.
         usort($visibles, fn($a, $b) => [-$a['pendientes'], $a['nombre']] <=> [-$b['pendientes'], $b['nombre']]);
-        $todasRedes = RedSalud::todos('nombre');
+        $todasRedes = RedSalud::ordenadas();
         $redes = $redDelJefe === null ? $todasRedes : [];
         $redNombre = $redId !== null ? (array_column($todasRedes, 'nombre', 'id')[$redId] ?? null) : null;
 

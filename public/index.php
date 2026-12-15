@@ -5,6 +5,7 @@ require __DIR__ . '/../app/Core/ayudantes.php';
 use App\Controllers\AuthController;
 use App\Controllers\CasosController;
 use App\Controllers\CuestionariosController;
+use App\Controllers\EdaIraController;
 use App\Controllers\EnfermedadesController;
 use App\Controllers\ErroresController;
 use App\Controllers\EstablecimientosController;
@@ -279,6 +280,14 @@ $router->post('/febriles/sin-casos', function () {
 });
 $router->post('/febriles/sin-casos/anular', function () {
     (new ReportesController())->anularSinFebriles();
+});
+
+// Formulario diario de EDAs e IRAs (2026-12-15): conteos por día y tipo de beneficiario.
+$router->get('/eda-ira', function () {
+    (new EdaIraController())->index();
+});
+$router->post('/eda-ira', function () {
+    (new EdaIraController())->guardar();
 });
 
 // Diagnósticos no sujetos a vigilancia (2026-12-10): hipertensión y obesidad.

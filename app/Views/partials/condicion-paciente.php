@@ -185,7 +185,7 @@ $gradosEscalafon = array_filter($grados, fn(array $grado): bool => \App\Models\G
   <div class="cond-title"><span class="eyebrow">Datos del personal en formación</span><span class="rule"></span></div>
   <div class="fields thirds">
     <div class="field">
-      <label class="fl">Tipo</label>
+      <label class="fl">Tipo <span class="req">*</span></label>
       <div class="control">
         <select id="gradoFormacion" name="grado_formacion_id" data-nosearch="true">
           <option value="">Seleccionar…</option>

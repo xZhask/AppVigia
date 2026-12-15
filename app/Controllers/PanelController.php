@@ -120,7 +120,7 @@ class PanelController extends Controller
             'notificaronActual' => $notificaronActual,
             'semanaObjetivo' => $objetivo,
             'filasMapa'     => self::FILAS_MAPA,
-            'redes'         => $usuario['rol'] === 'ADMIN' ? RedSalud::todos('nombre') : [],
+            'redes'         => $usuario['rol'] === 'ADMIN' ? RedSalud::ordenadas() : [],
             'redId'         => $redId,
             'clasificacion' => Tablero::clasificacion($usuario, $periodo),
             'dias'          => Tablero::diasHastaNotificar($usuario, $periodo),

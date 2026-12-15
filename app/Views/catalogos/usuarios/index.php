@@ -51,8 +51,8 @@ $plantillas = '';
       <option value="">Todos los roles</option>
       <?php foreach ($roles as $clave => [$etiqueta]): ?><option value="<?= $clave ?>"><?= e($etiqueta) ?></option><?php endforeach; ?>
     </select></div>
-    <div class="filtro-caja"><select data-filtro="red" aria-label="Red" data-nosearch="true">
-      <option value="">Todas las redes</option>
+    <div class="filtro-caja"><select data-filtro="red" aria-label="Macrorregión / red" data-nosearch="true">
+      <option value="">Todas las macrorregiones / redes</option>
       <?php foreach ($redes as $red): ?><option value="<?= (int) $red['id'] ?>"><?= e($red['nombre']) ?></option><?php endforeach; ?>
     </select></div>
     <div class="seg" role="group" aria-label="Estado">
@@ -100,7 +100,7 @@ $plantillas = '';
               data-o-acc="<?= $dias === null ? 99999 : $dias ?>" data-o-fichas="<?= $esReg ? $n : '' ?>">
             <td><div class="pt-name"><?= e($nombre) ?><?= $soyYo ? ' <span class="cell-sub" style="display:inline">(tú)</span>' : '' ?></div><div class="cell-sub cat-mono"><?= e($documento ?: 'Sin documento: entra con su correo') ?></div></td>
             <td><span class="cat-rol <?= e($u['rol']) ?>"><?= e($roles[$u['rol']][0] ?? $u['rol']) ?></span></td>
-            <td><?php if ($esReg): ?><?= e($estVisible ?? '—') ?><div class="cell-sub"><?= e($u['red_nombre'] ?? '') ?><?= $u['establecimiento_id'] && !$u['establecimiento_activo'] ? ' · <span class="cat-viejo">establecimiento inactivo</span>' : '' ?></div><?php elseif ($u['rol'] === 'JEFE_RED'): ?><?= e($u['red_nombre'] ?? 'Sin red') ?><div class="cell-sub">Toda la red</div><?php else: ?>Nacional<div class="cell-sub">Todas las redes</div><?php endif; ?></td>
+            <td><?php if ($esReg): ?><?= e($estVisible ?? '—') ?><div class="cell-sub"><?= e($u['red_nombre'] ?? '') ?><?= $u['establecimiento_id'] && !$u['establecimiento_activo'] ? ' · <span class="cat-viejo">establecimiento inactivo</span>' : '' ?></div><?php elseif ($u['rol'] === 'JEFE_RED'): ?><?= e($u['red_nombre'] ?? 'Sin macrorregión / red') ?><div class="cell-sub">Toda la red</div><?php else: ?>Nacional<div class="cell-sub">Todas las redes</div><?php endif; ?></td>
             <td class="<?= $activo && ($dias === null || $dias > ResumenCatalogo::DIAS_SIN_ACCESO) ? 'cat-viejo' : '' ?>"><?= e(ResumenCatalogo::textoAcceso($u['ultimo_acceso'])) ?></td>
             <td class="n cat-mono cat-ocultar-s"><?= $esReg ? $n : '—' ?></td>
             <td><button type="button" class="cat-acc" data-menu="<?= $id ?>" aria-haspopup="menu" aria-expanded="false" aria-label="Acciones de <?= e($nombre) ?>"><?= $ico['puntos'] ?></button></td>
@@ -126,7 +126,7 @@ $plantillas = '';
                 <div class="cat-kv">
                   <span>Rol</span><b><?= e($roles[$u['rol']][0] ?? $u['rol']) ?></b>
                   <span>Puede</span><span><?= e($roles[$u['rol']][1] ?? '') ?></span>
-                  <span>Establecimiento</span><span><?= $esReg ? e(($estVisible ?? '—') . ($u['red_nombre'] ? ' · ' . $u['red_nombre'] : '')) : ($u['rol'] === 'JEFE_RED' ? e($u['red_nombre'] ?? 'Sin red') : 'Nacional') ?></span>
+                  <span>Establecimiento</span><span><?= $esReg ? e(($estVisible ?? '—') . ($u['red_nombre'] ? ' · ' . $u['red_nombre'] : '')) : ($u['rol'] === 'JEFE_RED' ? e($u['red_nombre'] ?? 'Sin macrorregión / red') : 'Nacional') ?></span>
                 </div>
               </div>
               <div class="cat-sec"><h3>Datos de la persona</h3>

@@ -16,7 +16,7 @@ require __DIR__ . '/_inicio.php';
 ?>
       <section class="guia-seccion" id="alcance-red" data-bloque>
         <h2>Qué puede hacer</h2>
-        <p>Como jefe o jefa de red, usted supervisa las IPRESS de la red asignada a su cuenta: ve si cierran cada semana y consulta sus cifras de vigilancia. No registra ni corrige fichas.</p>
+        <p>Como jefe o jefa de red, usted supervisa las IPRESS de la macrorregión o red asignada a su cuenta (por ejemplo, MR VI Junín o DIVRISSP Lima Norte): ve si cierran cada semana y consulta sus cifras de vigilancia. No registra ni corrige fichas.</p>
         <div class="guia-tabla-marco"><table class="guia-tabla">
           <thead><tr><th>Puede</th><th>No puede</th></tr></thead>
           <tbody>

@@ -60,6 +60,7 @@ $navItems = [
     ['ruta' => 'casos',       'etiqueta' => 'Fichas',      'crumb' => 'Fichas', 'contador' => $fichasPendientes],
     ['ruta' => 'casos/nuevo', 'etiqueta' => 'Nueva ficha', 'crumb' => 'Nueva ficha'],
     ['ruta' => 'febriles',    'etiqueta' => 'Registro de febriles', 'crumb' => 'Registro de febriles'],
+    ['ruta' => 'eda-ira',     'etiqueta' => 'EDAs e IRAs', 'crumb' => 'EDAs e IRAs'],
     ['ruta' => 'otros-diagnosticos', 'etiqueta' => 'Otros diagnósticos', 'crumb' => 'Diagnósticos no sujetos a vigilancia'],
     ['ruta' => 'notificacion-semanal', 'etiqueta' => 'Notificación semanal', 'crumb' => 'Notificación semanal'],
     ['ruta' => 'reportes',    'etiqueta' => 'Reportes',    'crumb' => 'Reportes'],
@@ -197,6 +198,11 @@ $enIaas = fn(string $seccion) => $rutaActual === 'iaas/' . $seccion || str_start
         Registro de febriles
       </a>
       <?php endif; ?>
+      <?php // EDAs e IRAs (2026-12-15): formulario diario de conteos. ?>
+      <a class="nav-item<?= $rutaActual === 'eda-ira' ? ' active' : '' ?>" href="/eda-ira">
+        <svg width="17" height="17" viewBox="0 0 17 17" fill="none"><rect x="2.5" y="2.5" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M2.5 6.5h12M2.5 10.5h12M6.5 2.5v12M10.5 2.5v12" stroke="currentColor" stroke-width="1.2"/></svg>
+        EDAs e IRAs
+      </a>
       <?php endif; ?>
       <?php if ($registroOtrosDx): ?>
       <a class="nav-item<?= $enOtrosDx ? ' active' : '' ?>" href="/otros-diagnosticos" title="Diagnósticos no sujetos a vigilancia">

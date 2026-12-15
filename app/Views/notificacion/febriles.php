@@ -70,8 +70,8 @@ $celda = function (array $e): array {
     <?php if ($filtroEstado !== ''): ?><input type="hidden" name="estado" value="<?= e($filtroEstado) ?>"><?php endif; ?>
     <div class="filtro-caja ns-buscar"><input type="search" name="q" value="<?= e($busqueda) ?>" placeholder="Buscar establecimiento o red" aria-label="Buscar establecimiento"></div>
     <?php if ($redes): ?>
-    <div class="filtro-caja"><select name="red" aria-label="Red" onchange="this.form.submit()">
-      <option value="">Todas las redes</option>
+    <div class="filtro-caja"><select name="red" aria-label="Macrorregión / red" onchange="this.form.submit()">
+      <option value="">Todas las macrorregiones / redes</option>
       <?php foreach ($redes as $red): ?><option value="<?= (int) $red['id'] ?>" <?= seleccionado((string) $redId, $red['id']) ?>><?= e($red['nombre']) ?></option><?php endforeach; ?>
     </select></div>
     <?php endif; ?>
@@ -93,7 +93,7 @@ $celda = function (array $e): array {
       <?php endif; ?>
       <?php foreach ($filas as $fila): ?>
         <tr>
-          <td><div class="pt-name"><?= e(nombreEnOracion($fila['nombre'])) ?></div><div class="cell-sub"><?= e($fila['red_nombre'] ?? 'Sin red') ?><?= $fila['categoria'] ? ' · ' . e($fila['categoria']) : '' ?></div></td>
+          <td><div class="pt-name"><?= e(nombreEnOracion($fila['nombre'])) ?></div><div class="cell-sub"><?= e($fila['red_nombre'] ?? 'Sin macrorregión / red') ?><?= $fila['categoria'] ? ' · ' . e($fila['categoria']) : '' ?></div></td>
           <?php foreach ($dias as $d): [$clase, $contenido, $texto] = $celda($fila['dias'][$d]); $etiqueta = $nombresDia[(int) date('w', strtotime($d))] . ' ' . date('d/m', strtotime($d)) . ': ' . $texto; ?>
             <td class="fc-dia<?= $d === $hoy ? ' hoy' : '' ?>">
               <?php if ($clase === 'FUT'): ?>

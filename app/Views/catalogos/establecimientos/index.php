@@ -6,7 +6,7 @@ use App\Models\ResumenCatalogo;
 // Catálogo de establecimientos (rediseño 2026-10-19). Ver EstablecimientosController::index.
 $pestanas = [
     ['ruta' => 'catalogos/establecimientos', 'etiqueta' => 'Establecimientos'],
-    ['ruta' => 'catalogos/redes',            'etiqueta' => 'Redes de salud'],
+    ['ruta' => 'catalogos/redes',            'etiqueta' => 'Macrorregiones / redes'],
 ];
 $etiquetasInstitucion = ['MINSA' => 'MINSA', 'ESSALUD' => 'EsSalud', 'FFAA_SANIDAD' => 'Sanidad PNP / FFAA', 'PRIVADO' => 'Privado'];
 $categorias = array_values(array_unique(array_filter(array_column($establecimientos, 'categoria'))));
@@ -47,10 +47,10 @@ $plantillas = '';
   </div>
   <div class="cat-filtros">
     <div class="filtro-caja cat-buscar"><input type="search" data-filtro-q placeholder="Nombre, código RENIPRESS o ubicación" aria-label="Buscar establecimiento"></div>
-    <div class="filtro-caja"><select data-filtro="red" aria-label="Red" data-nosearch="true">
-      <option value="">Todas las redes</option>
+    <div class="filtro-caja"><select data-filtro="red" aria-label="Macrorregión / red" data-nosearch="true">
+      <option value="">Todas las macrorregiones / redes</option>
       <?php foreach ($redes as $red): ?><option value="<?= (int) $red['id'] ?>"><?= e($red['nombre']) ?></option><?php endforeach; ?>
-      <option value="sin">Sin red</option>
+      <option value="sin">Sin macrorregión / red</option>
     </select></div>
     <div class="filtro-caja"><select data-filtro="cat" aria-label="Categoría" data-nosearch="true">
       <option value="">Todas las categorías</option>
@@ -66,7 +66,7 @@ $plantillas = '';
     <table class="cat-tabla">
       <thead><tr>
         <th data-orden="nombre">Establecimiento</th>
-        <th data-orden="red">Red</th>
+        <th data-orden="red">Macrorregión / red</th>
         <th data-orden="ubic" class="cat-ocultar-s">Ubicación</th>
         <th data-orden="cat" class="cat-ocultar-m">Cat.</th>
         <th data-orden="reg" data-num>Registradores</th>
@@ -106,7 +106,7 @@ $plantillas = '';
               data-o-nombre="<?= e($nombre) ?>" data-o-red="<?= e($est['red_nombre'] ?? '') ?>" data-o-ubic="<?= e($region . ' ' . $ubicacion) ?>" data-o-cat="<?= e($est['categoria'] ?? '') ?>"
               data-o-reg="<?= count($regs) ?>" data-o-pct="<?= $pct ?? '' ?>" data-o-ult="<?= e($ultima ?? '') ?>">
             <td><div class="pt-name" title="<?= e($est['nombre']) ?>"><?= e($nombre) ?></div><div class="cell-sub cat-mono"><?= e($est['cod_renipress'] ?: 'Sin código RENIPRESS') ?></div></td>
-            <td><?= $est['red_nombre'] ? e($est['red_nombre']) : '<span class="cat-viejo">Sin red</span>' ?></td>
+            <td><?= $est['red_nombre'] ? e($est['red_nombre']) : '<span class="cat-viejo">Sin macrorregión / red</span>' ?></td>
             <td class="cat-ocultar-s"><?= e($ubicacion ?: '—') ?><?php if ($region): ?><div class="cell-sub"><?= e($region) ?></div><?php endif; ?></td>
             <td class="cat-ocultar-m"><?= $est['categoria'] ? '<span class="cat-cat">' . e($est['categoria']) . '</span>' : '<span class="cell-sub">—</span>' ?></td>
             <td><?php if (!$activo): ?><span class="cat-badge"><i></i>Inactivo</span>
@@ -131,7 +131,7 @@ $plantillas = '';
               <div style="min-width:0"><h2><?= e($nombre) ?></h2><p><?= e($est['nombre']) ?></p>
                 <div class="cat-etiquetas">
                   <?php if ($est['categoria']): ?><span class="cat-badge"><?= e($est['categoria']) ?> · <?= e(tipoEstablecimientoPorCategoria($est['categoria']) ?? '') ?></span><?php endif; ?>
-                  <span class="cat-badge"><?= e($est['red_nombre'] ?? 'Sin red') ?></span>
+                  <span class="cat-badge"><?= e($est['red_nombre'] ?? 'Sin macrorregión / red') ?></span>
                   <?= $activo ? '<span class="cat-badge ok"><i></i>Activo</span>' : '<span class="cat-badge"><i></i>Inactivo</span>' ?>
                 </div></div>
               <button type="button" class="cat-acc" data-cerrar-cajon aria-label="Cerrar"><?= $ico['x'] ?></button>
@@ -167,7 +167,7 @@ $plantillas = '';
                   <span>Nombre corto</span><span><?= e($est['nombre_corto'] ?: '— (se usa el del padrón)') ?></span>
                   <span>Institución</span><span><?= e($etiquetasInstitucion[$est['institucion']] ?? $est['institucion']) ?></span>
                   <span>Categoría</span><span><?= $est['categoria'] ? e($est['categoria'] . ' · ' . (tipoEstablecimientoPorCategoria($est['categoria']) ?? '')) : 'Sin categoría' ?></span>
-                  <span>Red de salud</span><span><?= e($est['red_nombre'] ?? 'Sin red') ?></span>
+                  <span>Macrorregión / red</span><span><?= e($est['red_nombre'] ?? 'Sin macrorregión / red') ?></span>
                   <span>Ubicación</span><span><?= $est['distrito_nombre'] ? e(nombreEnOracion($est['distrito_nombre']) . ', ' . nombreEnOracion($est['provincia_nombre']) . ', ' . nombreEnOracion($est['departamento_nombre'])) : '—' ?></span>
                 </div>
               </div>

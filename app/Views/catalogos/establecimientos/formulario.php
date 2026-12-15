@@ -46,7 +46,7 @@ $prefijoUbigeo = 'est-ubigeo';
           </div>
         </div>
         <div class="field">
-          <label class="fl">Red de salud</label>
+          <label class="fl">Macrorregión / red</label>
           <div class="control">
             <select name="red_id">
               <option value="">Sin asignar</option>

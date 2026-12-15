@@ -1,0 +1,324 @@
+<?php
+namespace App\Models;
+
+use App\Core\Database;
+
+/**
+ * Formulario diario de EDAs e IRAs (2026-12-15, decisión del usuario con el
+ * Área de Epidemiología). Desde VIGENTE_DESDE, EDA, disentería, IRA,
+ * neumonía, SOB y asma ya no se registran por paciente: cada establecimiento
+ * reporta cada día cuántos hubo, por tipo de beneficiario, en las casillas
+ * de los formularios de NOTI (CDC-MINSA). Se agregan las que el consolidado
+ * del Área pide y NOTI no tiene: IRA, SOB y asma de 5 años a más, y SOB y
+ * asma por separado (NOTI los suma).
+ *
+ * NOTI, el consolidado semanal del Área y la sábana consolidada suman los
+ * días de la semana (ConsolidadoPnp). Antes de VIGENTE_DESDE cuentan los
+ * registros por paciente, que se conservan; desde entonces esos registros ya
+ * no cuentan, para no contar un caso dos veces.
+ *
+ * Tablas: eda_ira_dia (un día reportado; sin conteos = sin casos) y
+ * eda_ira_conteo (las casillas distintas de cero). El cólera sigue en su
+ * ficha (A00).
+ */
+class EdaIraDiario
+{
+    /** Primera SE con formulario diario: [año, SE]. */
+    public const VIGENTE_DESDE = [2026, 50];
+
+    /**
+     * Tipos de beneficiario (decisión del Área, 2026-12-15: titulares y
+     * familiares, y del titular su situación: actividad, retiro o
+     * disponibilidad).
+     */
+    public const BENEFICIARIOS = [
+        'TITULAR_ACT'  => 'Titular en actividad',
+        'TITULAR_RET'  => 'Titular en retiro',
+        'TITULAR_DISP' => 'Titular en disponibilidad',
+        'FAMILIAR'     => 'Familiar',
+        'FORMACION'    => 'Alumno o cadete',
+        'PARTICULAR'   => 'Particular',
+    ];
+
+    /** Nombre corto (pestañas del formulario). */
+    public const BENEFICIARIOS_CORTO = [
+        'TITULAR_ACT' => 'Titular · actividad', 'TITULAR_RET' => 'Titular · retiro', 'TITULAR_DISP' => 'Titular · disponibilidad',
+        'FAMILIAR' => 'Familiar', 'FORMACION' => 'Alumno o cadete', 'PARTICULAR' => 'Particular',
+    ];
+
+    /** Condición y situación PNP en la sábana consolidada, como en la individual. */
+    public const CONDICION_SABANA = [
+        'TITULAR_ACT' => 'TITULAR', 'TITULAR_RET' => 'TITULAR', 'TITULAR_DISP' => 'TITULAR',
+        'FAMILIAR' => 'FAMILIAR', 'FORMACION' => 'ALUMNO O CADETE', 'PARTICULAR' => 'PARTICULAR',
+    ];
+    public const SITUACION_SABANA = [
+        'TITULAR_ACT' => 'ACTIVIDAD', 'TITULAR_RET' => 'RETIRO', 'TITULAR_DISP' => 'DISPONIBILIDAD',
+        'FAMILIAR' => 'NO APLICA', 'FORMACION' => 'NO APLICA', 'PARTICULAR' => 'NO APLICA',
+    ];
+
+    /** Situación en el consolidado semanal del Área: T:<ACT|RET|DISP>, F, AC (alumno o cadete), P. */
+    public const SITUACION = [
+        'TITULAR_ACT' => 'T:ACT', 'TITULAR_RET' => 'T:RET', 'TITULAR_DISP' => 'T:DISP',
+        'FAMILIAR' => 'F', 'FORMACION' => 'AC', 'PARTICULAR' => 'P',
+    ];
+
+    /** EDAs: los dos cuadros de NOTI; filas = ConsolidadoPnp::NOTI_EDADES_EDA. */
+    public const EDA_TIPOS = ['acuosa' => 'Diarrea acuosa', 'disenterica' => 'Diarrea disentérica'];
+    public const EDA_MEDIDAS = ['casos' => 'N.º de casos', 'hosp' => 'N.º de hospitalizaciones', 'def' => 'N.º de defunciones'];
+
+    /** IRAs: columnas (SOB y asma por separado: NOTI los suma). */
+    public const IRA_COLUMNAS = [
+        'iras' => 'IRAS', 'neum_no_grave' => 'Neum. no grave', 'neum_grave' => 'Neum. grave', 'hosp' => 'Hosp.',
+        'def_int' => 'Def. intrahospitalarias', 'def_ext' => 'Def. extrahospitalarias', 'sob' => 'SOB', 'asma' => 'Asma',
+    ];
+
+    /** IRAs: filas con sus casillas, como NOTI más la fila del Área "5 años a más". */
+    public const IRA_FILAS = [
+        'm0_1'    => ['<02 m.', ['iras', 'neum_grave', 'hosp', 'def_int', 'def_ext']],
+        'm2_11'   => ['02-11 m.', ['iras', 'neum_no_grave', 'neum_grave', 'hosp', 'def_int', 'def_ext']],
+        'a1_4'    => ['01-04 a', ['iras', 'neum_no_grave', 'neum_grave', 'hosp', 'def_int', 'def_ext']],
+        'a5_9'    => ['05-09 años', ['neum_no_grave', 'hosp', 'def_int', 'def_ext']],
+        'a10_19'  => ['10-19 años', ['neum_no_grave', 'hosp', 'def_int', 'def_ext']],
+        'a20_59'  => ['20-59 años', ['neum_no_grave', 'hosp', 'def_int', 'def_ext']],
+        'a60'     => ['60 años a más', ['neum_no_grave', 'hosp', 'def_int', 'def_ext']],
+        'sob_0_1' => ['<02 a', ['sob', 'asma']],
+        'sob_2_4' => ['02-04 a.', ['sob', 'asma']],
+        'a5'      => ['5 años a más', ['iras', 'sob', 'asma']],
+    ];
+
+    /** Filas de IRAs que NOTI no tiene (solo van al consolidado del Área). */
+    public const IRA_FILAS_SOLO_AREA = ['a5'];
+
+    /** ¿Esa SE usa el formulario diario (y no los registros por paciente)? */
+    public static function vigente(int $anio, int $semana): bool
+    {
+        return $anio * 100 + $semana >= self::VIGENTE_DESDE[0] * 100 + self::VIGENTE_DESDE[1];
+    }
+
+    public static function vigenteEnFecha(string $fecha): bool
+    {
+        $se = semanaEpidemiologica($fecha);
+
+        return self::vigente($se['anio'], $se['semana']);
+    }
+
+    /** Primer día con formulario diario (domingo de VIGENTE_DESDE). */
+    public static function primerDia(): string
+    {
+        return inicioSemanaEpidemiologica(...self::VIGENTE_DESDE)->format('Y-m-d');
+    }
+
+    /** Casillas válidas: ["EDA|m1|acuosa.casos" => true, ...]. */
+    public static function casillas(): array
+    {
+        static $casillas = null;
+        if ($casillas !== null) {
+            return $casillas;
+        }
+        $casillas = [];
+        foreach (array_keys(ConsolidadoPnp::NOTI_EDADES_EDA) as $fila) {
+            foreach (array_keys(self::EDA_TIPOS) as $tipo) {
+                foreach (array_keys(self::EDA_MEDIDAS) as $medida) {
+                    $casillas["EDA|$fila|$tipo.$medida"] = true;
+                }
+            }
+        }
+        foreach (self::IRA_FILAS as $fila => [, $columnas]) {
+            foreach ($columnas as $columna) {
+                $casillas["IRA|$fila|$columna"] = true;
+            }
+        }
+
+        return $casillas;
+    }
+
+    /** El día reportado de un establecimiento, con quién lo registró y corrigió, o null. */
+    public static function delDia(int $establecimientoId, string $fecha): ?array
+    {
+        $consulta = Database::conexion()->prepare(
+            'SELECT d.*, u.nombre AS usuario_nombre, ua.nombre AS actualizado_por_nombre
+               FROM eda_ira_dia d
+               JOIN usuario u ON u.id = d.usuario_id
+          LEFT JOIN usuario ua ON ua.id = d.actualizado_por
+              WHERE d.establecimiento_id = :e AND d.fecha = :f'
+        );
+        $consulta->execute(['e' => $establecimientoId, 'f' => $fecha]);
+
+        return $consulta->fetch() ?: null;
+    }
+
+    /** Conteos de un día: [beneficiario][formulario][fila][columna] => n. */
+    public static function conteos(int $diaId): array
+    {
+        $consulta = Database::conexion()->prepare('SELECT beneficiario, formulario, fila, columna, valor FROM eda_ira_conteo WHERE dia_id = :d');
+        $consulta->execute(['d' => $diaId]);
+        $conteos = [];
+        foreach ($consulta as $c) {
+            $conteos[$c['beneficiario']][$c['formulario']][$c['fila']][$c['columna']] = (int) $c['valor'];
+        }
+
+        return $conteos;
+    }
+
+    /**
+     * Guarda el día completo (reemplaza lo anterior). $conteos con la forma de
+     * conteos(); solo se guardan las casillas válidas mayores que cero. Sin
+     * ninguna, el día queda notificado sin casos.
+     */
+    public static function guardar(int $establecimientoId, string $fecha, int $usuarioId, array $conteos): void
+    {
+        $pdo = Database::conexion();
+        $se = semanaEpidemiologica($fecha);
+        $casillas = self::casillas();
+        $pdo->beginTransaction();
+        try {
+            $existente = self::delDia($establecimientoId, $fecha);
+            if ($existente) {
+                $diaId = (int) $existente['id'];
+                $pdo->prepare('UPDATE eda_ira_dia SET actualizado_por = :u, actualizado_en = CURRENT_TIMESTAMP WHERE id = :id')
+                    ->execute(['u' => $usuarioId, 'id' => $diaId]);
+                $pdo->prepare('DELETE FROM eda_ira_conteo WHERE dia_id = :id')->execute(['id' => $diaId]);
+            } else {
+                $pdo->prepare('INSERT INTO eda_ira_dia (establecimiento_id, fecha, anio_epi, semana_epi, usuario_id) VALUES (:e, :f, :a, :s, :u)')
+                    ->execute(['e' => $establecimientoId, 'f' => $fecha, 'a' => $se['anio'], 's' => $se['semana'], 'u' => $usuarioId]);
+                $diaId = (int) $pdo->lastInsertId();
+            }
+            $insertar = $pdo->prepare('INSERT INTO eda_ira_conteo (dia_id, beneficiario, formulario, fila, columna, valor) VALUES (:d, :b, :fo, :fi, :c, :v)');
+            foreach ($conteos as $beneficiario => $formularios) {
+                if (!isset(self::BENEFICIARIOS[$beneficiario])) {
+                    continue;
+                }
+                foreach ($formularios as $formulario => $filas) {
+                    foreach ($filas as $fila => $columnas) {
+                        foreach ($columnas as $columna => $valor) {
+                            if ((int) $valor > 0 && isset($casillas["$formulario|$fila|$columna"])) {
+                                $insertar->execute(['d' => $diaId, 'b' => $beneficiario, 'fo' => $formulario, 'fi' => $fila, 'c' => $columna, 'v' => (int) $valor]);
+                            }
+                        }
+                    }
+                }
+            }
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+    }
+
+    /**
+     * Errores de coherencia de un día: en cada fila, hospitalizaciones y
+     * defunciones no pueden pasar de los casos (EDA) o de las neumonías (IRA).
+     *
+     * @return string[]
+     */
+    public static function errores(array $conteos): array
+    {
+        $errores = [];
+        foreach ($conteos as $beneficiario => $formularios) {
+            $quien = self::BENEFICIARIOS[$beneficiario] ?? $beneficiario;
+            foreach (ConsolidadoPnp::NOTI_EDADES_EDA as $fila => $edad) {
+                foreach (self::EDA_TIPOS as $tipo => $titulo) {
+                    $n = fn(string $medida): int => (int) ($formularios['EDA'][$fila]["$tipo.$medida"] ?? 0);
+                    if ($n('hosp') > $n('casos') || $n('def') > $n('casos')) {
+                        $errores[] = "$quien · $titulo, $edad: hospitalizaciones y defunciones no pueden ser más que los casos.";
+                    }
+                }
+            }
+            foreach (self::IRA_FILAS as $fila => [$edad]) {
+                $n = fn(string $columna): int => (int) ($formularios['IRA'][$fila][$columna] ?? 0);
+                $neumonias = $n('neum_no_grave') + $n('neum_grave');
+                if ($n('hosp') > $neumonias || $n('def_int') + $n('def_ext') > $neumonias) {
+                    $errores[] = "$quien · IRAs, $edad: hospitalizaciones y defunciones de neumonía no pueden ser más que las neumonías.";
+                }
+            }
+        }
+
+        return $errores;
+    }
+
+    /**
+     * Estado de cada día de un rango para un establecimiento: 'CON' (reportado
+     * con casos), 'SIN' (reportado sin casos), 'PEND' (ya pasó o es hoy, sin
+     * reportar), 'FUT' (aún no llega) o 'ANTES' (antes del formulario diario).
+     *
+     * @return array<string, array{estado: string, casos: int}>
+     */
+    public static function estadoDias(int $establecimientoId, string $desde, string $hasta): array
+    {
+        $consulta = Database::conexion()->prepare(
+            "SELECT d.fecha, COALESCE(SUM(CASE WHEN c.columna LIKE '%casos' OR c.columna IN ('iras','neum_no_grave','neum_grave','sob','asma') THEN c.valor END), 0) AS casos
+               FROM eda_ira_dia d LEFT JOIN eda_ira_conteo c ON c.dia_id = d.id
+              WHERE d.establecimiento_id = :e AND d.fecha BETWEEN :desde AND :hasta
+           GROUP BY d.fecha"
+        );
+        $consulta->execute(['e' => $establecimientoId, 'desde' => $desde, 'hasta' => $hasta]);
+        $reportados = array_map('intval', array_column($consulta->fetchAll(), 'casos', 'fecha'));
+
+        $hoy = date('Y-m-d');
+        $primerDia = self::primerDia();
+        $estados = [];
+        for ($d = new \DateTimeImmutable($desde); $d->format('Y-m-d') <= $hasta; $d = $d->modify('+1 day')) {
+            $f = $d->format('Y-m-d');
+            $estado = match (true) {
+                $f < $primerDia                  => 'ANTES',
+                isset($reportados[$f])           => $reportados[$f] > 0 ? 'CON' : 'SIN',
+                $f > $hoy                        => 'FUT',
+                default                          => 'PEND',
+            };
+            $estados[$f] = ['estado' => $estado, 'casos' => $reportados[$f] ?? 0];
+        }
+
+        return $estados;
+    }
+
+    /**
+     * Conteos sumados por SE, establecimiento, beneficiario y casilla, con los
+     * datos del establecimiento que piden los reportes. $filtros como los de
+     * FormatoPnp::casos(): anio + semana o desde/hasta ([año, SE]),
+     * establecimiento_id, red_id y usuario (un REGISTRADOR solo ve el suyo).
+     *
+     * @return list<array{anio: int, semana: int, establecimiento_id: int, establecimiento: string, red: string, distrito_id: string, distrito: string, provincia: string, departamento: string, beneficiario: string, formulario: string, fila: string, columna: string, valor: int}>
+     */
+    public static function sumas(array $filtros): array
+    {
+        $condiciones = [];
+        $parametros = [];
+        if (isset($filtros['desde'], $filtros['hasta'])) {
+            $condiciones[] = '(d.anio_epi * 100 + d.semana_epi) BETWEEN :se_desde AND :se_hasta';
+            $parametros += ['se_desde' => $filtros['desde'][0] * 100 + $filtros['desde'][1], 'se_hasta' => $filtros['hasta'][0] * 100 + $filtros['hasta'][1]];
+        } else {
+            $condiciones[] = 'd.anio_epi = :anio AND d.semana_epi = :semana';
+            $parametros += ['anio' => $filtros['anio'], 'semana' => $filtros['semana']];
+        }
+        if (!empty($filtros['establecimiento_id'])) {
+            $condiciones[] = 'd.establecimiento_id = :establecimiento_id';
+            $parametros['establecimiento_id'] = (int) $filtros['establecimiento_id'];
+        }
+        if (!empty($filtros['red_id'])) {
+            $condiciones[] = 'es.red_id = :red_id';
+            $parametros['red_id'] = (int) $filtros['red_id'];
+        }
+        if (($filtros['usuario']['rol'] ?? '') === 'REGISTRADOR') {
+            $condiciones[] = 'd.establecimiento_id = :establecimiento_usuario';
+            $parametros['establecimiento_usuario'] = (int) $filtros['usuario']['establecimiento_id'];
+        }
+        $consulta = Database::conexion()->prepare(
+            'SELECT d.anio_epi AS anio, d.semana_epi AS semana, d.establecimiento_id, es.nombre AS establecimiento, rs.nombre AS red,
+                    es.distrito_id, di.nombre AS distrito, pr.nombre AS provincia, de.nombre AS departamento,
+                    c.beneficiario, c.formulario, c.fila, c.columna, SUM(c.valor) AS valor
+               FROM eda_ira_dia d
+               JOIN eda_ira_conteo c    ON c.dia_id = d.id
+               JOIN establecimiento es  ON es.id = d.establecimiento_id
+          LEFT JOIN red_salud rs        ON rs.id = es.red_id
+          LEFT JOIN distrito di         ON di.id = es.distrito_id
+          LEFT JOIN provincia pr        ON pr.id = di.provincia_id
+          LEFT JOIN departamento de     ON de.id = pr.departamento_id
+              WHERE ' . implode(' AND ', $condiciones) . '
+           GROUP BY d.anio_epi, d.semana_epi, d.establecimiento_id, es.nombre, rs.nombre, es.distrito_id, di.nombre, pr.nombre, de.nombre,
+                    c.beneficiario, c.formulario, c.fila, c.columna'
+        );
+        $consulta->execute($parametros);
+
+        return array_map(fn(array $f) => array_map(fn($v) => $v ?? '', $f), $consulta->fetchAll());
+    }
+}

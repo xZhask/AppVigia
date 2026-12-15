@@ -58,7 +58,7 @@ class CasosController extends Controller
         $establecimientos = [];
         $redes = [];
         if ($usuario['rol'] !== 'REGISTRADOR') {
-            $redes = RedSalud::todos('nombre');
+            $redes = RedSalud::ordenadas();
             foreach (Establecimiento::conRedYUbicacion() as $establecimiento) {
                 if ($filtros['red_id'] === '' || (string) $establecimiento['red_id'] === $filtros['red_id']) {
                     $establecimientos[] = $establecimiento;
@@ -143,7 +143,7 @@ class CasosController extends Controller
                 ['titulo' => 'CIE-10', 'tipo' => 'centro'],
                 ['titulo' => 'Diagnóstico', 'anchoMax' => 34],
                 ['titulo' => 'Establecimiento', 'anchoMax' => 34],
-                ['titulo' => 'Red', 'anchoMax' => 24],
+                ['titulo' => 'Macrorregión / red', 'anchoMax' => 24],
                 ['titulo' => 'Fecha de notificación', 'tipo' => 'fecha'],
                 ['titulo' => 'Año', 'grupo' => 'Semana epidemiológica', 'tipo' => 'centro'],
                 ['titulo' => 'SE', 'grupo' => 'Semana epidemiológica', 'tipo' => 'centro'],
@@ -249,7 +249,8 @@ class CasosController extends Controller
         // diarrea aguda: EDA e IRA es lo que más se registra. Es la misma
         // dirección que "Cambiar enfermedad" › Diarrea aguda. Sin el registro
         // PNP activo, la primera del catálogo, como antes.
-        if (!$_GET) {
+        // Desde el formulario diario de EDAs e IRAs (2026-12-15), ya no.
+        if (!$_GET && !\App\Models\EdaIraDiario::vigenteEnFecha(date('Y-m-d'))) {
             foreach ($enfermedades as $activa) {
                 if ($activa['cie10'] === Cie10Vigilancia::REGISTRO_OTRAS && $activa['tiene_definicion']) {
                     header('Location: /casos/nuevo?' . http_build_query(['enfermedad_id' => (int) $activa['id'], 'cie10' => 'A09']));
@@ -652,6 +653,8 @@ class CasosController extends Controller
         $erroresCampos = $this->errorCie10ConFicha($enfermedad, $valoresCampos, $erroresCampos);
         $erroresCampos = $this->errorDiagnosticoSinVigilancia($enfermedad, $valoresCampos, $erroresCampos);
         $erroresCampos = $this->errorNeumoniaGraveSinDato($enfermedad, $valoresCampos, $erroresCampos, $fechaNacIso, $fechaNotifIso ?: null, $valoresFijos);
+        // Solo al crear (2026-12-15): EDA e IRA van al formulario diario.
+        $erroresCampos = $this->errorEdaIraPorPaciente($enfermedad, $valoresCampos, $erroresCampos, $fechaNotifIso ?: null);
         $erroresFijos += $this->errorSinEdad($enfermedad, $fechaNacIso, $valoresFijos);
         if ($fechaInicioSintomasEsDerivada) {
             $fechaInicioSintomasIso = $this->fechaInicioSintomasCalculada($enfermedad, $valoresCampos);
@@ -2399,6 +2402,28 @@ class CasosController extends Controller
      * la fecha de nacimiento a la fecha de notificación o, sin ella, de la
      * edad declarada.
      */
+    /**
+     * Formulario diario de EDAs e IRAs (2026-12-15): desde
+     * EdaIraDiario::VIGENTE_DESDE ya no se registran por paciente EDA,
+     * disentería, IRA, neumonía, SOB ni asma. Solo al crear: los registros
+     * que ya existen se pueden seguir corrigiendo.
+     */
+    private function errorEdaIraPorPaciente(array $enfermedad, array $valoresCampos, array $erroresCampos, ?string $fechaNotifIso): array
+    {
+        $campoDx = $this->campoCie10Dx($enfermedad);
+        if (!$campoDx || ($enfermedad['cie10'] ?? '') !== Cie10Vigilancia::REGISTRO_OTRAS || isset($erroresCampos[(int) $campoDx['id']])) {
+            return $erroresCampos;
+        }
+        $dx = (string) ($valoresCampos[(int) $campoDx['id']] ?? '');
+        $grupo = $dx !== '' ? Cie10Vigilancia::grupoConsolidado($dx) : null;
+        if ($grupo !== null && $grupo !== 'COLERA' && \App\Models\EdaIraDiario::vigenteEnFecha($fechaNotifIso ?? date('Y-m-d'))) {
+            $erroresCampos[(int) $campoDx['id']] = 'Desde la SE ' . \App\Models\EdaIraDiario::VIGENTE_DESDE[1] . ' las EDAs e IRAs no se registran por paciente: '
+                . 'se reportan los conteos del día en el menú «EDAs e IRAs».';
+        }
+
+        return $erroresCampos;
+    }
+
     private function errorNeumoniaGraveSinDato(array $enfermedad, array $valoresCampos, array $erroresCampos, ?string $fechaNacIso, ?string $fechaNotifIso, array $valoresFijos): array
     {
         $campoDx = $this->campoCie10Dx($enfermedad);
@@ -3353,6 +3378,11 @@ class CasosController extends Controller
                 if ((int) $g['id'] === (int) $gradoId && GradoPnp::esDeFormacion($g)) {
                     $datos['grado_id'] = (int) $g['id'];
                 }
+            }
+            // Obligatorio (2026-12-15): las sábanas muestran CADETE o ALUMNO,
+            // y sin tipo solo podían decir "EN FORMACIÓN".
+            if ($datos['grado_id'] === null && $errorCondicion === null) {
+                $errorCondicion = 'Indica el tipo de personal en formación: cadete o alumno.';
             }
         } elseif ($condicion === 'EFECTIVO' && $gradoId !== '') {
             $gradoActual = null;

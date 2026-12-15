@@ -37,7 +37,7 @@ class UsuariosController extends Controller
             'actividad'        => ResumenCatalogo::actividad(),
             'registradoresPorEst' => $registradoresPorEst,
             'establecimientos' => array_values(array_filter(Establecimiento::paraCatalogo(), fn($e) => (bool) $e['activo'])),
-            'redes'            => \App\Models\RedSalud::todos('nombre'),
+            'redes'            => \App\Models\RedSalud::ordenadas(),
         ]);
     }
 
@@ -308,7 +308,7 @@ class UsuariosController extends Controller
         if ($datos['rol'] === 'JEFE_RED') {
             $datos['establecimiento_id'] = null;
             if ($datos['red_id'] === null || !\App\Models\RedSalud::buscar($datos['red_id'])) {
-                $errores['red_id'] = 'El rol Jefe/a de red debe tener una red asignada.';
+                $errores['red_id'] = 'El rol Jefe/a de red debe tener una macrorregión / red asignada.';
             }
         } else {
             $datos['red_id'] = null;

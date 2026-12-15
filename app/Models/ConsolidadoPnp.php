@@ -8,8 +8,15 @@ namespace App\Models;
  * en la ficha A00) y el consolidado los cuenta. Qué códigos van en cada grupo
  * lo dice cie10_vigilancia.consolidado.
  *
- * Tres tablas, con una fila por situación (T titular, F familiar; vacía si es
- * particular), provincia y distrito de residencia:
+ * Desde EdaIraDiario::VIGENTE_DESDE (SE 50 de 2026) EDA, disentería, IRA,
+ * neumonía, SOB y asma salen del formulario diario de conteos
+ * (EdaIraDiario), y los registros por paciente de esos grupos ya no cuentan
+ * (se listan en "no_cuentan" para avisar). El cólera sigue saliendo de sus
+ * fichas.
+ *
+ * Tres tablas, con una fila por situación (T titular, F familiar, AC alumno
+ * o cadete, P particular), provincia y distrito de residencia (en el
+ * formulario diario, los del establecimiento):
  *   - EDA y cólera: diarrea aguda, sospechosos de cólera y disentería; casos,
  *     defunciones y hospitalizados por <1a, 1-4a y 5a+.
  *   - IRA, asma y SOB: IRA (no neumonía), neumonía, neumonía grave /
@@ -87,8 +94,13 @@ class ConsolidadoPnp
 
         $tablas = ['eda' => [], 'ira' => [], 'neumonia' => []];
         $total = 0;
+        $noCuentan = [];
         foreach ($filas as $fila) {
             $grupo = $fila['modalidad'] === 'FICHA' ? 'COLERA' : Cie10Vigilancia::grupoConsolidado((string) $fila['cie10_dx']);
+            if (self::reemplazadoPorDiario($fila, $grupo)) {
+                $noCuentan[] = ['id' => (int) $fila['id'], 'codigo' => (string) $fila['codigo'], 'cie10' => (string) $fila['cie10_dx']];
+                continue;
+            }
             $edad = self::edad($fila);
             if ($grupo === null || $edad === null) {
                 continue;
@@ -142,6 +154,8 @@ class ConsolidadoPnp
             }
         }
 
+        $total += self::sumarDiarioAlConsolidado($tablas, $filtros);
+
         foreach ($tablas as $nombre => $porFila) {
             ksort($porFila);
             $tablas[$nombre] = [];
@@ -151,7 +165,69 @@ class ConsolidadoPnp
             }
         }
 
-        return $tablas + ['total' => $total];
+        return $tablas + ['total' => $total, 'no_cuentan' => $noCuentan];
+    }
+
+    /**
+     * ¿Es un registro por paciente de EDA/IRA (no cólera) de una SE con
+     * formulario diario? Esos ya no cuentan: el día se reporta en
+     * EdaIraDiario y contarlos sumaría el caso dos veces.
+     */
+    private static function reemplazadoPorDiario(array $fila, ?string $grupo): bool
+    {
+        return $grupo !== null && $grupo !== 'COLERA'
+            && EdaIraDiario::vigente((int) $fila['anio_epi'], (int) $fila['semana_epi']);
+    }
+
+    /** Columnas <5 años del formulario diario de IRAs (las demás son de 5 años a más). */
+    private const FILAS_MENOR5 = ['m0_1', 'm2_11', 'a1_4'];
+
+    /** ¿La columna del formulario diario es de casos (y no hosp. ni defunciones)? */
+    private static function esColumnaDeCasos(string $formulario, string $columna): bool
+    {
+        return $formulario === 'EDA' ? str_ends_with($columna, '.casos') : in_array($columna, ['iras', 'neum_no_grave', 'neum_grave', 'sob', 'asma'], true);
+    }
+
+    /**
+     * Suma el formulario diario de la semana a las tablas del consolidado del
+     * Área, con la provincia y el distrito del establecimiento (el formulario
+     * no pide lugar). Devuelve los casos sumados.
+     */
+    private static function sumarDiarioAlConsolidado(array &$tablas, array $filtros): int
+    {
+        $total = 0;
+        foreach (EdaIraDiario::sumas($filtros) as $r) {
+            $clave = implode('|', [EdaIraDiario::SITUACION[$r['beneficiario']], (string) $r['provincia'], (string) $r['distrito']]);
+            $n = (int) $r['valor'];
+            $sumar = function (string $tabla, string $columna) use (&$tablas, $clave, $n): void {
+                $tablas[$tabla][$clave][$columna] = ($tablas[$tabla][$clave][$columna] ?? 0) + $n;
+            };
+            [$fila, $columna] = [$r['fila'], $r['columna']];
+            if ($r['formulario'] === 'EDA') {
+                [$tipo, $medida] = explode('.', $columna);
+                $rango = in_array($fila, ['m1', 'a1_4'], true) ? $fila : 'a5';
+                $sumar('eda', ($tipo === 'acuosa' ? 'EDA' : 'DISENTERIA') . ".$medida.$rango");
+            } elseif ($columna === 'iras') {
+                $sumar('ira', "IRA.casos.$fila");
+            } elseif ($columna === 'sob' || $columna === 'asma') {
+                $rango = ['sob_0_1' => 'a0_1', 'sob_2_4' => 'a2_4', 'a5' => 'a5'][$fila];
+                $sumar('ira', ($columna === 'sob' ? 'SOBA' : 'ASMA') . ".casos.$rango");
+            } elseif (in_array($fila, self::FILAS_MENOR5, true)) {
+                $sumar('ira', match ($columna) {
+                    'neum_no_grave' => "N.casos.$fila",
+                    'neum_grave'    => "NG.casos.$fila",
+                    'hosp'          => "NG.hosp.$fila",
+                    default         => "N.$columna.$fila", // def_int, def_ext
+                });
+            } else {
+                $sumar('neumonia', ($columna === 'neum_no_grave' ? 'casos' : $columna) . ".$fila");
+            }
+            if (self::esColumnaDeCasos($r['formulario'], $columna)) {
+                $total += $n;
+            }
+        }
+
+        return $total;
     }
 
     public const NOTI = 'EDAs e IRAs para NOTI (CDC-MINSA)';
@@ -209,7 +285,7 @@ class ConsolidadoPnp
         $valores = FormatoPnp::valores(array_column($filas, 'id'));
 
         $lugares = [];
-        $sinGravedad = $sinEdad = [];
+        $sinGravedad = $sinEdad = $noCuentan = [];
         $sinCasilla = ['IRA' => 0, 'SOB' => 0, 'ASMA' => 0];
         $total = 0;
         foreach ($filas as $fila) {
@@ -218,6 +294,10 @@ class ConsolidadoPnp
                 continue;
             }
             $caso = ['id' => (int) $fila['id'], 'codigo' => (string) $fila['codigo'], 'cie10' => (string) $fila['cie10_dx']];
+            if (self::reemplazadoPorDiario($fila, $grupo)) {
+                $noCuentan[] = $caso;
+                continue;
+            }
             $edad = self::edad($fila);
             if ($edad === null) {
                 $sinEdad[] = $caso;
@@ -233,7 +313,7 @@ class ConsolidadoPnp
             $clave = (string) ($fila['lugar_contagio_distrito_id'] ?? '');
             $lugares[$clave] ??= [
                 'nombre' => $clave === '' ? '' : implode(' / ', array_filter(array_map('trim', [(string) $fila['lugar_departamento'], (string) $fila['lugar_provincia'], (string) $fila['lugar_distrito']]))),
-                'eda' => [], 'ira' => [], 'total' => 0,
+                'eda' => [], 'ira' => [], 'total' => 0, 'diario' => false,
             ];
             $sumar = function (string $tabla, string $filaNoti, string $columna) use (&$lugares, $clave): void {
                 $lugares[$clave][$tabla][$filaNoti][$columna] = ($lugares[$clave][$tabla][$filaNoti][$columna] ?? 0) + 1;
@@ -286,6 +366,31 @@ class ConsolidadoPnp
             $total++;
         }
 
+        // Formulario diario (desde EdaIraDiario::VIGENTE_DESDE): sin lugar
+        // probable de infección, va en el del establecimiento. Clave propia
+        // ("diario:<distrito>") para no mezclarlo con registros por paciente.
+        foreach (EdaIraDiario::sumas($filtros) as $r) {
+            $clave = 'diario:' . $r['distrito_id'];
+            $lugares[$clave] ??= [
+                'nombre' => implode(' / ', array_filter(array_map('trim', [(string) $r['departamento'], (string) $r['provincia'], (string) $r['distrito']]))),
+                'eda' => [], 'ira' => [], 'total' => 0, 'diario' => true,
+            ];
+            $n = (int) $r['valor'];
+            [$fila, $columna] = [$r['fila'], $r['columna']];
+            if ($r['formulario'] === 'IRA' && in_array($fila, EdaIraDiario::IRA_FILAS_SOLO_AREA, true)) {
+                // IRA, SOB y asma de 5 años a más: NOTI no tiene casilla.
+                $sinCasilla[['iras' => 'IRA', 'sob' => 'SOB', 'asma' => 'ASMA'][$columna]] += $n;
+                continue;
+            }
+            $tabla = $r['formulario'] === 'EDA' ? 'eda' : 'ira';
+            $columnaNoti = in_array($columna, ['sob', 'asma'], true) ? 'sob_asma' : $columna;
+            $lugares[$clave][$tabla][$fila][$columnaNoti] = ($lugares[$clave][$tabla][$fila][$columnaNoti] ?? 0) + $n;
+            if (self::esColumnaDeCasos($r['formulario'], $columna)) {
+                $lugares[$clave]['total'] += $n;
+                $total += $n;
+            }
+        }
+
         // Primero los lugares con nombre, en orden alfabético; al final, el
         // de los registros sin lugar probable de infección.
         uksort($lugares, fn($a, $b) => [$a === '', $lugares[$a]['nombre']] <=> [$b === '', $lugares[$b]['nombre']]);
@@ -295,6 +400,7 @@ class ConsolidadoPnp
             'sin_gravedad' => $sinGravedad,
             'sin_edad'     => $sinEdad,
             'sin_casilla'  => array_filter($sinCasilla),
+            'no_cuentan'   => $noCuentan,
             'total'        => $total,
         ];
     }
@@ -317,7 +423,7 @@ class ConsolidadoPnp
      * decenas de miles de registros.
      *
      * @param array{desde: int[], hasta: int[], red_id: ?int, establecimiento_id: ?int} $filtros
-     * @return list<array{anio: int, semana: int, mes: string, red: string, establecimiento: string, condicion: string, dx: string, edad: string, etareo: string, casos: int, hosp: int, def: int, cierre: ?string}>
+     * @return list<array{anio: int, semana: int, mes: string, red: string, establecimiento: string, condicion: string, situacion: string, dx: string, edad: string, etareo: string, casos: int, hosp: int, def: int, cierre: ?string}>
      */
     public static function sabana(array $filtros): array
     {
@@ -341,8 +447,8 @@ class ConsolidadoPnp
             $parametros['red_id'] = (int) $filtros['red_id'];
         }
         $consulta = \App\Core\Database::conexion()->prepare(
-            "SELECT c.cie10_dx, c.fecha_notif, c.anio_epi, c.semana_epi, c.hospitalizado, c.fallecido, c.edad_valor, c.edad_unidad,
-                    e.modalidad, p.fecha_nac, p.condicion, g.nivel AS grado_nivel, es.nombre AS establecimiento, rs.nombre AS red,
+            "SELECT c.id, c.cie10_dx, c.fecha_notif, c.anio_epi, c.semana_epi, c.hospitalizado, c.fallecido, c.edad_valor, c.edad_unidad,
+                    e.modalidad, p.fecha_nac, p.condicion, p.situacion_pnp, g.nivel AS grado_nivel, es.nombre AS establecimiento, rs.nombre AS red,
                     c.establecimiento_id,
                     (SELECT cv.valor FROM caso_valor cv JOIN campo_def cd ON cd.id = cv.campo_def_id
                       WHERE cv.caso_id = c.id AND cd.clave = 'reg_lugar_defuncion' LIMIT 1) AS lugar_defuncion
@@ -359,17 +465,19 @@ class ConsolidadoPnp
         $grupos = [];
         while ($fila = $consulta->fetch()) {
             $grupo = $fila['modalidad'] === 'FICHA' ? 'COLERA' : Cie10Vigilancia::grupoConsolidado((string) $fila['cie10_dx']);
-            if ($grupo === null) {
+            if ($grupo === null || self::reemplazadoPorDiario($fila, $grupo)) {
                 continue;
             }
             $edad = self::edad($fila);
             $rango = self::edadSabana($grupo, $edad);
-            $clave = implode('|', [$fila['anio_epi'], $fila['semana_epi'], $fila['establecimiento_id'], FormatoPnp::condicionTexto($fila), self::DX_SABANA[$grupo], $rango]);
+            // Situación PNP como en la sábana individual (2026-12-15).
+            $situacion = $fila['condicion'] === 'EFECTIVO' ? (string) ($fila['situacion_pnp'] ?? '') : 'NO APLICA';
+            $clave = implode('|', [$fila['anio_epi'], $fila['semana_epi'], $fila['establecimiento_id'], FormatoPnp::condicionTexto($fila), $situacion, self::DX_SABANA[$grupo], $rango]);
             $grupos[$clave] ??= [
                 'anio' => (int) $fila['anio_epi'], 'semana' => (int) $fila['semana_epi'],
                 'establecimiento_id' => (int) $fila['establecimiento_id'],
                 'red' => (string) $fila['red'], 'establecimiento' => (string) $fila['establecimiento'],
-                'condicion' => FormatoPnp::condicionTexto($fila), 'dx' => self::DX_SABANA[$grupo], 'edad' => $rango,
+                'condicion' => FormatoPnp::condicionTexto($fila), 'situacion' => $situacion, 'dx' => self::DX_SABANA[$grupo], 'edad' => $rango,
                 'etareo' => $edad === null ? '' : ($edad['anios'] < 5 ? '<5A' : '5A+'),
                 'casos' => 0, 'hosp' => 0, 'def' => 0,
             ];
@@ -379,6 +487,8 @@ class ConsolidadoPnp
             $grupos[$clave]['hosp'] += (int) ((bool) $fila['hospitalizado'] || ($fila['fallecido'] && $fila['lugar_defuncion'] === 'INTRAHOSPITALARIA'));
             $grupos[$clave]['def'] += (int) (bool) $fila['fallecido'];
         }
+
+        self::sumarDiarioALaSabana($grupos, $filtros);
 
         $cierres = self::cierres($filtros);
         $meses = [];
@@ -391,10 +501,45 @@ class ConsolidadoPnp
             $fila['cierre'] = $cierres[$fila['establecimiento_id'] . '|' . $semana] ?? null;
         }
         unset($fila);
-        usort($filas, fn(array $a, array $b) => [$a['anio'], $a['semana'], $a['red'], $a['establecimiento'], $a['condicion'], $a['dx'], $orden[$a['edad']]]
-            <=> [$b['anio'], $b['semana'], $b['red'], $b['establecimiento'], $b['condicion'], $b['dx'], $orden[$b['edad']]]);
+        usort($filas, fn(array $a, array $b) => [$a['anio'], $a['semana'], $a['red'], $a['establecimiento'], $a['condicion'], $a['situacion'], $a['dx'], $orden[$a['edad']]]
+            <=> [$b['anio'], $b['semana'], $b['red'], $b['establecimiento'], $b['condicion'], $b['situacion'], $b['dx'], $orden[$b['edad']]]);
 
         return $filas;
+    }
+
+    /** Grupo de edad de la sábana para cada fila del formulario diario. */
+    private const EDAD_SABANA_DIARIO = [
+        'm1' => '<1A', 'a1_4' => '1-4A', 'm0_1' => '<2M', 'm2_11' => '2-11M', 'a5' => '5A+',
+        'a5_9' => '5-9A', 'a10_19' => '10-19A', 'a20_59' => '20-59A', 'a60' => '60A+', 'sob_0_1' => '<2A', 'sob_2_4' => '2-4A',
+    ];
+
+    /** Suma el formulario diario del periodo a las filas de la sábana consolidada. */
+    private static function sumarDiarioALaSabana(array &$grupos, array $filtros): void
+    {
+        foreach (EdaIraDiario::sumas($filtros) as $r) {
+            [$fila, $columna] = [$r['fila'], $r['columna']];
+            if ($r['formulario'] === 'EDA') {
+                [$tipo, $medida] = explode('.', $columna);
+                $dx = $tipo === 'acuosa' ? 'DIARREA' : 'DISENTERIA';
+                $edad = self::EDAD_SABANA_DIARIO[$fila] ?? '5A+';
+            } else {
+                $dx = match ($columna) { 'iras' => 'IRA', 'sob' => 'SOB', 'asma' => 'ASMA', default => 'NEUMONIA' };
+                $medida = match ($columna) { 'hosp' => 'hosp', 'def_int', 'def_ext' => 'def', default => 'casos' };
+                $edad = self::EDAD_SABANA_DIARIO[$fila];
+            }
+            $condicion = EdaIraDiario::CONDICION_SABANA[$r['beneficiario']];
+            $situacion = EdaIraDiario::SITUACION_SABANA[$r['beneficiario']];
+            $clave = implode('|', [$r['anio'], $r['semana'], $r['establecimiento_id'], $condicion, $situacion, $dx, $edad]);
+            $grupos[$clave] ??= [
+                'anio' => (int) $r['anio'], 'semana' => (int) $r['semana'],
+                'establecimiento_id' => (int) $r['establecimiento_id'],
+                'red' => (string) $r['red'], 'establecimiento' => (string) $r['establecimiento'],
+                'condicion' => $condicion, 'situacion' => $situacion, 'dx' => $dx, 'edad' => $edad,
+                'etareo' => in_array($edad, ['<2M', '2-11M', '<1A', '<2A', '1-4A', '2-4A'], true) ? '<5A' : '5A+',
+                'casos' => 0, 'hosp' => 0, 'def' => 0,
+            ];
+            $grupos[$clave][$medida] += (int) $r['valor'];
+        }
     }
 
     /** Fecha en que cada IPRESS cerró cada SE del periodo (Notificación semanal), por "establecimiento|año-SE". */
@@ -443,9 +588,26 @@ class ConsolidadoPnp
         return $edad['meses'] < 2 ? 'm0_1' : 'm2_11';
     }
 
+    /**
+     * Como EdaIraDiario::SITUACION (2026-12-15): T:ACT / T:RET / T:DISP
+     * titular por su situación (T si no la tiene), F familiar, AC alumno o
+     * cadete, P particular.
+     */
     private static function situacion(array $fila): string
     {
-        return ['EFECTIVO' => 'T', 'DERECHOHABIENTE' => 'F'][$fila['condicion'] ?? ''] ?? '';
+        if (($fila['condicion'] ?? '') === 'EFECTIVO') {
+            $abreviatura = ['ACTIVIDAD' => 'ACT', 'RETIRO' => 'RET', 'DISPONIBILIDAD' => 'DISP'][$fila['situacion_pnp'] ?? ''] ?? null;
+
+            return $abreviatura ? "T:$abreviatura" : 'T';
+        }
+
+        return ['DERECHOHABIENTE' => 'F', 'EN_FORMACION' => 'AC', 'PARTICULAR' => 'P'][$fila['condicion'] ?? ''] ?? '';
+    }
+
+    /** Lo que va en la columna T del consolidado: ACT, RET, DISP, X (titular sin situación) o vacío. */
+    public static function marcaTitular(string $situacion): string
+    {
+        return str_starts_with($situacion, 'T') ? (substr($situacion, 2) ?: 'X') : '';
     }
 
     /**

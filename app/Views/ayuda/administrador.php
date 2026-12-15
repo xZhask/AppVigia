@@ -51,7 +51,7 @@ require __DIR__ . '/_inicio.php';
           <ol class="guia-pasos">
             <li>Pulse <b>Nuevo usuario</b>. También puede usar <b>Asignar registrador</b> en Establecimientos, que deja elegido el establecimiento.</li>
             <li>Elija el <b>Tipo de documento</b> y escriba el <b>N.º de documento</b>. Ese número es con el que la persona ingresará. Debajo aparecen sus <b>Apellidos y nombres</b>: compruebe que sea la persona correcta antes de seguir.</li>
-            <li>Elija el <b>Rol</b>. Para <b>Registrador/a</b>, elija su <b>Establecimiento</b>. Para <b>Jefe/a de red</b>, elija su <b>Red</b>.</li>
+            <li>Elija el <b>Rol</b>. Para <b>Registrador/a</b>, elija su <b>Establecimiento</b>. Para <b>Jefe/a de red</b>, elija su <b>Macrorregión / red</b>.</li>
             <li>Escriba una <b>Contraseña</b> de al menos 8 caracteres. El <b>Correo electrónico</b> es opcional y personal: no puede repetirse entre usuarios. El correo que comparte el área va en el establecimiento (ver abajo).</li>
             <li>Si el documento no aparece en RENIEC ni en el padrón, el formulario abre los campos para escribir los apellidos y nombres.</li>
             <li>Pulse <b>Registrar usuario</b>.</li>
@@ -164,18 +164,18 @@ require __DIR__ . '/_inicio.php';
           <li><b>Cumplimiento de notificación:</b> es un mapa por establecimiento y semana, que puede filtrar por red. Pulse una celda para abrir esa semana en Notificación semanal.</li>
           <li><b>Reportes:</b> funciona como se explica en la <a href="/ayuda#reportes">Guía del registrador</a>, con datos de todo el país. En los <b>Formatos</b> puede elegir el establecimiento.</li>
           <li><b>Sábana individual DIRSAPOL:</b> en <b>Reportes › Formatos</b>, solo para administradores. Reúne en un Excel todos los casos de todas las IPRESS de un año o de un rango de semanas, uno por fila, para Epidemiología DIRSAPOL. Puede filtrar por red o por establecimiento. EDA, IRA, neumonía, SOB y asma no aparecen ahí porque se cuentan en la sábana consolidada.</li>
-          <li><b>Sábana consolidada de EDA e IRA:</b> en el mismo lugar y con los mismos filtros. Cuenta los registros de EDA, IRA, neumonía, SOB, asma y cólera que hicieron las IPRESS, por semana, establecimiento, condición, diagnóstico y grupo de edad, con hospitalizados, defunciones y la fecha en que cada IPRESS cerró la semana. Las IPRESS no envían conteos aparte: la sábana sale de lo que registran en VIGÍA.</li>
+          <li><b>Sábana consolidada de EDA e IRA:</b> en el mismo lugar y con los mismos filtros. Cuenta EDA, IRA, neumonía, SOB, asma y cólera de las IPRESS por semana, establecimiento, condición, situación del titular (actividad, retiro o disponibilidad), diagnóstico y grupo de edad, con hospitalizados, defunciones y la fecha en que cada IPRESS cerró la semana. Desde la SE 50 de 2026 sale del formulario diario <b>EDAs e IRAs</b>, que cada IPRESS llena por día y tipo de beneficiario; antes, de los registros por paciente. El cólera sale de sus fichas.</li>
         </ul>
       </section>
 
       <section class="guia-seccion" id="catalogos" data-bloque>
         <h2>Catálogos</h2>
-        <p>Los catálogos alimentan las listas de todo el sistema. Encontrará Redes de salud como pestaña de Establecimientos, y Grados PNP como pestaña de Usuarios.</p>
+        <p>Los catálogos alimentan las listas de todo el sistema. Encontrará Macrorregiones / redes como pestaña de Establecimientos, y Grados PNP como pestaña de Usuarios.</p>
         <div class="guia-tabla-marco"><table class="guia-tabla">
           <thead><tr><th>Catálogo</th><th>Para qué sirve</th><th>Tenga en cuenta</th></tr></thead>
           <tbody>
-            <tr><td><a href="/catalogos/establecimientos"><b>Establecimientos</b></a></td><td>Las IPRESS, con su red, código RENIPRESS, categoría y <b>Correo de la IPRESS</b> (el del área, aunque lo usen varias personas; recibe los recordatorios). Sus avisos señalan las que no tienen registrador, las de cumplimiento menor a 60 % y aquellas cuyo registrador nunca ingresó</td><td>Al desactivar uno, con motivo, deja de contar en la notificación semanal y en el cumplimiento. Sus fichas se conservan</td></tr>
-            <tr><td><a href="/catalogos/redes"><b>Redes de salud</b></a></td><td>Agrupan los establecimientos y definen qué ve cada jefe de red</td><td>No se puede eliminar una red que tenga establecimientos. Cambiar la red de un establecimiento cambia lo que ven los jefes de ambas redes</td></tr>
+            <tr><td><a href="/catalogos/establecimientos"><b>Establecimientos</b></a></td><td>Las IPRESS, con su macrorregión / red, código RENIPRESS, categoría y <b>Correo de la IPRESS</b> (el del área, aunque lo usen varias personas; recibe los recordatorios). Sus avisos señalan las que no tienen registrador, las de cumplimiento menor a 60 % y aquellas cuyo registrador nunca ingresó</td><td>Al desactivar uno, con motivo, deja de contar en la notificación semanal y en el cumplimiento. Sus fichas se conservan</td></tr>
+            <tr><td><a href="/catalogos/redes"><b>Macrorregiones / redes</b></a></td><td>Las 15 macrorregiones de sanidad (MR I a XV), las 5 DIVRISSP de Lima y los hospitales que van solos. Agrupan los establecimientos y definen qué ve cada jefe de red</td><td>No se puede eliminar una macrorregión / red que tenga establecimientos o usuarios. Cambiar la de un establecimiento cambia lo que ven los jefes de ambas</td></tr>
             <tr><td><a href="/catalogos/enfermedades"><b>Enfermedades</b></a></td><td>Las enfermedades bajo vigilancia: nombre, CIE-10, tipo de notificación y grupo</td><td>Aquí no se cambian las preguntas de cada ficha: pídalo a soporte. Desactivar una enfermedad la quita de las opciones para registrar</td></tr>
             <tr><td><a href="/catalogos/grados"><b>Grados PNP</b></a></td><td>Los grados que se eligen en la condición Efectivo PNP</td><td>No se puede eliminar un grado que tenga personas registradas</td></tr>
           </tbody>

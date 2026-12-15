@@ -40,7 +40,7 @@ class Consolidado
                 'sql' => "COALESCE(NULLIF(c.cie10_dx, ''),
                                       SUBSTRING_INDEX(SUBSTRING_INDEX(" . Caso::SQL_OPCION_CIE10 . ", '(CIE-10: ', -1), ')', 1),
                            CONCAT('FICHA:', e.cie10))"],
-            'red'             => ['etiqueta' => 'Red', 'sql' => "COALESCE(r.nombre, 'Sin red')", 'columna' => false],
+            'red'             => ['etiqueta' => 'Macrorregión / red', 'sql' => "COALESCE(r.nombre, 'Sin macrorregión / red')", 'columna' => false],
             'establecimiento' => ['etiqueta' => 'Establecimiento', 'sql' => 'est.nombre', 'columna' => false],
             'distrito'        => ['etiqueta' => 'Distrito de residencia', 'sql' => "COALESCE(CONCAT(d.nombre, ' (', pr.nombre, ')'), 'Sin dato')", 'columna' => false],
             'etapa'           => ['etiqueta' => 'Etapa de vida', 'columna' => true,

@@ -1,14 +1,26 @@
-# Hoja de ruta — estado al 2026-12-10
+# Hoja de ruta — estado al 2026-12-15
 
 Punto de partida para retomar desde cualquier estación. `PENDIENTES.md` es la
 bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 
-> **Servidor al día hasta `53e7987` (10/12/2026).** El usuario corrió en
-> phpMyAdmin `sql/migraciones/add_registro_sin_vigilancia_servidor.sql`
-> (resultado: 3 secciones, 11 campos, catálogo Sí/No encontrado) y subió
-> `despliegue/parche_53e7987.zip` (25 archivos desde `b568241`). El siguiente
-> parche se arma desde ahí:
-> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only 53e7987 HEAD -- app public sql config)`.
+> **Servidor al día hasta el commit «Formulario diario de EDAs e IRAs,
+> macrorregiones…» (15/12/2026; ver `git log`).** El usuario corrió en
+> phpMyAdmin los 4 SQL de abajo y subió `despliegue/parche_2026-12-15.zip`
+> (54 archivos desde `53e7987`, armado del árbol de trabajo). Un backup de
+> producción posterior a los SQL (`backups/produccion_2026-12-15_1407.sql`)
+> se cotejó con la base local: misma estructura (columnas, índices, claves
+> foráneas), 23 agrupaciones con los 82 establecimientos, tablas de EDAs e
+> IRAs creadas. El siguiente parche se arma desde ese commit:
+> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only <ese commit> HEAD -- app public sql config)`.
+>
+> **Subido el 15/12 (`parche_2026-12-15`):** formulario diario de EDAs e
+> IRAs desde la SE 50, macrorregiones/redes, personal en formación como
+> alumno o cadete, edad en semanas y obligatoria en fichas MINSA, columnas
+> sin migración. **Aviso pendiente a las IPRESS:** 18 establecimientos tenían
+> 132 casos de EDA/IRA/neumonía de la SE 50 (13–15/12) registrados por
+> paciente, que ya no cuentan en NOTI ni en el consolidado: deben cargarlos
+> en el formulario diario antes de cerrar la SE 50 (decisión del usuario:
+> mantener la SE 50 como inicio).
 >
 > **Subido el 10/12 (`parche_53e7987`):**
 > - **Diagnósticos no sujetos a vigilancia** (hipertensión y obesidad, §3
@@ -22,9 +34,118 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > canónica; `enfermedad.unidades_edad`).
 >
 > **Pendiente:**
-> - **Sábanas DIRSAPOL, fase 3:** para la tabla de equivalencias de
->   macrorregiones falta **decidir con Epidemiología** quién valida la lista
->   de unidades.
+> - **Parche del 15/12 (desde `53e7987`), SUBIDO el 15/12.** Además de
+>   los archivos, en phpMyAdmin y **antes** de subirlos, en este orden (los
+>   tres son idempotentes; cada uno termina con su comprobación):
+>   1. `sql/migraciones/add_columnas_sin_migracion_servidor.sql` (14 columnas
+>      que el código usa; si el servidor se instaló desde el esquema ya las
+>      tiene y no cambia nada). Comprobación: 14, 1 y 1.
+>   2. `sql/migraciones/set_edad_obligatoria_fichas_servidor.sql` (edad en
+>      semanas y obligatoria en las fichas MINSA). Comprobación: solo P96 sin
+>      edad.
+>   3. `sql/migraciones/set_macrorregiones_red_servidor.sql` (macrorregiones,
+>      ver abajo). Comprobaciones: 23 agrupaciones, ningún establecimiento
+>      fuera de la lista, y los jefes de red que haya que reasignar a mano
+>      (los de "Red Lima", que se divide).
+>   4. `sql/migraciones/add_eda_ira_diario_servidor.sql` (tablas del
+>      formulario diario de EDAs e IRAs, ver abajo). Comprobación: 2.
+>   Los `*_servidor.sql` nuevos se generan con `--sql` desde su migración PHP
+>   (no editarlos a mano) y se probaron en una copia de la base local.
+>   **15/12, corridos en producción:** 1 y 2 sin problema; el 3 aplicó sus
+>   cambios, pero su comprobación 1 falló por el GROUP BY (ya corregido:
+>   volver a correrlo completo para ver las comprobaciones); el 4 se corrió
+>   en dos pasos (tablas sin claves foráneas y luego los 4 ALTER), que es
+>   como quedó su `_servidor.sql`.
+>   **El servidor es MariaDB 10.11 (local: MySQL 8.4).** En los próximos SQL
+>   de servidor: (a) en un GROUP BY, nombrar toda columna no agregada
+>   (MariaDB no deduce la dependencia funcional); (b) no poner CONSTRAINT
+>   FOREIGN KEY dentro de un CREATE TABLE: allí falla con «#1044 Acceso
+>   denegado ... 'information_schema'»; crear la tabla y agregar las claves
+>   con ALTER TABLE aparte.
+> - **Macrorregiones / redes (15/12), hecho en local.** Las 25 redes por
+>   departamento pasan a las 23 agrupaciones de DIRSAPOL: MR I a XV, las 5
+>   DIVRISSP de Lima y 3 hospitales (Luis N. Sáenz, Geriátrico San José y
+>   Augusto B. Leguía), cada uno por su cuenta. Fuente:
+>   `docs/fuentes/VIGILANCIA_DE LOS REPORTES.xlsx`; 7 establecimientos que no
+>   están ahí se ubicaron por su distrito (comentados en la migración). En
+>   pantalla se llama «Macrorregión / red»; las listas van en orden de
+>   creación (`RedSalud::ordenadas()`). Los formatos oficiales (NOTI,
+>   «Cabecera de red», registro de febriles) conservan su rótulo y muestran
+>   la macrorregión. Migración `set_macrorregiones_red.php` (el cruce está
+>   ahí).
+> - **Formulario diario de EDAs e IRAs (15/12), hecho en local, SIN SUBIR.**
+>   Decisión del usuario con el Área de Epidemiología: desde la **SE 50 de
+>   2026** (`EdaIraDiario::VIGENTE_DESDE`) EDA, disentería, IRA, neumonía,
+>   SOB y asma ya no se registran por paciente. Cada IPRESS reporta cada día
+>   cuántos hubo (menú «EDAs e IRAs», `/eda-ira`, ADMIN y REGISTRADOR).
+>   - **Casillas:** las de NOTI («Notificación EDAS» e «IRAS»; el Área
+>     respondió «pégate a lo que NOTI», así que la neumonía de 5+ va en 5-9,
+>     10-19, 20-59 y 60+, no en los rangos del Excel IRA de MINSA). Se
+>     agregan las que pide el consolidado del Área: fila «5 años a más»
+>     (IRA, SOB, asma; no va a NOTI) y SOB y asma por separado (NOTI los
+>     suma).
+>   - **Una pestaña por tipo de beneficiario** (pedido del Área: titulares,
+>     familiares, actividad y retiro): titular en actividad, en retiro y en
+>     disponibilidad, familiar, alumno o cadete, particular. Sin lugar
+>     probable de infección, etnia ni procedencia.
+>   - Día en blanco = sin casos. Se corrige hasta que la SE se cierre en
+>     Notificación semanal (después, reabrir). Al cerrar, los días sin
+>     reportar solo avisan (no bloquean: la SE 50 empezó antes del cambio).
+>   - **Reportes:** NOTI (lugar = el del establecimiento), consolidado
+>     semanal del Área (situación T con ACT/RET/DISP, F, A/C y P; antes solo
+>     T y F) y sábana consolidada (nueva columna «Situación») suman los días.
+>     Los registros por paciente de EDA/IRA de la SE 50 en adelante ya no
+>     cuentan: NOTI y el consolidado los listan para pasarlos al formulario.
+>     Antes de la SE 50, todo sigue igual. El cólera sigue en su ficha A00.
+>   - El registro de otras enfermedades rechaza, al crear, diagnósticos de
+>     EDA/IRA con fecha desde la SE 50 (editar los existentes sí se puede).
+>     «Cambiar enfermedad» muestra un solo acceso «EDAs e IRAs · formulario
+>     diario»; «Nueva ficha» ya no abre diarrea aguda.
+>   - Tablas `eda_ira_dia` y `eda_ira_conteo`: migración
+>     `add_eda_ira_diario.php` (agregada a §1.3), probada en una copia
+>     (misma estructura, segunda corrida sin cambios).
+>   - **Avisar a las IPRESS** antes de subirlo: los casos de EDA/IRA del
+>     13/12 en adelante que ya registraron por paciente hay que pasarlos al
+>     formulario diario.
+>   - No probado aún con un registrador real ni en el navegador (solo con el
+>     harness de rutas como ADMIN y REGISTRADOR); el Panel y el Tablero no
+>     cuentan los conteos diarios.
+> - **Tipo de personal en formación obligatorio (15/12):** las sábanas
+>   escriben CADETE o ALUMNO según el "Tipo" de la ficha, pero el campo era
+>   opcional y sin él salía "EN FORMACIÓN". Ahora la ficha no se guarda sin
+>   tipo y la importación Excel exige `grado` (Cad. o Al.). Sin SQL. Las
+>   fichas ya guardadas sin tipo salen "ALUMNO O CADETE" (antes "EN
+>   FORMACIÓN") hasta que se editen y se elija el tipo; en producción se
+>   cuentan con
+>   `SELECT COUNT(*) FROM persona WHERE condicion='EN_FORMACION' AND grado_id IS NULL`.
+> - **Arreglado el 15/12 (dos problemas vistos el 10/12):**
+>   - `01_esquema_actual.sql` no se instalaba en una base vacía (el `INSERT`
+>     de `establecimiento` no traía `correo`). Se reemplazaron los `INSERT`
+>     de `establecimiento` y `red_salud` por un mysqldump local (mismos 82
+>     establecimientos, ya con macrorregiones). Probado: se instala, misma
+>     estructura que la base local (52 tablas, 630 columnas, 171 índices, 96
+>     claves foráneas) y, tras la lista de §1.3, los tres verificadores en
+>     verde. **Sus datos de fichas siguen atrasados** (sin REG-NOV ni edad en
+>     semanas): tras instalar desde él hay que correr §1.3 hasta que se
+>     regenere en la estación de referencia (§1.2).
+>   - Las 14 columnas que ninguna migración creaba: ahora las crea
+>     `add_columnas_sin_migracion.php` (agregada a §1.3).
+> - **Estado al cerrar la sesión del 15/12 (estación con Laragon, `c:\laragon\www\AppVigia`):**
+>   - **Sin commitear** (falta que el usuario lo autorice): todo lo de arriba,
+>     `set_reg_pnp_unidades_edad.php` con SEMANAS y esta hoja de ruta.
+>   - **Por decidir:** si `docs/fuentes/VIGILANCIA_DE LOS REPORTES.xlsx` va al
+>     repositorio público (solo nombres de unidades, sin datos personales), y
+>     si los formatos oficiales (NOTI "Red", "Cabecera de red", febriles)
+>     también dicen «Macrorregión / red».
+>   - **Base local al día** hasta `c892743` + macrorregiones. Respaldos en
+>     `backups/` (`vigia_antes_pull_2026-12-15.sql`,
+>     `vigia_antes_macrorregiones_2026-12-15.sql`). Verificadores en verde.
+>   - **No probado:** las pantallas con un usuario Jefe de Red real (sí como
+>     ADMIN: 20 pantallas sin errores); los SQL del servidor en MariaDB (se
+>     escribieron para que funcionen igual; probados en MySQL 8.4).
+> - **Sábanas DIRSAPOL, fase 3:** la lista de macrorregiones ya está (arriba).
+>   Falta, si se pide, la segunda columna del Área («DEPARTAMENTO»: RED
+>   NORTE, HUANCAYO...) y los nombres cortos de sus 144 unidades.
 
 ## 0. Al llegar a una estación (lista corta)
 
@@ -222,6 +343,13 @@ php sql/migraciones/login_por_documento.php
 php sql/migraciones/add_febriles_sin_casos.php
 php sql/migraciones/add_correo_establecimiento.php
 php sql/migraciones/add_febriles_sin_atencion.php
+php sql/migraciones/add_tipo_doc_otro_persona.php
+php sql/migraciones/add_hora_caso_vacuna.php
+php sql/migraciones/add_caso_cuestionario.php
+php sql/migraciones/add_columnas_sin_migracion.php
+php sql/migraciones/add_registro_sin_vigilancia.php
+php sql/migraciones/add_eda_ira_diario.php
+php sql/migraciones/set_edad_obligatoria_fichas.php
 php cargar_fichas.php --apply --confirmo-apply
 php sql/migraciones/set_o95_anexo2_campos_condicionados.php
 php sql/migraciones/set_o95_ubigeo_formatos.php
@@ -237,7 +365,17 @@ php sql/migraciones/set_z21_observaciones_ambas_ramas.php
 php sql/migraciones/copiar_nucleo_ajustes.php P96
 php sql/migraciones/set_a97_sin_fiebre_amarilla.php
 php sql/migraciones/set_a97_evento_obligatorio.php
+php sql/migraciones/set_reg_pnp_agregar_otra.php
+php sql/migraciones/set_reg_pnp_unidades_edad.php
+php sql/migraciones/set_macrorregiones_red.php
 ```
+
+- `set_reg_pnp_unidades_edad.php` (27/11; 15/12 con SEMANAS): antes dejaba
+  REG-PNP y REG-FEB con ANIOS, MESES, DIAS y, corrida después de
+  `set_edad_obligatoria_fichas.php`, les quitaba las semanas. Ahora pone
+  ANIOS, MESES, SEMANAS, DIAS y asegura `caso.edad_unidad` con SEMANAS. Solo
+  para estaciones locales; en el servidor lo cubre
+  `set_edad_obligatoria_fichas_servidor.sql`.
 
 - La migración agrega `enfermedad.tablas_hijas`. Sin ella, el cargador falla al
   escribir esa columna.

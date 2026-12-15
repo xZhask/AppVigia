@@ -9,6 +9,7 @@ use App\Core\LibroXlsx;
 use App\Models\Caso;
 use App\Models\Consolidado;
 use App\Models\ConsolidadoPnp;
+use App\Models\EdaIraDiario;
 use App\Models\Enfermedad;
 use App\Models\Establecimiento;
 use App\Models\FebrilesSinCasos;
@@ -423,7 +424,7 @@ class ReportesController extends Controller
             'rutaActual'       => 'reportes',
             'vistaAncha'       => true,
             'filtros'          => $filtros,
-            'redes'            => RedSalud::todos('nombre'),
+            'redes'            => RedSalud::ordenadas(),
             'establecimientos' => Establecimiento::todos('nombre'),
             'casos'            => $casos,
         ]);
@@ -465,7 +466,7 @@ class ReportesController extends Controller
             ->tabla([
                 $entero('N.°'), $centro('Condición'), $centro('Grado'), $centro('Situación'), $texto('Apellidos y nombres', 36),
                 $centro('Edad'), $entero('Edad (años)'), $centro('Sexo'), $texto('CIP'), $texto('Documento de identidad'),
-                $texto('Red', 30), $texto('Establecimiento', 36), $centro('Categoría'), $texto('Localidad', 24), $texto('Dirección', 40),
+                $texto('Macrorregión / red', 30), $texto('Establecimiento', 36), $centro('Categoría'), $texto('Localidad', 24), $texto('Dirección', 40),
                 $centro('CIE-10'), $texto('Diagnóstico', 40), $centro('Tipo de Dx (P, C, D)'), $centro('Vacuna (protegido)'),
                 $fecha('Inicio de síntomas'), $fecha('Difusión'), $fecha('Notificación'), $centro('Ficha de investigación'), $centro('Vigilancia (PAS, ACT)'),
                 $entero('SE'), $centro('Mes'), $centro('Grupo etario'), $entero('Año'),
@@ -482,7 +483,7 @@ class ReportesController extends Controller
             ->titulo('SÁBANA INDIVIDUAL DE NOTIFICACIÓN EPIDEMIOLÓGICA')
             ->datos([
                 'Periodo'         => $filtros['etiqueta'] . ' (del ' . fechaIsoADmy($filtros['rango'][0]) . ' al ' . fechaIsoADmy($filtros['rango'][1]) . ')',
-                'Red'             => $redNombre ?: 'Todas',
+                'Macrorregión / red' => $redNombre ?: 'Todas',
                 'Establecimiento' => $establecimiento['nombre'] ?? 'Todos',
                 'Casos'           => count($casos),
             ], 1)
@@ -510,7 +511,7 @@ class ReportesController extends Controller
             'rutaActual'       => 'reportes',
             'vistaAncha'       => true,
             'filtros'          => $filtros,
-            'redes'            => RedSalud::todos('nombre'),
+            'redes'            => RedSalud::ordenadas(),
             'establecimientos' => Establecimiento::todos('nombre'),
             'filas'            => ConsolidadoPnp::sabana($filtros),
         ]);
@@ -526,7 +527,7 @@ class ReportesController extends Controller
         $datos = [];
         foreach ($filas as $i => $f) {
             $datos[] = [
-                $i + 1, $f['condicion'], $f['dx'], $f['edad'], $f['casos'], $f['hosp'], $f['def'],
+                $i + 1, $f['condicion'], $f['situacion'], $f['dx'], $f['edad'], $f['casos'], $f['hosp'], $f['def'],
                 $f['red'], $f['establecimiento'], $f['semana'], $f['mes'], $f['etareo'], $f['anio'], $f['cierre'],
             ];
         }
@@ -537,9 +538,9 @@ class ReportesController extends Controller
         $libro = $this->libro('Sábana consolidada DIRSAPOL');
         $libro->hoja('EDA IRA')
             ->tabla([
-                $entero('N.°'), $centro('Condición'), $centro('Dx'), $centro('Edad'),
+                $entero('N.°'), $centro('Condición'), $centro('Situación'), $centro('Dx'), $centro('Edad'),
                 $entero('N.° de casos'), $entero('Hospitalizados'), $entero('Defunciones'),
-                ['titulo' => 'Red', 'anchoMax' => 30], ['titulo' => 'Establecimiento', 'anchoMax' => 40],
+                ['titulo' => 'Macrorregión / red', 'anchoMax' => 30], ['titulo' => 'Establecimiento', 'anchoMax' => 40],
                 $entero('SE'), $centro('Mes'), $centro('Etáreo'), $entero('Año'),
                 ['titulo' => 'Cierre de la SE', 'tipo' => 'fecha'],
             ], $datos, ['congelar' => true, 'filtro' => true, 'vacio' => 'Sin casos en el periodo']);
@@ -551,11 +552,13 @@ class ReportesController extends Controller
             ->titulo('SÁBANA CONSOLIDADA DE EDA E IRA')
             ->datos([
                 'Periodo'         => $filtros['etiqueta'] . ' (del ' . fechaIsoADmy($filtros['rango'][0]) . ' al ' . fechaIsoADmy($filtros['rango'][1]) . ')',
-                'Red'             => $redNombre ?: 'Todas',
+                'Macrorregión / red' => $redNombre ?: 'Todas',
                 'Establecimiento' => $establecimiento['nombre'] ?? 'Todos',
                 'Casos'           => $casos,
             ], 1)
-            ->nota('Se cuentan los registros de otras enfermedades sujetas a vigilancia (registro PNP) con diagnóstico de EDA, disentería, IRA, neumonía, SOB o asma, '
+            ->nota('Desde la SE ' . EdaIraDiario::VIGENTE_DESDE[1] . ' de ' . EdaIraDiario::VIGENTE_DESDE[0] . ', EDA, disentería, IRA, neumonía, SOB y asma salen del formulario diario de EDAs e IRAs (conteos por día y tipo de beneficiario). '
+                . 'Situación: la del titular (actividad, retiro o disponibilidad); NO APLICA para los demás.')
+            ->nota('Antes de esa semana se cuentan los registros de otras enfermedades sujetas a vigilancia (registro PNP) con diagnóstico de EDA, disentería, IRA, neumonía, SOB o asma, '
                 . 'y las fichas de cólera, no anulados ni descartados, por semana epidemiológica de notificación. Cada fila es una combinación de SE, establecimiento, condición, diagnóstico y grupo de edad.')
             ->nota('Grupos de edad, como en el consolidado semanal: diarrea, disentería y cólera <1A, 1-4A, 5A+; IRA <2M, 2-11M, 1-4A, 5A+; '
                 . 'SOB y asma <2A, 2-4A, 5A+; neumonía <2M, 2-11M, 1-4A, 5-9A, 10-19A, 20-59A, 60A+. Mes: el del sábado que cierra la SE. '
@@ -726,8 +729,10 @@ class ReportesController extends Controller
 
         foreach (ConsolidadoPnp::columnas() as $nombre => $grupos) {
             $columnas = [
-                ['titulo' => 'T', 'grupo' => 'Situación', 'tipo' => 'marca'],
+                ['titulo' => 'T', 'grupo' => 'Situación', 'tipo' => 'centro', 'ancho' => 6],
                 ['titulo' => 'F', 'grupo' => 'Situación', 'tipo' => 'marca'],
+                ['titulo' => 'A/C', 'grupo' => 'Situación', 'tipo' => 'marca'],
+                ['titulo' => 'P', 'grupo' => 'Situación', 'tipo' => 'marca'],
                 ['titulo' => 'Provincia', 'anchoMax' => 18],
                 ['titulo' => 'Distrito', 'anchoMax' => 18],
             ];
@@ -745,7 +750,7 @@ class ReportesController extends Controller
             $totales = array_fill_keys($claves, 0);
             foreach ($datos[$nombre] as $fila) {
                 $filas[] = array_merge(
-                    [$fila['situacion'] === 'T', $fila['situacion'] === 'F', $fila['provincia'], $fila['distrito']],
+                    [ConsolidadoPnp::marcaTitular($fila['situacion']), $fila['situacion'] === 'F', $fila['situacion'] === 'AC', $fila['situacion'] === 'P', $fila['provincia'], $fila['distrito']],
                     array_map(fn($clave) => $fila['n'][$clave] ?? '', $claves)
                 );
                 foreach ($claves as $clave) {
@@ -754,10 +759,13 @@ class ReportesController extends Controller
             }
             $libro->seccion(mb_strtoupper($titulos[$nombre]))
                 ->tabla($columnas, $filas, [
-                    'totales' => $filas ? array_merge(['Total', '', '', ''], array_values($totales)) : null,
+                    'totales' => $filas ? array_merge(['Total', '', '', '', '', ''], array_values($totales)) : null,
                     'vacio'   => 'Sin casos en la semana',
                 ]);
         }
+        $libro->nota('Situación: T titular (ACT actividad, RET retiro, DISP disponibilidad; X si no se registró), F familiar, A/C alumno o cadete, P particular. '
+            . 'Desde la SE ' . EdaIraDiario::VIGENTE_DESDE[1] . ' de ' . EdaIraDiario::VIGENTE_DESDE[0] . ', EDA, disentería, IRA, neumonía, SOB y asma salen del formulario diario de EDAs e IRAs '
+            . '(provincia y distrito del establecimiento); antes, de los registros por paciente. El cólera sale de la ficha A00.');
         $libro->descargar('registro_consolidado_' . $filtros['anio'] . '_SE' . str_pad((string) $filtros['semana'], 2, '0', STR_PAD_LEFT));
         exit;
     }

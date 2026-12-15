@@ -65,7 +65,7 @@ $rango = $filtros['periodo'] === 'rango';
       </div>
     </div>
     <div class="<?= $rango ? '' : 'ancho2' ?>" data-ancho-anio>
-      <label for="sabRed">Red</label>
+      <label for="sabRed">Macrorregión / red</label>
       <div class="control"><select id="sabRed" name="red_id">
         <option value="">Todas</option>
         <?php foreach ($redes as $red): ?>

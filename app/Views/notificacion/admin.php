@@ -82,8 +82,8 @@ $tile = function (string $clave, string $etiqueta, ?string $color, int $valor) u
     <?php if ($filtroEstado !== ''): ?><input type="hidden" name="estado" value="<?= e($filtroEstado) ?>"><?php endif; ?>
     <div class="filtro-caja ns-buscar"><input type="search" name="q" value="<?= e($busqueda) ?>" placeholder="Buscar establecimiento o red" aria-label="Buscar establecimiento"></div>
     <?php if ($redes): ?>
-    <div class="filtro-caja"><select name="red" aria-label="Red" onchange="this.form.submit()">
-      <option value="">Todas las redes</option>
+    <div class="filtro-caja"><select name="red" aria-label="Macrorregión / red" onchange="this.form.submit()">
+      <option value="">Todas las macrorregiones / redes</option>
       <?php foreach ($redes as $red): ?><option value="<?= (int) $red['id'] ?>" <?= seleccionado((string) $redId, $red['id']) ?>><?= e($red['nombre']) ?></option><?php endforeach; ?>
     </select></div>
     <?php endif; ?>
@@ -99,7 +99,7 @@ $tile = function (string $clave, string $etiqueta, ?string $color, int $valor) u
       <?php endif; ?>
       <?php foreach ($filas as $fila): [$clase, $texto, $icono] = $estados[$fila['estado']]; ?>
         <tr>
-          <td><div class="pt-name"><?= e(nombreEnOracion($fila['nombre'])) ?></div><div class="cell-sub"><?= e($fila['red_nombre'] ?? 'Sin red') ?></div></td>
+          <td><div class="pt-name"><?= e(nombreEnOracion($fila['nombre'])) ?></div><div class="cell-sub"><?= e($fila['red_nombre'] ?? 'Sin macrorregión / red') ?></div></td>
           <td>
             <span class="ns-st <?= $clase ?>"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><?= $icono ?></svg><?= $texto ?></span>
             <?php if ($fila['solicitud']): ?><div class="ns-solicitud" title="<?= e($fila['cierre']['motivo_solicitud']) ?>">Pide reabrir: «<?= e(mb_strimwidth($fila['cierre']['motivo_solicitud'], 0, 60, '…')) ?>»</div><?php endif; ?>

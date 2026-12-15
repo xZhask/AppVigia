@@ -37,7 +37,7 @@ $tabla = function (string $nombre) use ($columnas, $datos, $titulos, $dato): voi
       <table class="cpn-tabla">
         <thead>
           <tr>
-            <th colspan="2">Situac.</th>
+            <th colspan="4">Situac.</th>
             <th colspan="2"><?= $nombre === 'eda' ? 'Procedencia de los casos' : 'Residencia' ?></th>
             <?php foreach ($grupos as $grupo => $contenido): ?>
               <th colspan="<?= count(ConsolidadoPnp::clavesDe($contenido)) ?>"><?= e($grupo) ?></th>
@@ -45,7 +45,7 @@ $tabla = function (string $nombre) use ($columnas, $datos, $titulos, $dato): voi
           </tr>
           <?php if ($tresNiveles): ?>
           <tr>
-            <th rowspan="2">T</th><th rowspan="2">F</th><th rowspan="2">Provincia</th><th rowspan="2">Distrito</th>
+            <th rowspan="2">T</th><th rowspan="2">F</th><th rowspan="2" title="Alumno o cadete">A/C</th><th rowspan="2" title="Particular">P</th><th rowspan="2">Provincia</th><th rowspan="2">Distrito</th>
             <?php foreach ($grupos as $contenido): foreach ($contenido as $subgrupo => $cols): ?>
               <th colspan="<?= count($cols) ?>"><?= e($subgrupo) ?></th>
             <?php endforeach; endforeach; ?>
@@ -57,7 +57,7 @@ $tabla = function (string $nombre) use ($columnas, $datos, $titulos, $dato): voi
           </tr>
           <?php else: ?>
           <tr>
-            <th>T</th><th>F</th><th>Provincia</th><th>Distrito</th>
+            <th>T</th><th>F</th><th title="Alumno o cadete">A/C</th><th title="Particular">P</th><th>Provincia</th><th>Distrito</th>
             <?php foreach ($grupos as $cols): foreach (array_keys($cols) as $etiqueta): ?>
               <th class="cpn-edad"><?= e($etiqueta) ?></th>
             <?php endforeach; endforeach; ?>
@@ -66,12 +66,14 @@ $tabla = function (string $nombre) use ($columnas, $datos, $titulos, $dato): voi
         </thead>
         <tbody>
           <?php if (!$datos[$nombre]): ?>
-            <tr><td colspan="<?= 4 + count($claves) ?>" class="cpn-vacio">Sin casos en la semana.</td></tr>
+            <tr><td colspan="<?= 6 + count($claves) ?>" class="cpn-vacio">Sin casos en la semana.</td></tr>
           <?php endif; ?>
           <?php foreach ($datos[$nombre] as $fila): ?>
             <tr>
-              <td class="cpn-marca"><?= $fila['situacion'] === 'T' ? 'X' : '' ?></td>
+              <td class="cpn-marca"><?= e(ConsolidadoPnp::marcaTitular($fila['situacion'])) ?></td>
               <td class="cpn-marca"><?= $fila['situacion'] === 'F' ? 'X' : '' ?></td>
+              <td class="cpn-marca"><?= $fila['situacion'] === 'AC' ? 'X' : '' ?></td>
+              <td class="cpn-marca"><?= $fila['situacion'] === 'P' ? 'X' : '' ?></td>
               <td class="cpn-izq"><?= $dato($fila['provincia']) ?></td>
               <td class="cpn-izq"><?= $dato($fila['distrito']) ?></td>
               <?php foreach ($claves as $clave): $n = $fila['n'][$clave] ?? 0; $totales[$clave] += $n; ?>
@@ -81,7 +83,7 @@ $tabla = function (string $nombre) use ($columnas, $datos, $titulos, $dato): voi
           <?php endforeach; ?>
           <?php if ($datos[$nombre]): ?>
             <tr class="cpn-total">
-              <td colspan="4" class="cpn-izq">Total</td>
+              <td colspan="6" class="cpn-izq">Total</td>
               <?php foreach ($claves as $clave): ?><td class="mono"><?= $totales[$clave] ?: '' ?></td><?php endforeach; ?>
             </tr>
           <?php endif; ?>
@@ -163,6 +165,11 @@ $tabla = function (string $nombre) use ($columnas, $datos, $titulos, $dato): voi
   </form>
 </div>
 
+<?php if ($datos['no_cuentan']): ?>
+  <div class="card no-imprimir cpn-aviso" style="margin-bottom:16px"><b>Registros por paciente que no cuentan:</b> desde la SE <?= (int) \App\Models\EdaIraDiario::VIGENTE_DESDE[1] ?> las EDAs e IRAs se reportan en el formulario diario. Pasa sus casos al día que corresponde:
+    <?php foreach ($datos['no_cuentan'] as $i => $caso): ?><?= $i ? ', ' : '' ?><a href="/casos/<?= (int) $caso['id'] ?>"><?= e($caso['codigo']) ?></a><?php endforeach; ?>.</div>
+<?php endif; ?>
+
 <?php if ($sinEstablecimiento): ?>
   <div class="card no-imprimir cpn-aviso" style="margin-bottom:16px">Sin establecimiento elegido el consolidado reúne todos los que puedes ver y el encabezado queda en blanco.</div>
 <?php endif; ?>
@@ -197,8 +204,8 @@ $tabla = function (string $nombre) use ($columnas, $datos, $titulos, $dato): voi
     <?php $tabla('neumonia'); ?>
 
     <p class="cpn-notas">
-      T: titular (efectivo PNP) · F: familiar (derechohabiente) · sin marca: particular. Procedencia: provincia y distrito de residencia del paciente.<br>
-      Se cuentan los casos no descartados de la semana: los del registro de otras enfermedades por su diagnóstico CIE-10 y los sospechosos de cólera de la ficha A00. En un menor de 2 meses toda neumonía cuenta como grave.<br>
+      T: titular (efectivo PNP), con su situación: ACT actividad, RET retiro, DISP disponibilidad (X si no se registró) · F: familiar (derechohabiente) · A/C: alumno o cadete · P: particular. Procedencia: provincia y distrito de residencia del paciente; en el formulario diario, los del establecimiento.<br>
+      Desde la SE <?= (int) \App\Models\EdaIraDiario::VIGENTE_DESDE[1] ?> de <?= (int) \App\Models\EdaIraDiario::VIGENTE_DESDE[0] ?>, EDA, disentería, IRA, neumonía, SOB y asma salen del formulario diario de EDAs e IRAs; antes, de los registros no descartados del registro de otras enfermedades, por su diagnóstico CIE-10. Los sospechosos de cólera salen de la ficha A00. En un menor de 2 meses toda neumonía cuenta como grave.<br>
       Neumonía: incluye neumonía, lobar, basal, atípica, bacteriana, viral, bronconeumonía y neumonía fulminante (CIE-10 J12-J18).
     </p>
     <div class="cpn-firmas"><span>Firma y sello de la persona que notifica</span><span>Director o jefe del establecimiento</span></div>

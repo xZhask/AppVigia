@@ -6,7 +6,7 @@ $accion = $esEdicion ? '/catalogos/redes/' . (int) $red['id'] : '/catalogos/rede
 ?>
 <div class="page-head">
   <div>
-    <div class="page-title"><?= $esEdicion ? 'Editar red de salud' : 'Nueva red de salud' ?></div>
+    <div class="page-title"><?= $esEdicion ? 'Editar macrorregión / red' : 'Nueva macrorregión / red' ?></div>
   </div>
 </div>
 
@@ -26,7 +26,7 @@ $accion = $esEdicion ? '/catalogos/redes/' . (int) $red['id'] : '/catalogos/rede
       <div style="display:flex;gap:10px;margin-top:20px">
         <button class="btn btn-primary" type="submit">
           <svg width="14" height="14" viewBox="0 0 14 14"><path d="M2.5 7.5 6 11l5.5-6.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          <?= $esEdicion ? 'Guardar cambios' : 'Registrar red' ?>
+          <?= $esEdicion ? 'Guardar cambios' : 'Registrar macrorregión / red' ?>
         </button>
         <a class="btn btn-ghost" href="/catalogos/redes">Cancelar</a>
       </div>

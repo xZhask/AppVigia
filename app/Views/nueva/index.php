@@ -790,8 +790,17 @@ if (nucleoAjuste($enfermedad, 'registrar_y_agregar_otra')): ?>
       </div>
       <div class="modal-lista" data-lista-enfermedades>
         <?php // EDA e IRA (2026-11-26): lo que más se registra, primero. Abre el
-        // registro PNP con el grupo puesto ("J00-J06" = IRA). ?>
-        <?php if ($registroOtras && $vigilanciaEdaIra): ?>
+        // registro PNP con el grupo puesto ("J00-J06" = IRA). Desde el
+        // formulario diario (2026-12-15) ya no se registran por paciente: un
+        // solo acceso lleva al formulario, y "eda", "ira", "neumonía"... lo encuentran. ?>
+        <?php if ($registroOtras && $vigilanciaEdaIra && \App\Models\EdaIraDiario::vigenteEnFecha(date('Y-m-d'))): ?>
+          <div class="modal-grupo">EDA e IRA</div>
+          <button type="button" class="modal-item" data-id="eda-ira" data-nombre="EDAs e IRAs" data-url="/eda-ira"
+                  data-busqueda="<?= e(mb_strtolower('edas iras formulario diario ' . implode(' ', array_map(fn($v) => $v['descripcion'] . ' ' . $v['codigo'] . ' ' . str_replace(',', ' ', $v['prefijos']) . ' ' . $v['alias'], $vigilanciaEdaIra)))) ?>">
+            <span class="mono modal-cie">Diario</span>
+            <span class="modal-nombre">EDAs e IRAs · formulario diario<small class="modal-criterio">Diarrea aguda, disentería, IRA, neumonía, SOB y asma: se reportan los conteos del día, no por paciente</small></span>
+          </button>
+        <?php elseif ($registroOtras && $vigilanciaEdaIra): ?>
           <div class="modal-grupo">EDA e IRA · Registro PNP</div>
           <?php foreach ($vigilanciaEdaIra as $vig): ?>
             <button type="button" class="modal-item" data-id="<?= (int) $registroOtras['id'] ?>" data-nombre="<?= e($vig['descripcion']) ?>"

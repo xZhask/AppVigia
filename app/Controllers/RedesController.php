@@ -17,9 +17,9 @@ class RedesController extends Controller
         Auth::exigirRol('ADMIN');
 
         $this->vista('catalogos/redes/index', [
-            'tituloVista' => 'Redes de salud',
+            'tituloVista' => 'Macrorregiones / redes',
             'rutaActual'  => self::RUTA,
-            'redes'       => RedSalud::todos('nombre'),
+            'redes'       => RedSalud::ordenadas(),
         ]);
     }
 
@@ -28,7 +28,7 @@ class RedesController extends Controller
         Auth::exigirRol('ADMIN');
 
         $this->vista('catalogos/redes/formulario', [
-            'tituloVista' => 'Nueva red de salud',
+            'tituloVista' => 'Nueva macrorregión / red',
             'rutaActual'  => self::RUTA,
             'red'         => ['id' => null, 'nombre' => '', 'diresa' => 'DIRSAPOL'],
             'errores'     => [],
@@ -44,7 +44,7 @@ class RedesController extends Controller
 
         if (!empty($errores)) {
             $this->vista('catalogos/redes/formulario', [
-                'tituloVista' => 'Nueva red de salud',
+                'tituloVista' => 'Nueva macrorregión / red',
                 'rutaActual'  => self::RUTA,
                 'red'         => $datos + ['id' => null],
                 'errores'     => $errores,
@@ -53,7 +53,7 @@ class RedesController extends Controller
         }
 
         RedSalud::crear($datos);
-        Flash::set('Red registrada: ' . $datos['nombre']);
+        Flash::set('Macrorregión / red registrada: ' . $datos['nombre']);
         header('Location: /catalogos/redes');
         exit;
     }
@@ -64,13 +64,13 @@ class RedesController extends Controller
 
         $red = RedSalud::buscar((int) $id);
         if (!$red) {
-            Flash::set('La red solicitada no existe.');
+            Flash::set('La macrorregión / red solicitada no existe.');
             header('Location: /catalogos/redes');
             exit;
         }
 
         $this->vista('catalogos/redes/formulario', [
-            'tituloVista' => 'Editar red de salud',
+            'tituloVista' => 'Editar macrorregión / red',
             'rutaActual'  => self::RUTA,
             'red'         => $red,
             'errores'     => [],
@@ -86,7 +86,7 @@ class RedesController extends Controller
 
         if (!empty($errores)) {
             $this->vista('catalogos/redes/formulario', [
-                'tituloVista' => 'Editar red de salud',
+                'tituloVista' => 'Editar macrorregión / red',
                 'rutaActual'  => self::RUTA,
                 'red'         => $datos + ['id' => $id],
                 'errores'     => $errores,
@@ -95,7 +95,7 @@ class RedesController extends Controller
         }
 
         RedSalud::actualizar((int) $id, $datos);
-        Flash::set('Red actualizada: ' . $datos['nombre']);
+        Flash::set('Macrorregión / red actualizada: ' . $datos['nombre']);
         header('Location: /catalogos/redes');
         exit;
     }
@@ -107,9 +107,9 @@ class RedesController extends Controller
 
         try {
             RedSalud::eliminar((int) $id);
-            Flash::set('Red eliminada.');
+            Flash::set('Macrorregión / red eliminada.');
         } catch (PDOException $e) {
-            Flash::set('No se puede eliminar: hay establecimientos que usan esta red.');
+            Flash::set('No se puede eliminar: hay establecimientos o usuarios que la usan.');
         }
 
         header('Location: /catalogos/redes');

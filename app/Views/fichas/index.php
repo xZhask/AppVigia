@@ -60,7 +60,7 @@ foreach ($establecimientos as $establecimiento) {
 }
 $ambito = $esRegistrador
     ? (Auth::usuario()['establecimiento_nombre'] ?? 'tu establecimiento')
-    : ($nombreEstablecimiento ?: ($nombreRed ?: 'todas las redes y establecimientos'));
+    : ($nombreEstablecimiento ?: ($nombreRed ?: 'todas las macrorregiones / redes y establecimientos'));
 
 $textoPeriodo = match ($filtros['periodo']) {
     'actual'   => 'SE ' . $filtros['semana_actual'] . ' · ' . $filtros['anio_actual'],
@@ -177,8 +177,8 @@ $encabezadoOrden = function (string $clave, string $etiqueta) use ($filtros, $ur
         </div>
         <?php if (!$esRegistrador): ?>
           <div class="filtro-caja">
-          <select name="red_id" aria-label="Red" data-auto data-limpia="establecimiento_id">
-            <option value="">Red: todas</option>
+          <select name="red_id" aria-label="Macrorregión / red" data-auto data-limpia="establecimiento_id">
+            <option value="">Macrorregión / red: todas</option>
             <?php foreach ($redes as $red): ?>
               <option value="<?= (int) $red['id'] ?>" <?= seleccionado($filtros['red_id'], $red['id']) ?>><?= e($red['nombre']) ?></option>
             <?php endforeach; ?>

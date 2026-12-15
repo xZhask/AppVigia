@@ -29,7 +29,7 @@ class ImportacionController extends Controller
 {
     private const ROLES_REGISTRO = ['ADMIN', 'REGISTRADOR'];
 
-    /** Encabezados fijos de la plantilla, en orden. */
+    /** Encabezados fijos de la plantilla, en orden. */
     private const TIPOS_NO_IMPORTABLES = ['MATRIZ', 'GRUPO_SI_NO', 'SI_NO_FECHA', 'SI_NO', 'CRONOLOGIA'];
 
     private const COLUMNAS_FIJAS = [
@@ -378,6 +378,9 @@ class ImportacionController extends Controller
             } else {
                 $condicion = $condicionCelda;
             }
+        }
+        if ($condicion === 'EN_FORMACION' && trim($obtener('grado')['valor']) === '') {
+            $errores[] = 'grado: con condicion EN_FORMACION es obligatorio (Cad. o Al.).';
         }
         $esEfectivo = $condicion === 'EFECTIVO';
         $esDerechohabiente = $condicion === 'DERECHOHABIENTE';

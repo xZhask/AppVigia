@@ -145,7 +145,7 @@ $accionEtiquetas = [
       <div class="section-body">
         <div class="fields thirds">
           <div class="field"><label class="fl">Establecimiento</label><div class="control" style="background:var(--paper)"><?= e($caso['establecimiento_nombre']) ?></div></div>
-          <div class="field"><label class="fl">Red de salud</label><div class="control" style="background:var(--paper)"><?= e($caso['red_nombre'] ?? '—') ?></div></div>
+          <div class="field"><label class="fl">Macrorregión / red</label><div class="control" style="background:var(--paper)"><?= e($caso['red_nombre'] ?? '—') ?></div></div>
           <?php // nucleo_ajustes.fecha_notif_en (2026-10-16): la fecha se lee en su sitio de la cadena del PDF. ?>
           <?php if (!claveFechaNotifEn($enfermedadVer ?? [])): ?>
           <div class="field"><label class="fl"><?= e(etiquetaNucleo($enfermedadVer ?? [], 'fecha_notif', 'Fecha de notificación')) ?></label><div class="control mono" style="background:var(--paper)"><?= e(fechaIsoADmy($caso['fecha_notif'])) ?></div></div>

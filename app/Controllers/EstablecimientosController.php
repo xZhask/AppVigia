@@ -31,7 +31,7 @@ class EstablecimientosController extends Controller
             'cumplimiento'     => ResumenCatalogo::cumplimiento(array_map(fn($e) => (int) $e['id'], $establecimientos), $semanas),
             'usuarios'         => ResumenCatalogo::usuariosPorEstablecimiento(),
             'ultimaNotif'      => ResumenCatalogo::ultimaNotificacion(),
-            'redes'            => RedSalud::todos('nombre'),
+            'redes'            => RedSalud::ordenadas(),
         ]);
     }
 
@@ -46,7 +46,7 @@ class EstablecimientosController extends Controller
                 'id' => null, 'cod_renipress' => '', 'nombre' => '', 'red_id' => '',
                 'institucion' => 'FFAA_SANIDAD', 'categoria' => null, 'distrito_id' => null, 'correo' => null, 'activo' => 1,
             ],
-            'redes'    => RedSalud::todos('nombre'),
+            'redes'    => RedSalud::ordenadas(),
             'errores'  => [],
         ] + contextoUbigeo(null));
     }
@@ -63,7 +63,7 @@ class EstablecimientosController extends Controller
                 'tituloVista'   => 'Nuevo establecimiento',
                 'rutaActual'    => self::RUTA,
                 'establecimiento' => $datos + ['id' => null],
-                'redes'    => RedSalud::todos('nombre'),
+                'redes'    => RedSalud::ordenadas(),
                 'errores'  => $errores,
             ] + contextoUbigeo($datos['distrito_id']));
             return;
@@ -90,7 +90,7 @@ class EstablecimientosController extends Controller
             'tituloVista'   => 'Editar establecimiento',
             'rutaActual'    => self::RUTA,
             'establecimiento' => $establecimiento,
-            'redes'    => RedSalud::todos('nombre'),
+            'redes'    => RedSalud::ordenadas(),
             'errores'  => [],
         ] + contextoUbigeo($establecimiento['distrito_id']));
     }
@@ -107,7 +107,7 @@ class EstablecimientosController extends Controller
                 'tituloVista'   => 'Editar establecimiento',
                 'rutaActual'    => self::RUTA,
                 'establecimiento' => $datos + ['id' => $id],
-                'redes'    => RedSalud::todos('nombre'),
+                'redes'    => RedSalud::ordenadas(),
                 'errores'  => $errores,
             ] + contextoUbigeo($datos['distrito_id']));
             return;

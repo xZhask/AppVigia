@@ -278,8 +278,8 @@ $ambitoRed = $esJefeRed ? ' · ' . (\App\Core\Auth::usuario()['red_nombre'] ?? '
         <?php if ($redes): ?>
           <form method="get" action="/#cumplimiento" class="filtro-red">
             <?php foreach (['periodo' => $consultaPanel['periodo'], 'enfermedad' => $idElegida] as $k => $v): if ($v !== '' && $v !== null): ?><input type="hidden" name="<?= $k ?>" value="<?= e((string) $v) ?>"><?php endif; endforeach; ?>
-            <div class="filtro-caja"><select name="red" aria-label="Red" onchange="this.form.submit()">
-              <option value="">Todas las redes</option>
+            <div class="filtro-caja"><select name="red" aria-label="Macrorregión / red" onchange="this.form.submit()">
+              <option value="">Todas las macrorregiones / redes</option>
               <?php foreach ($redes as $red): ?><option value="<?= (int) $red['id'] ?>" <?= seleccionado((string) $redId, $red['id']) ?>><?= e($red['nombre']) ?></option><?php endforeach; ?>
             </select></div>
           </form>

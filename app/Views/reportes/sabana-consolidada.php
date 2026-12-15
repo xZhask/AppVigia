@@ -73,7 +73,7 @@ $nombresDx = ['DIARREA' => 'Diarrea aguda', 'DISENTERIA' => 'Disentería', 'COLE
           <tr>
             <td class="mono"><?= (int) $f['semana'] ?><span class="sab-sub"><?= e($f['mes']) ?> <?= (int) $f['anio'] ?></span></td>
             <td><?= e(capitalizarNombre($f['establecimiento'])) ?><span class="sab-sub"><?= e($f['red']) ?></span></td>
-            <td><?= e($f['condicion']) ?></td>
+            <td><?= e($f['condicion']) ?><?php if ($f['situacion'] !== 'NO APLICA' && $f['situacion'] !== ''): ?><span class="sab-sub"><?= e($f['situacion']) ?></span><?php endif; ?></td>
             <td><?= e($f['dx']) ?></td>
             <td class="mono"><?= e($f['edad']) ?></td>
             <td class="mono num"><?= (int) $f['casos'] ?></td>

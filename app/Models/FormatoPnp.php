@@ -141,13 +141,17 @@ class FormatoPnp
         return self::MESES[(int) substr(ListadoMuerteFetalNeonatal::rangoDeSemana($anio, $semana)[1], 5, 2)];
     }
 
-    /** TITULAR, FAMILIAR, ALUMNO o CADETE, como en las sábanas del Área. */
+    /**
+     * TITULAR, FAMILIAR, ALUMNO o CADETE, como en las sábanas del Área. Personal
+     * en formación registrado sin tipo (antes del 15/12 era opcional) sale
+     * "ALUMNO O CADETE", a pedido del área, en lugar de "EN FORMACIÓN".
+     */
     public static function condicionTexto(array $fila): string
     {
         return match ($fila['condicion']) {
             'EFECTIVO'        => 'TITULAR',
             'DERECHOHABIENTE' => 'FAMILIAR',
-            'EN_FORMACION'    => in_array($fila['grado_nivel'], ['CADETE', 'ALUMNO'], true) ? $fila['grado_nivel'] : 'EN FORMACIÓN',
+            'EN_FORMACION'    => in_array($fila['grado_nivel'], ['CADETE', 'ALUMNO'], true) ? $fila['grado_nivel'] : 'ALUMNO O CADETE',
             default           => (string) $fila['condicion'],
         };
     }

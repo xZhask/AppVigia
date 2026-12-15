@@ -123,6 +123,9 @@ $ico = [
         <?php if ($diasFebrilesPendientes): ?>
           <div class="ns-aviso"><?= $ico['info'] ?><div><b>Registro de febriles:</b> <?= count($diasFebrilesPendientes) ?> día<?= count($diasFebrilesPendientes) === 1 ? '' : 's' ?> sin febriles registrados ni notificado<?= count($diasFebrilesPendientes) === 1 ? '' : 's' ?> sin febriles (<?= e($textoDias($diasFebrilesPendientes)) ?>). <a href="<?= e('/febriles?' . http_build_query(['anio' => $anio, 'semana' => $semana])) ?>">Revisar el registro de febriles</a>. Puede cerrar igual.</div></div>
         <?php endif; ?>
+        <?php if (!empty($diasEdaIraPendientes)): ?>
+          <div class="ns-aviso"><?= $ico['info'] ?><div><b>EDAs e IRAs:</b> <?= count($diasEdaIraPendientes) ?> día<?= count($diasEdaIraPendientes) === 1 ? '' : 's' ?> sin reportar (<?= e($textoDias($diasEdaIraPendientes)) ?>). Repórtelos antes de cerrar: después la semana ya no se puede corregir. <a href="<?= e('/eda-ira?' . http_build_query(['dia' => $diasEdaIraPendientes[0]])) ?>">Ir a EDAs e IRAs</a>.</div></div>
+        <?php endif; ?>
         <?php if ($vencida): ?>
           <div class="ns-campo"><label for="motivoTardio">Motivo del cierre tardío <em>*</em></label>
             <textarea id="motivoTardio" name="motivo_tardio" maxlength="255" required placeholder="Ej.: falta de conectividad del 05/10 al 08/10"></textarea></div>
