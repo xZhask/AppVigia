@@ -113,7 +113,7 @@ class Usuario extends Model
     {
         $sql = 'SELECT u.*, e.nombre AS establecimiento_nombre, e.nombre_corto AS establecimiento_corto, e.activo AS establecimiento_activo,
                        COALESCE(e.red_id, u.red_id) AS red_id, r.nombre AS red_nombre,
-                       p.tipo_doc AS persona_tipo_doc, p.num_doc AS persona_num_doc,
+                       p.tipo_doc AS persona_tipo_doc, p.num_doc AS persona_num_doc, p.celular AS persona_celular,
                        p.apellido_paterno, p.apellido_materno,
                        p.nombres AS persona_nombres, p.condicion,
                        p.grado_id, p.categoria_pnp, p.situacion_pnp, p.cip,

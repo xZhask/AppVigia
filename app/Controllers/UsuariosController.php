@@ -49,7 +49,7 @@ class UsuariosController extends Controller
             'tituloVista' => 'Nuevo usuario',
             'rutaActual'  => self::RUTA,
             // ?establecimiento_id= llega de "Asignar registrador" en Establecimientos.
-            'usuario'     => ['id' => null, 'nombre' => '', 'email' => '', 'rol' => 'REGISTRADOR', 'establecimiento_id' => ctype_digit((string) ($_GET['establecimiento_id'] ?? '')) ? (int) $_GET['establecimiento_id'] : '', 'red_id' => '', 'activo' => 1],
+            'usuario'     => ['id' => null, 'nombre' => '', 'email' => '', 'rol' => 'REGISTRADOR', 'establecimiento_id' => ctype_digit((string) ($_GET['establecimiento_id'] ?? '')) ? (int) $_GET['establecimiento_id'] : '', 'red_id' => '', 'activo' => 1, 'celular' => ''],
             'establecimientos' => Establecimiento::todos('nombre'),
             'errores'     => [],
         ]);
@@ -74,9 +74,14 @@ class UsuariosController extends Controller
         }
 
         $datos['password_hash'] = password_hash($datos['clave'], PASSWORD_BCRYPT);
-        unset($datos['clave'], $datos['tipo_doc'], $datos['num_doc'], $datos['apellido_paterno'], $datos['apellido_materno'], $datos['nombres'], $datos['mostrar_manual']);
+        $celular = $datos['celular'];
+        unset($datos['clave'], $datos['tipo_doc'], $datos['num_doc'], $datos['apellido_paterno'], $datos['apellido_materno'], $datos['nombres'], $datos['mostrar_manual'], $datos['celular']);
 
         Usuario::crear($datos);
+        // Al crear, vacío no borra el que la persona ya tuviera.
+        if ($celular !== null) {
+            \App\Models\Persona::actualizar((int) $datos['persona_id'], ['celular' => $celular]);
+        }
         Flash::set('Usuario registrado.');
         header('Location: /catalogos/usuarios');
         exit;
@@ -96,6 +101,7 @@ class UsuariosController extends Controller
         $persona = \App\Models\Persona::buscar((int)$usuario['persona_id']);
         $usuario['tipo_doc'] = $persona['tipo_doc'] ?? '';
         $usuario['num_doc'] = $persona['num_doc'] ?? '';
+        $usuario['celular'] = $persona['celular'] ?? '';
         // El recuadro "Apellidos y nombres" muestra la persona del documento,
         // no el nombre de la cuenta.
         $usuario['nombre_persona'] = $persona ? \App\Models\Persona::nombreCompleto($persona) : '';
@@ -130,9 +136,12 @@ class UsuariosController extends Controller
         if (!empty($datos['clave'])) {
             $datos['password_hash'] = password_hash($datos['clave'], PASSWORD_BCRYPT);
         }
-        unset($datos['clave'], $datos['tipo_doc'], $datos['num_doc'], $datos['apellido_paterno'], $datos['apellido_materno'], $datos['nombres'], $datos['mostrar_manual']);
+        $celular = $datos['celular'];
+        unset($datos['clave'], $datos['tipo_doc'], $datos['num_doc'], $datos['apellido_paterno'], $datos['apellido_materno'], $datos['nombres'], $datos['mostrar_manual'], $datos['celular']);
 
         Usuario::actualizar((int) $id, $datos);
+        // Al editar, el campo viene con el celular actual: vacío lo quita.
+        \App\Models\Persona::actualizar((int) $datos['persona_id'], ['celular' => $celular]);
         // Quien se cambia su propio rol vuelve a ingresar para tomar el permiso nuevo.
         if ((int) $id === (int) Auth::usuario()['id'] && $datos['rol'] === Auth::usuario()['rol']) {
             Auth::renovarHuella();
@@ -284,6 +293,12 @@ class UsuariosController extends Controller
                     $errores['documento'] = 'Ya existe un usuario con este número de documento.';
                 }
             }
+        }
+
+        $datos['celular'] = \App\Models\Persona::normalizarCelular(trim((string) ($entrada['celular'] ?? '')));
+        if ($datos['celular'] === false) {
+            $errores['celular'] = 'El celular debe tener 9 dígitos y empezar con 9.';
+            $datos['celular'] = trim((string) ($entrada['celular'] ?? ''));
         }
 
         // Opcional desde el 29/10 (se entra con DNI): solo para avisos y para

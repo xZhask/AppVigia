@@ -72,6 +72,14 @@ $nombrePersona = !$manual ? trim((string) ($usuario['nombre_persona'] ?? $usuari
           <?php else: ?><span class="hint">Opcional y personal: no puede repetirse, porque sirve para recuperar la contraseña. El correo del área va en el establecimiento (Correo de la IPRESS).</span><?php endif; ?>
         </div>
         <div class="field">
+          <label class="fl">Celular</label>
+          <div class="control mono <?= isset($errores['celular']) ? 'err' : '' ?>">
+            <input type="tel" name="celular" value="<?= e($usuario['celular'] ?? '') ?>" inputmode="numeric" maxlength="20" placeholder="9XXXXXXXX">
+          </div>
+          <?php if (isset($errores['celular'])): ?><span class="hint err"><?= e($errores['celular']) ?></span>
+          <?php else: ?><span class="hint">Opcional. El usuario también puede ponerlo o cambiarlo en «Mi perfil».</span><?php endif; ?>
+        </div>
+        <div class="field">
           <label class="fl">Rol <span class="req">*</span></label>
           <div class="control <?= isset($errores['rol']) ? 'err' : '' ?>">
             <select name="rol">

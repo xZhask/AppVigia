@@ -75,6 +75,7 @@ $navItems = [
     ['ruta' => 'catalogos/enfermedades',     'etiqueta' => 'Enfermedades',     'crumb' => 'Enfermedades'],
     ['ruta' => 'catalogos/usuarios',         'etiqueta' => 'Usuarios',         'crumb' => 'Usuarios'],
     ['ruta' => 'sistema/errores',            'etiqueta' => 'Errores',          'crumb' => 'Errores del sistema'],
+    ['ruta' => 'perfil',                     'etiqueta' => 'Mi perfil',        'crumb' => 'Mi perfil'],
     ['ruta' => 'perfil/contrasena',          'etiqueta' => 'Cambiar contraseña', 'crumb' => 'Cambiar contraseña'],
     ['ruta' => 'ayuda',                      'etiqueta' => 'Ayuda',            'crumb' => 'Ayuda'],
 ];
@@ -283,8 +284,10 @@ $enIaas = fn(string $seccion) => $rutaActual === 'iaas/' . $seccion || str_start
     </nav>
 
     <div class="sidebar-foot">
-      <div class="avatar"><?= e(iniciales($usuarioActual['nombre'] ?? '')) ?></div>
-      <div class="who"><?= e($usuarioActual['nombre'] ?? '') ?><small><?= e($rolesEtiqueta[$usuarioActual['rol'] ?? ''] ?? '') ?></small></div>
+      <a href="/perfil" title="Mi perfil" style="display:flex;align-items:center;gap:10px;min-width:0;color:inherit;text-decoration:none">
+        <div class="avatar"><?= e(iniciales($usuarioActual['nombre'] ?? '')) ?></div>
+        <div class="who"><?= e($usuarioActual['nombre'] ?? '') ?><small><?= e($rolesEtiqueta[$usuarioActual['rol'] ?? ''] ?? '') ?></small></div>
+      </a>
       <a class="icon-btn" href="/perfil/contrasena" title="Cambiar contraseña" aria-label="Cambiar contraseña" style="margin-left:auto;flex-shrink:0;background:transparent;border-color:var(--sidebar-line);color:var(--sidebar-text)">
         <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="5.5" cy="10.5" r="3" stroke="currentColor" stroke-width="1.3"/><path d="M7.7 8.3 13.5 2.5M11 5l2 2M9.5 6.5l1.5 1.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
       </a>

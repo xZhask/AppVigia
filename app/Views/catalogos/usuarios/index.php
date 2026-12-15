@@ -94,11 +94,11 @@ $plantillas = '';
                 . ($ultimoDeSuEst ? ' data-mostrar-aviso="1" data-texto-aviso="' . e($estVisible . ' quedará sin registrador activo.') . '"' : ' data-mostrar-aviso="0"');
             ?>
           <tr data-fila="<?= $id ?>" class="<?= $activo ? '' : 'inactiva' ?>" data-estado="<?= $activo ? 'A' : 'I' ?>" data-flags="<?= implode(' ', $flags) ?>"
-              data-buscar="<?= e($u['nombre'] . ' ' . $u['email'] . ' ' . ($u['persona_num_doc'] ?? '') . ' ' . ($u['establecimiento_nombre'] ?? '')) ?>"
+              data-buscar="<?= e($u['nombre'] . ' ' . $u['email'] . ' ' . ($u['persona_num_doc'] ?? '') . ' ' . ($u['persona_celular'] ?? '') . ' ' . ($u['establecimiento_nombre'] ?? '')) ?>"
               data-f-rol="<?= e($u['rol']) ?>" data-f-red="<?= (int) ($u['red_id'] ?? 0) ?>"
               data-o-nombre="<?= e($u['nombre']) ?>" data-o-rol="<?= e($roles[$u['rol']][0] ?? $u['rol']) ?>" data-o-alc="<?= e($u['rol'] === 'JEFE_RED' ? ($u['red_nombre'] ?? '') : ($estVisible ?? 'Nacional')) ?>"
               data-o-acc="<?= $dias === null ? 99999 : $dias ?>" data-o-fichas="<?= $esReg ? $n : '' ?>">
-            <td><div class="pt-name"><?= e($nombre) ?><?= $soyYo ? ' <span class="cell-sub" style="display:inline">(tú)</span>' : '' ?></div><div class="cell-sub cat-mono"><?= e($documento ?: 'Sin documento: entra con su correo') ?></div></td>
+            <td><div class="pt-name"><?= e($nombre) ?><?= $soyYo ? ' <span class="cell-sub" style="display:inline">(tú)</span>' : '' ?></div><div class="cell-sub cat-mono"><?= e($documento ?: 'Sin documento: entra con su correo') ?><?= !empty($u['persona_celular']) ? ' · Cel. ' . e($u['persona_celular']) : '' ?></div></td>
             <td><span class="cat-rol <?= e($u['rol']) ?>"><?= e($roles[$u['rol']][0] ?? $u['rol']) ?></span></td>
             <td><?php if ($esReg): ?><?= e($estVisible ?? '—') ?><div class="cell-sub"><?= e($u['red_nombre'] ?? '') ?><?= $u['establecimiento_id'] && !$u['establecimiento_activo'] ? ' · <span class="cat-viejo">establecimiento inactivo</span>' : '' ?></div><?php elseif ($u['rol'] === 'JEFE_RED'): ?><?= e($u['red_nombre'] ?? 'Sin macrorregión / red') ?><div class="cell-sub">Toda la red</div><?php else: ?>Nacional<div class="cell-sub">Todas las redes</div><?php endif; ?></td>
             <td class="<?= $activo && ($dias === null || $dias > ResumenCatalogo::DIAS_SIN_ACCESO) ? 'cat-viejo' : '' ?>"><?= e(ResumenCatalogo::textoAcceso($u['ultimo_acceso'])) ?></td>
@@ -135,6 +135,7 @@ $plantillas = '';
                   <span>Grado</span><span><?= e($u['grado_nombre'] ?? '— (civil o sin grado)') ?></span>
                   <?php if (!empty($u['cip'])): ?><span>CIP</span><span class="cat-mono"><?= e($u['cip']) ?></span><?php endif; ?>
                   <span>Correo</span><span><?= e($u['email'] ?: '— (opcional)') ?></span>
+                  <span>Celular</span><span class="cat-mono"><?= !empty($u['persona_celular']) ? '<a href="tel:+51' . e($u['persona_celular']) . '">' . e($u['persona_celular']) . '</a>' : '— (opcional)' ?></span>
                   <span>Último acceso</span><span class="<?= $u['ultimo_acceso'] === null ? 'cat-viejo' : '' ?>"><?= e(ResumenCatalogo::textoAcceso($u['ultimo_acceso'])) ?></span>
                   <span>Cuenta creada</span><span><?= e(date('d/m/Y', strtotime($u['creado_en']))) ?></span>
                 </div>

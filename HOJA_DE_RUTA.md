@@ -5,21 +5,45 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 
 > **Servidor al día hasta `17ebfb6` (15/12/2026).** El usuario corrió en
 > phpMyAdmin los 4 SQL de abajo y subió `despliegue/parche_2026-12-15.zip`
-> (54 archivos desde `53e7987`, armado del árbol de trabajo). Un backup de
+> (54 archivos desde `53e7987`, armado del árbol de trabajo). **Todo lo
+> anotado abajo hasta el 15/12 está en producción** (nada hecho en local
+> queda sin subir). Un backup de
 > producción posterior a los SQL (`backups/produccion_2026-12-15_1407.sql`)
 > se cotejó con la base local: misma estructura (columnas, índices, claves
 > foráneas), 23 agrupaciones con los 82 establecimientos, tablas de EDAs e
-> IRAs creadas. El siguiente parche se arma desde ahí:
+> IRAs creadas. Con una copia de ese backup se probó el registro (editar y
+> crear A97, REG-PNP, REG-FEB, REG-NOV y las 23 fichas MINSA sin uso; el
+> formulario diario como registrador; cierre de SE; 48 rutas sin errores;
+> NOTI, consolidado y sábana en Excel): sin problemas. Después se borraron
+> la copia y el backup (datos personales). El siguiente parche se arma desde ahí:
 > `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only 17ebfb6 HEAD -- app public sql config)`.
 >
 > **Subido el 15/12 (`parche_2026-12-15`):** formulario diario de EDAs e
 > IRAs desde la SE 50, macrorregiones/redes, personal en formación como
 > alumno o cadete, edad en semanas y obligatoria en fichas MINSA, columnas
-> sin migración. **Aviso pendiente a las IPRESS:** 18 establecimientos tenían
+> sin migración. **Aviso a las IPRESS (mensaje redactado el 15/12, lo envía
+> el usuario):** 18 establecimientos tenían
 > 132 casos de EDA/IRA/neumonía de la SE 50 (13–15/12) registrados por
 > paciente, que ya no cuentan en NOTI ni en el consolidado: deben cargarlos
 > en el formulario diario antes de cerrar la SE 50 (decisión del usuario:
 > mantener la SE 50 como inicio).
+>
+> **Hecho después del 15/12, en GitHub pero SIN SUBIR al servidor (sin SQL).**
+> El ZIP se armó el 15/12 pero no se subió; generarlo de nuevo en la estación
+> donde se vaya a subir (tras `git pull`), con el comando de arriba:
+> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only 17ebfb6 HEAD -- app public sql config)`
+> (10 archivos, uno nuevo: `app/Views/perfil/index.php`). Se descomprime en
+> la raíz del subdominio. Revisar luego como ADMIN: detalle de un usuario
+> (línea «Celular»), «Nuevo usuario» (campo Celular) y «Mi perfil» (clic en
+> el nombre, abajo en el menú).
+> - **Celular opcional del usuario (15/12):** se guarda en `persona.celular`
+>   (la columna ya existía). Se pide en «Completar perfil» y en la página
+>   nueva «Mi perfil» (`/perfil`, se abre al hacer clic en el nombre, abajo en
+>   el menú lateral). Acepta espacios, guiones y +51; guarda 9 dígitos que
+>   empiezan con 9. El ADMIN también lo pone al crear o editar un usuario
+>   (al crear, vacío no borra el que la persona ya tuviera; al editar, vacío
+>   lo quita), lo ve en Usuarios bajo el documento y en el detalle del
+>   usuario (enlace para llamar), y lo puede buscar.
 >
 > **Subido el 10/12 (`parche_53e7987`):**
 > - **Diagnósticos no sujetos a vigilancia** (hipertensión y obesidad, §3
@@ -61,7 +85,7 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 >   FOREIGN KEY dentro de un CREATE TABLE: allí falla con «#1044 Acceso
 >   denegado ... 'information_schema'»; crear la tabla y agregar las claves
 >   con ALTER TABLE aparte.
-> - **Macrorregiones / redes (15/12), hecho en local.** Las 25 redes por
+> - **Macrorregiones / redes (15/12), EN PRODUCCIÓN.** Las 25 redes por
 >   departamento pasan a las 23 agrupaciones de DIRSAPOL: MR I a XV, las 5
 >   DIVRISSP de Lima y 3 hospitales (Luis N. Sáenz, Geriátrico San José y
 >   Augusto B. Leguía), cada uno por su cuenta. Fuente:
@@ -72,7 +96,7 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 >   «Cabecera de red», registro de febriles) conservan su rótulo y muestran
 >   la macrorregión. Migración `set_macrorregiones_red.php` (el cruce está
 >   ahí).
-> - **Formulario diario de EDAs e IRAs (15/12), hecho en local, SIN SUBIR.**
+> - **Formulario diario de EDAs e IRAs (15/12), EN PRODUCCIÓN.**
 >   Decisión del usuario con el Área de Epidemiología: desde la **SE 50 de
 >   2026** (`EdaIraDiario::VIGENTE_DESDE`) EDA, disentería, IRA, neumonía,
 >   SOB y asma ya no se registran por paciente. Cada IPRESS reporta cada día
@@ -103,13 +127,13 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 >   - Tablas `eda_ira_dia` y `eda_ira_conteo`: migración
 >     `add_eda_ira_diario.php` (agregada a §1.3), probada en una copia
 >     (misma estructura, segunda corrida sin cambios).
->   - **Avisar a las IPRESS** antes de subirlo: los casos de EDA/IRA del
->     13/12 en adelante que ya registraron por paciente hay que pasarlos al
->     formulario diario.
->   - No probado aún con un registrador real ni en el navegador (solo con el
->     harness de rutas como ADMIN y REGISTRADOR); el Panel y el Tablero no
->     cuentan los conteos diarios.
-> - **Tipo de personal en formación obligatorio (15/12):** las sábanas
+>   - **Aviso a las IPRESS:** los casos de EDA/IRA del 13/12 en adelante que
+>     ya registraron por paciente hay que pasarlos al formulario diario
+>     (mensaje redactado el 15/12).
+>   - Probado como ADMIN y REGISTRADOR con el harness sobre una copia del
+>     backup de producción; falta verlo usado por un registrador real. El
+>     Panel y el Tablero no cuentan los conteos diarios.
+> - **Tipo de personal en formación obligatorio (15/12), EN PRODUCCIÓN:** las sábanas
 >   escriben CADETE o ALUMNO según el "Tipo" de la ficha, pero el campo era
 >   opcional y sin él salía "EN FORMACIÓN". Ahora la ficha no se guarda sin
 >   tipo y la importación Excel exige `grado` (Cad. o Al.). Sin SQL. Las
@@ -1054,8 +1078,8 @@ No tocar sin una respuesta explícita.
     - Los Excel originales se borraron del proyecto porque tienen datos
       personales. Pedirlos de nuevo para probar y guardarlos fuera del
       proyecto.
-12. **EDAs e IRAs: registro más claro y formato NOTI (26/11) — hecho, FALTA
-    SUBIRLO AL SERVIDOR.** El 25/11 se analizó replicar los formularios de
+12. **EDAs e IRAs: registro más claro y formato NOTI (26/11) — hecho y en
+    producción desde el 27/11 (`parche_b568241`).** El 25/11 se analizó replicar los formularios de
     conteos de NOTI (CDC-MINSA). El 26/11 Epidemiología respondió que **sí
     necesita los datos del paciente** (se sigue registrando cada atención) y
     **aprobó el reporte para copiar a NOTI**. Además, el usuario contó que

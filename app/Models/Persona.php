@@ -8,6 +8,26 @@ class Persona extends Model
 {
     protected static string $tabla = 'persona';
 
+    /**
+     * Celular opcional del usuario (persona.celular), en «Mi perfil»,
+     * «Completar perfil» y el formulario de usuarios. Acepta espacios,
+     * guiones y el prefijo +51; se guarda solo con los 9 dígitos.
+     * Devuelve null si está vacío y false si no es un celular válido.
+     */
+    public static function normalizarCelular(string $texto): string|false|null
+    {
+        $celular = preg_replace('/[\s\-().]/', '', $texto);
+        if ($celular === '') {
+            return null;
+        }
+        $celular = preg_replace('/^(\+51|0051)/', '', $celular);
+        if (strlen($celular) === 11 && str_starts_with($celular, '51')) {
+            $celular = substr($celular, 2);
+        }
+
+        return preg_match('/^9\d{8}$/', $celular) ? $celular : false;
+    }
+
     public static function buscarPorDocumento(string $tipoDoc, string $numDoc): ?array
     {
         $consulta = Database::conexion()->prepare(

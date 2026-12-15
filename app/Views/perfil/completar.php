@@ -31,6 +31,17 @@
             <span class="hint err"><?= e($errores['documento']) ?></span>
           <?php endif; ?>
         </div>
+        <div class="field">
+          <label class="fl" for="celular">Celular <span class="hint" style="display:inline">(opcional)</span></label>
+          <div class="control <?= isset($errores['celular']) ? 'err' : '' ?>">
+            <input type="tel" name="celular" id="celular" value="<?= e($valores['celular'] ?? '') ?>" inputmode="numeric" maxlength="20" autocomplete="tel" placeholder="9XXXXXXXX">
+          </div>
+          <?php if (isset($errores['celular'])): ?>
+            <span class="hint err"><?= e($errores['celular']) ?></span>
+          <?php else: ?>
+            <span class="hint">Para que el Área de Epidemiología pueda contactarte.</span>
+          <?php endif; ?>
+        </div>
       </div>
 
       <div class="hint" style="margin-top:1rem;">
@@ -40,6 +51,7 @@
 
       <?php if (!empty($mostrarManual)): ?>
       <div class="fields" style="margin-top:1rem;border-top:1px solid var(--line);padding-top:1rem;">
+        <input type="hidden" name="manual" value="1">
         <div class="field" style="flex-basis:100%;">
           <p class="hint">No encontramos tu documento en RENIEC ni en el padrón local. Completa tus datos para registrarte.</p>
         </div>

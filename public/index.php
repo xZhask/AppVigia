@@ -124,6 +124,12 @@ $router->get('/ayuda/jefe-red', function () {
 $router->get('/ayuda/iaas', function () {
     (new \App\Controllers\AyudaController())->iaas();
 });
+$router->get('/perfil', function () {
+    (new \App\Controllers\PerfilController())->mostrarPerfil();
+});
+$router->post('/perfil', function () {
+    (new \App\Controllers\PerfilController())->procesarPerfil();
+});
 $router->get('/perfil/contrasena', function () {
     (new \App\Controllers\PerfilController())->mostrarContrasena();
 });

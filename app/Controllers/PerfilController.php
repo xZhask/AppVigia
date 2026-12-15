@@ -84,6 +84,56 @@ class PerfilController extends Controller
         exit;
     }
 
+    public function mostrarPerfil(): void
+    {
+        $sesion = Auth::usuario();
+        $usuario = Usuario::buscar((int) $sesion['id']);
+        $persona = $usuario['persona_id'] ? Persona::buscar((int) $usuario['persona_id']) : null;
+
+        $this->vista('perfil/index', [
+            'tituloVista' => 'Mi perfil',
+            'rutaActual'  => 'perfil',
+            'persona'     => $persona,
+            'errores'     => [],
+            'celular'     => (string) ($persona['celular'] ?? ''),
+        ]);
+    }
+
+    public function procesarPerfil(): void
+    {
+        if (!Csrf::valido($_POST['csrf_token'] ?? null)) {
+            Flash::set('La sesión del formulario expiró. Vuelve a intentarlo.');
+            header('Location: /perfil');
+            exit;
+        }
+
+        $sesion = Auth::usuario();
+        $usuario = Usuario::buscar((int) $sesion['id']);
+        $persona = $usuario['persona_id'] ? Persona::buscar((int) $usuario['persona_id']) : null;
+        if (!$persona) {
+            header('Location: /perfil/completar');
+            exit;
+        }
+
+        $texto = trim((string) ($_POST['celular'] ?? ''));
+        $celular = Persona::normalizarCelular($texto);
+        if ($celular === false) {
+            $this->vista('perfil/index', [
+                'tituloVista' => 'Mi perfil',
+                'rutaActual'  => 'perfil',
+                'persona'     => $persona,
+                'errores'     => ['celular' => 'El celular debe tener 9 dígitos y empezar con 9.'],
+                'celular'     => $texto,
+            ]);
+            return;
+        }
+
+        Persona::actualizar((int) $persona['id'], ['celular' => $celular]);
+        Flash::set($celular === null ? 'Se quitó tu celular.' : 'Celular guardado.');
+        header('Location: /perfil');
+        exit;
+    }
+
     public function mostrarCompletar(): void
     {
         $usuario = Auth::usuario();
@@ -122,10 +172,14 @@ class PerfilController extends Controller
         $apellidoPaterno = trim($_POST['apellido_paterno'] ?? '');
         $apellidoMaterno = trim($_POST['apellido_materno'] ?? '');
         $nombres = trim($_POST['nombres'] ?? '');
-        $mostrarManual = false;
+        $textoCelular = trim((string) ($_POST['celular'] ?? ''));
+        $celular = Persona::normalizarCelular($textoCelular);
+        $mostrarManual = !empty($_POST['manual']);
 
         $errores = [];
-        if ($tipoDoc === '' || $numDoc === '') {
+        if ($celular === false) {
+            $errores['celular'] = 'El celular debe tener 9 dígitos y empezar con 9.';
+        } elseif ($tipoDoc === '' || $numDoc === '') {
             $errores['documento'] = 'Debes ingresar tu tipo y número de documento.';
         } else {
             $persona = PersonaService::buscarOCrear($tipoDoc, $numDoc);
@@ -154,6 +208,10 @@ class PerfilController extends Controller
                         'persona_id' => $persona['id'],
                         'perfil_incompleto' => 0
                     ]);
+                    // Opcional: vacío no borra el que la persona ya tuviera.
+                    if ($celular !== null) {
+                        Persona::actualizar((int) $persona['id'], ['celular' => $celular]);
+                    }
 
                     // Actualizar sesión
                     $usuario['persona_id'] = $persona['id'];
@@ -186,6 +244,7 @@ class PerfilController extends Controller
                 'apellido_paterno' => $apellidoPaterno,
                 'apellido_materno' => $apellidoMaterno,
                 'nombres'          => $nombres,
+                'celular'          => $textoCelular,
             ],
             'mostrarManual' => $mostrarManual,
         ]);
