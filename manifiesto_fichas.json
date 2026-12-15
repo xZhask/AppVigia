@@ -26,6 +26,7 @@
       "unidades_edad": [
         "ANIOS",
         "MESES",
+        "SEMANAS",
         "DIAS"
       ],
       "enfermedad": "Dengue, chikungunya, zika y arbovirosis",
@@ -1328,6 +1329,7 @@
       "unidades_edad": [
         "ANIOS",
         "MESES",
+        "SEMANAS",
         "DIAS"
       ],
       "_nota_unico_por_tipo": "2026-10-15: el PDF (pág. 3, VI. Laboratorio) trae una fila de Suero y una de Hisopado de vesícula; cada tipo se registra una sola vez. Las demás fichas con lista cerrada NO lo llevan: repiten tipo a propósito (Heces 1/2 en A80, 1.ª/2.ª muestra en B05 y P35.0, una muestra con PCR y Cultivo en A36/A37.0, varios exámenes en A00).",
@@ -1708,6 +1710,7 @@
       "unidades_edad": [
         "ANIOS",
         "MESES",
+        "SEMANAS",
         "DIAS"
       ],
       "enfermedad": "Parotiditis con complicaciones",
@@ -2103,6 +2106,7 @@
       "unidades_edad": [
         "ANIOS",
         "MESES",
+        "SEMANAS",
         "DIAS"
       ],
       "enfermedad": "Difteria",
@@ -2403,6 +2407,7 @@
       "unidades_edad": [
         "ANIOS",
         "MESES",
+        "SEMANAS",
         "DIAS"
       ],
       "enfermedad": "Fiebre amarilla",
@@ -2921,6 +2926,7 @@
       "unidades_edad": [
         "ANIOS",
         "MESES",
+        "SEMANAS",
         "DIAS"
       ],
       "enfermedad": "Leishmaniasis",
@@ -3329,6 +3335,7 @@
       "unidades_edad": [
         "ANIOS",
         "MESES",
+        "SEMANAS",
         "DIAS"
       ],
       "enfermedad": "Enfermedad de Chagas",
@@ -3956,6 +3963,7 @@
       "unidades_edad": [
         "ANIOS",
         "MESES",
+        "SEMANAS",
         "DIAS"
       ],
       "enfermedad": "Enfermedad de Carrión (bartonelosis)",
@@ -4863,6 +4871,7 @@
       "unidades_edad": [
         "ANIOS",
         "MESES",
+        "SEMANAS",
         "DIAS"
       ],
       "detalle_domicilio": [
@@ -5837,6 +5846,7 @@
       "unidades_edad": [
         "ANIOS",
         "MESES",
+        "SEMANAS",
         "DIAS"
       ],
       "_nota_edad": "'Edad: ___ Años ( ) / Meses ( ) / Días ( )' con las glosas 'Si es menor de 1 año, anotar meses' y 'Si es menor de 1 mes, anotar días'. Mismo trío que B04X. Modo híbrido (entrada F, 2026-08-27): si hay fecha de nacimiento la edad se calcula y los dos controles quedan deshabilitados; sin fecha, quedan editables como respaldo manual.",
@@ -7447,6 +7457,7 @@
       "unidades_edad": [
         "ANIOS",
         "MESES",
+        "SEMANAS",
         "DIAS"
       ],
       "enfermedad": "Parálisis flácida aguda (PFA)",
@@ -8482,6 +8493,7 @@
       "unidades_edad": [
         "ANIOS",
         "MESES",
+        "SEMANAS",
         "DIAS"
       ],
       "enfermedad": "Sarampión / rubéola / febriles eruptivas",
@@ -9514,6 +9526,7 @@
       "unidades_edad": [
         "ANIOS",
         "MESES",
+        "SEMANAS",
         "DIAS"
       ],
       "enfermedad": "Gestante con VIH y niño expuesto",
@@ -10170,6 +10183,7 @@
       "unidades_edad": [
         "ANIOS",
         "MESES",
+        "SEMANAS",
         "DIAS"
       ],
       "enfermedad": "VIH / SIDA — notificación individual",
@@ -11017,6 +11031,7 @@
       "unidades_edad": [
         "ANIOS",
         "MESES",
+        "SEMANAS",
         "DIAS"
       ],
       "enfermedad": "Sífilis materna y congénita",
@@ -12326,6 +12341,7 @@
       "unidades_edad": [
         "ANIOS",
         "MESES",
+        "SEMANAS",
         "DIAS",
         "HORAS",
         "MINUTOS"
@@ -12923,6 +12939,7 @@
       "unidades_edad": [
         "ANIOS",
         "MESES",
+        "SEMANAS",
         "DIAS"
       ],
       "enfermedad": "Violencia familiar",
@@ -13381,6 +13398,7 @@
       "unidades_edad": [
         "ANIOS",
         "MESES",
+        "SEMANAS",
         "DIAS"
       ],
       "enfermedad": "Lesiones por accidentes de tránsito",
@@ -13851,6 +13869,7 @@
       "unidades_edad": [
         "ANIOS",
         "MESES",
+        "SEMANAS",
         "DIAS"
       ],
       "enfermedad": "Muerte materna (Anexo 1 y 2)",
@@ -16024,6 +16043,7 @@
       "unidades_edad": [
         "ANIOS",
         "MESES",
+        "SEMANAS",
         "DIAS"
       ],
       "nucleo_ajustes": {
@@ -16241,6 +16261,7 @@
       "unidades_edad": [
         "ANIOS",
         "MESES",
+        "SEMANAS",
         "DIAS"
       ],
       "nucleo_ajustes": {
@@ -16325,6 +16346,7 @@
       "unidades_edad": [
         "ANIOS",
         "MESES",
+        "SEMANAS",
         "DIAS"
       ],
       "nucleo_ajustes": {

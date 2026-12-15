@@ -26,7 +26,7 @@ if (!empty($enfermedad['unidades_edad'])) {
     $decodificadoUnidadesEdad = json_decode($enfermedad['unidades_edad'], true);
     $unidadesEdad = is_array($decodificadoUnidadesEdad) ? $decodificadoUnidadesEdad : [];
 }
-$etiquetasUnidadEdad = ['ANIOS' => 'Años', 'MESES' => 'Meses', 'DIAS' => 'Días', 'HORAS' => 'Horas', 'MINUTOS' => 'Minutos'];
+$etiquetasUnidadEdad = ['ANIOS' => 'Años', 'MESES' => 'Meses', 'SEMANAS' => 'Semanas', 'DIAS' => 'Días', 'HORAS' => 'Horas', 'MINUTOS' => 'Minutos'];
 
 // detalle_domicilio (Entrada J acotada al bloque de domicilio,
 // PETICION_MAPEO_Y_EDAD.md): mismo criterio que unidades_edad -- opt-in,

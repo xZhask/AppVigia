@@ -25,7 +25,7 @@ $etiquetasEstado = ['ABIERTA' => 'Abierta', 'VALIDACION' => 'En validación', 'C
 // unidades_edad, la edad capturada con su unidad manda sobre la derivada de
 // fecha_nac. Abreviaturas de una letra para el formato compacto ("35a") que
 // ya usaba esta lista; "min" para minutos evita chocar con "m" de meses.
-$abreviaturasUnidadEdad = ['ANIOS' => 'a', 'MESES' => 'm', 'DIAS' => 'd', 'HORAS' => 'h', 'MINUTOS' => 'min'];
+$abreviaturasUnidadEdad = ['ANIOS' => 'a', 'MESES' => 'm', 'SEMANAS' => 's', 'DIAS' => 'd', 'HORAS' => 'h', 'MINUTOS' => 'min'];
 
 // Conteos por clasificación: las que tienen fichas en la pestaña, en el orden
 // del catálogo, más las elegidas aunque hoy no tengan ninguna.

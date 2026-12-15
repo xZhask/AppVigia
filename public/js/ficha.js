@@ -892,6 +892,7 @@ document.addEventListener('DOMContentLoaded', function () {
     if (isNaN(valor) || valor < 0) return null;
     if (selUnidad.value === 'ANIOS') return valor;
     if (selUnidad.value === 'MESES') return valor / 12;
+    if (selUnidad.value === 'SEMANAS') return valor * 7 / 365.25;
     if (selUnidad.value === 'DIAS') return valor / 365.25;
     return null;
   }
@@ -4529,8 +4530,8 @@ document.addEventListener('DOMContentLoaded', function () {
     var diff = diferenciaCalendario(fechaNac, fechaRef);
     if (!diff) return;
 
-    var valoresPorUnidad = { ANIOS: diff.anios, MESES: diff.mesesTotales, DIAS: diff.diasTotales };
-    var orden = ['ANIOS', 'MESES', 'DIAS'];
+    var valoresPorUnidad = { ANIOS: diff.anios, MESES: diff.mesesTotales, SEMANAS: Math.floor(diff.diasTotales / 7), DIAS: diff.diasTotales };
+    var orden = ['ANIOS', 'MESES', 'SEMANAS', 'DIAS'];
     var disponibles = orden.filter(function(u) { return unidadesPermitidas.indexOf(u) !== -1; });
     if (!disponibles.length) return;
 

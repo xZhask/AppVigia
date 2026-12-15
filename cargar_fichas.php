@@ -329,7 +329,7 @@ const NUCLEO_INCLUIBLES = ['n_historia_clinica', 'estado_civil', 'nacimiento_dis
 // "unidades_edad" -- opt-in, al revés que NUCLEO_OMITIBLES. Ausente = solo
 // años (comportamiento actual, derivado de persona.fecha_nac). Debe
 // coincidir con el ENUM de caso.edad_unidad (add_edad_valor_unidad_caso.php).
-const UNIDADES_EDAD_VALIDAS = ['ANIOS', 'MESES', 'DIAS', 'HORAS', 'MINUTOS'];
+const UNIDADES_EDAD_VALIDAS = ['ANIOS', 'MESES', 'SEMANAS', 'DIAS', 'HORAS', 'MINUTOS'];
 
 // Entrada J acotada al bloque de domicilio (PETICION_MAPEO_Y_EDAD.md):
 // detalle de dirección dentro del distrito -- opt-in, igual que

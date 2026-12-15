@@ -1865,9 +1865,9 @@ function edadLegible(?string $fechaNacIso, ?string $referenciaIso = null, bool $
         return $compacta ? '0d' : 'menos de 1 día';
     }
     if ($compacta) {
-        return $edad['valor'] . ['ANIOS' => 'a', 'MESES' => 'm', 'DIAS' => 'd'][$edad['unidad']];
+        return $edad['valor'] . ['ANIOS' => 'a', 'MESES' => 'm', 'SEMANAS' => 's', 'DIAS' => 'd'][$edad['unidad']];
     }
-    $unidades = ['ANIOS' => ['año', 'años'], 'MESES' => ['mes', 'meses'], 'DIAS' => ['día', 'días']][$edad['unidad']];
+    $unidades = ['ANIOS' => ['año', 'años'], 'MESES' => ['mes', 'meses'], 'SEMANAS' => ['semana', 'semanas'], 'DIAS' => ['día', 'días']][$edad['unidad']];
 
     return $edad['valor'] . ' ' . $unidades[$edad['valor'] === 1 ? 0 : 1];
 }
@@ -1911,10 +1911,12 @@ function edadConUnidadDesdeFecha(string $fechaNacIso, ?string $fechaReferenciaIs
     $valoresPorUnidad = [
         'ANIOS' => $diff->y,
         'MESES' => $diff->y * 12 + $diff->m,
+        // Semanas (2026-12-14, pedido de Epidemiología: "32 S"): las completas.
+        'SEMANAS' => intdiv((int) $diff->days, 7),
         'DIAS'  => (int) $diff->days,
     ];
 
-    $disponibles = array_values(array_intersect(['ANIOS', 'MESES', 'DIAS'], $unidadesPermitidas));
+    $disponibles = array_values(array_intersect(['ANIOS', 'MESES', 'SEMANAS', 'DIAS'], $unidadesPermitidas));
     if (!$disponibles) {
         return null;
     }

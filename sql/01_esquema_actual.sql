@@ -1,5 +1,9 @@
 -- ============================================================================
 -- VIGIA -- Esquema consolidado de la base de datos "vigia"
+-- Editado a mano el 2026-12-14 (sin regenerar):
+--   - caso.edad_unidad: suma SEMANAS (edad "32 S" que pide Epidemiologia).
+--     Migracion: sql/migraciones/set_edad_obligatoria_fichas.php.
+--
 -- Editado a mano el 2026-11-11 (sin regenerar):
 --   - febriles_sin_casos.tipo: SIN_FEBRILES o SIN_ATENCION (dia sin atencion
 --     de una IPRESS de nivel I). Solo ese CREATE TABLE.
@@ -543,7 +547,7 @@ CREATE TABLE `caso` (
   `lugar_contagio_distrito_id` char(6) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `lugar_contagio_localidad` varchar(160) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `edad_valor` smallint unsigned DEFAULT NULL,
-  `edad_unidad` enum('ANIOS','MESES','DIAS','HORAS','MINUTOS') COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `edad_unidad` enum('ANIOS','MESES','SEMANAS','DIAS','HORAS','MINUTOS') COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `fecha_nac_desconocida` tinyint(1) NOT NULL DEFAULT '0',
   `investigador_nombre` varchar(160) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `investigador_cargo` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,

@@ -417,16 +417,28 @@ class FormatoPnp
         return strtr($letras, ['Á' => 'A', 'É' => 'E', 'Í' => 'I', 'Ó' => 'O', 'Ú' => 'U', 'Ü' => 'U']);
     }
 
-    /** Edad a la fecha de notificación ("36a", "5m"); sin fecha de nacimiento, la declarada. */
-    private static function edad(array $fila): string
+    /**
+     * Edad a la fecha de notificación como la anota el Área (2026-12-14,
+     * pedido de Epidemiología): los años solo con el número (36) y los
+     * menores de un año con su unidad: "5 M" (meses), "3 S" (semanas), "4 D"
+     * (días). Sin fecha de nacimiento, la declarada.
+     */
+    private static function edad(array $fila): int|string
     {
-        $edad = edadLegible($fila['fecha_nac'], $fila['fecha_notif'], true);
-        if ($edad !== null) {
-            return $edad;
+        $edad = $fila['fecha_nac'] ? edadConUnidadDesdeFecha((string) $fila['fecha_nac'], (string) $fila['fecha_notif'], ['ANIOS', 'MESES', 'SEMANAS', 'DIAS']) : null;
+        if ($edad === null && $fila['edad_valor'] !== null && $fila['edad_unidad']) {
+            $edad = ['valor' => (int) $fila['edad_valor'], 'unidad' => (string) $fila['edad_unidad']];
         }
-        $unidades = ['ANIOS' => 'a', 'MESES' => 'm', 'DIAS' => 'd', 'HORAS' => 'h', 'MINUTOS' => 'min'];
+        if ($edad === null) {
+            return '';
+        }
+        if ($edad['unidad'] === 'ANIOS' && $edad['valor'] > 0) {
+            return $edad['valor'];
+        }
+        // 0 años: nacido el mismo día de la notificación.
+        $letra = ['ANIOS' => 'D', 'MESES' => 'M', 'SEMANAS' => 'S', 'DIAS' => 'D', 'HORAS' => 'H', 'MINUTOS' => 'MIN'][$edad['unidad']] ?? '';
 
-        return $fila['edad_valor'] !== null ? $fila['edad_valor'] . ($unidades[$fila['edad_unidad']] ?? '') : '';
+        return trim($edad['valor'] . ' ' . $letra);
     }
 
     /** ":p0, :p1..." para un IN, agregando los valores a $parametros. */

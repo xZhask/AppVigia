@@ -40,7 +40,7 @@ $edad = edadDesdeFecha($caso['fecha_nac']);
 // unidad manda sobre la derivada de fecha_nac -- son campos independientes
 // que el PDF pide por separado, no uno derivado del otro (ver
 // PETICION_MAPEO_Y_EDAD.md, Parte 2).
-$etiquetasUnidadEdad = ['ANIOS' => 'años', 'MESES' => 'meses', 'DIAS' => 'días', 'HORAS' => 'horas', 'MINUTOS' => 'minutos'];
+$etiquetasUnidadEdad = ['ANIOS' => 'años', 'MESES' => 'meses', 'SEMANAS' => 'semanas', 'DIAS' => 'días', 'HORAS' => 'horas', 'MINUTOS' => 'minutos'];
 $unidadesEdadDeclaradas = [];
 if (!empty($caso['enfermedad_unidades_edad'])) {
     $decodificadoUnidadesEdad = json_decode($caso['enfermedad_unidades_edad'], true);

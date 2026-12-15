@@ -470,6 +470,7 @@ class ConsolidadoPnp
         $meses = match ($fila['edad_unidad']) {
             'ANIOS' => $valor * 12,
             'MESES' => $valor,
+            'SEMANAS' => intdiv($valor * 84, 365), // meses cumplidos: 7 días × 12 / 365
             default => 0, // días, horas, minutos
         };
 

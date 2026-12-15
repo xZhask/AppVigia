@@ -15,7 +15,7 @@
  *
  * Espera $unidadesEdadPersona (lista de unidades) y $valoresFijos.
  */
-$etiquetasUnidadEdad = ['ANIOS' => 'Años', 'MESES' => 'Meses', 'DIAS' => 'Días', 'HORAS' => 'Horas', 'MINUTOS' => 'Minutos'];
+$etiquetasUnidadEdad = ['ANIOS' => 'Años', 'MESES' => 'Meses', 'SEMANAS' => 'Semanas', 'DIAS' => 'Días', 'HORAS' => 'Horas', 'MINUTOS' => 'Minutos'];
 ?>
 <div class="field" data-edad-unidad-bloque data-unidades-edad="<?= e(json_encode($unidadesEdadPersona)) ?>">
   <label class="fl" for="edadValorInput">Edad</label>

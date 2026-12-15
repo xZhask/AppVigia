@@ -77,7 +77,7 @@ require __DIR__ . '/_inicio.php';
           <li>Revise la <b>Fecha de notificación</b>. De ella sale la semana epidemiológica (SE) de la ficha.</li>
           <li>Escriba el <b>documento de identidad</b> del paciente. Con DNI, los apellidos y nombres se completan del padrón o de RENIEC; si la persona ya está registrada, se cargan sus datos. Si no se encuentra, como ocurre con los menores de edad (RENIEC no entrega sus datos), escriba los apellidos y nombres a mano.</li>
           <li>Elija la <a href="#condicion">condición del paciente</a> y complete sus datos.</li>
-          <li>Escriba la <b>fecha de nacimiento</b> o, si no se conoce, la <b>edad</b> aproximada, con su unidad (años, meses o días). Una de las dos es obligatoria: los reportes y la sábana cuentan los casos por edad. Con fecha de nacimiento, la edad se calcula sola.</li>
+          <li>Escriba la <b>fecha de nacimiento</b> o, si no se conoce, la <b>edad</b> aproximada, con su unidad (años, meses, semanas o días). Una de las dos es obligatoria: los reportes y la sábana cuentan los casos por edad. Con fecha de nacimiento, la edad se calcula sola.</li>
           <li>Llene las demás secciones. Los campos con asterisco (*) son obligatorios. El recuadro <b>Avance de la ficha</b>, a la derecha, muestra qué secciones faltan.</li>
           <li>Pulse <b>Registrar ficha</b> una sola vez. El botón cambia a «Guardando…» mientras se guarda: con la red lenta, espere.</li>
           <li>Revise el aviso con el código de la ficha, por ejemplo «Ficha registrada: F-00123». Luego el sistema abre un formulario en blanco de la misma enfermedad, para registrar otro caso.</li>
