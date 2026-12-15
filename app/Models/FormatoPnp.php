@@ -118,7 +118,10 @@ class FormatoPnp
                 'red'             => (string) $fila['red'],
                 'categoria'       => (string) $fila['establecimiento_categoria'],
                 'localidad'       => (string) ($fila['localidad'] ?? ''),
-                'diagnostico'     => (string) (descripcionCie10($base['cie10']) ?? $fila['enfermedad']),
+                // Nombre de la lista de vigilancia ("Dengue con señales de alarma"),
+                // no la descripción literal del catálogo CIE-10 del MINSA ("El dengue
+                // hemorrágico con señales de advertencia"), pedido de Epidemiología 14/12.
+                'diagnostico'     => (string) (Cie10Vigilancia::nombreDiagnostico($base['cie10']) ?? $fila['enfermedad']),
                 'anio'            => (int) $fila['anio_epi'],
                 'semana'          => (int) $fila['semana_epi'],
                 'mes'             => $meses[$semana],
