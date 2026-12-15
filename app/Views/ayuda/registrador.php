@@ -2,7 +2,7 @@
 // Guía del registrador (2026-11-04). Sin datos reales.
 $guiaTitulo = 'Guía del registrador';
 $guiaDescripcion = 'Cómo registrar y notificar casos en VIGÍA SPNP';
-$guiaFecha = '10/12/2026';
+$guiaFecha = '14/12/2026';
 $indice = [
     'empezar'        => ['Antes de empezar', []],
     'ingresar'       => ['Ingresar al sistema', ['contrasena' => 'Contraseña']],
@@ -77,6 +77,7 @@ require __DIR__ . '/_inicio.php';
           <li>Revise la <b>Fecha de notificación</b>. De ella sale la semana epidemiológica (SE) de la ficha.</li>
           <li>Escriba el <b>documento de identidad</b> del paciente. Con DNI, los apellidos y nombres se completan del padrón o de RENIEC; si la persona ya está registrada, se cargan sus datos. Si no se encuentra, como ocurre con los menores de edad (RENIEC no entrega sus datos), escriba los apellidos y nombres a mano.</li>
           <li>Elija la <a href="#condicion">condición del paciente</a> y complete sus datos.</li>
+          <li>Escriba la <b>fecha de nacimiento</b> o, si no se conoce, la <b>edad</b> aproximada, con su unidad (años, meses o días). Una de las dos es obligatoria: los reportes y la sábana cuentan los casos por edad. Con fecha de nacimiento, la edad se calcula sola.</li>
           <li>Llene las demás secciones. Los campos con asterisco (*) son obligatorios. El recuadro <b>Avance de la ficha</b>, a la derecha, muestra qué secciones faltan.</li>
           <li>Pulse <b>Registrar ficha</b> una sola vez. El botón cambia a «Guardando…» mientras se guarda: con la red lenta, espere.</li>
           <li>Revise el aviso con el código de la ficha, por ejemplo «Ficha registrada: F-00123». Luego el sistema abre un formulario en blanco de la misma enfermedad, para registrar otro caso.</li>
@@ -294,7 +295,7 @@ require __DIR__ . '/_inicio.php';
         </ul>
         <p><b>Otras enfermedades:</b> en la misma ventana, elija <b>Otras enfermedades</b> en el grupo «Registro PNP», o busque el diagnóstico por nombre o CIE-10.</p>
         <p><b>Dónde verlos.</b> En <b>Fichas</b>, con «Todas las enfermedades», aparecen junto con las fichas MINSA; para ver solo un registro, elíjalo en el filtro de enfermedad. En el Panel y en Reportes no suman con «Todas»: un aviso indica cuántas atenciones quedan fuera.</p>
-        <p><b>Edad.</b> En los registros PNP (febriles, EDA, IRA y demás) es obligatorio registrar la <b>fecha de nacimiento</b> o, si no se conoce, la <b>edad</b>, aunque sea aproximada: los registros se cuentan por grupo de edad. RENIEC no entrega la fecha de nacimiento. Si escribe la fecha, la edad se calcula de ella y no se puede cambiar.</p>
+        <p><b>Edad.</b> Como en las fichas, en los registros PNP (febriles, EDA, IRA y demás) es obligatorio registrar la <b>fecha de nacimiento</b> o, si no se conoce, la <b>edad</b>, aunque sea aproximada: los registros se cuentan por grupo de edad. RENIEC no entrega la fecha de nacimiento. Si escribe la fecha, la edad se calcula de ella y no se puede cambiar.</p>
         <p><b>Pasar a ficha MINSA.</b> Si el diagnóstico tiene ficha MINSA (por ejemplo, un febril con dengue), al guardar se abre el registro con un aviso. Pulse <b>Pasar a ficha MINSA</b> y llene la ficha; ambos quedan relacionados.</p>
       </section>
 

@@ -1,10 +1,11 @@
 <?php
 /**
  * Edad con unidad en un solo control (número + unidad), en la fila de Sexo y
- * Fecha de nacimiento (2026-11-16, rediseño de "Datos de la persona"). Solo
- * en las fichas que declaran unidades_edad (A00, A35, A37.0, B04X, P35.0,
- * Y59.0). Antes era una fila aparte "Edad | Unidad" en
- * datos-paciente-nucleo.php.
+ * Fecha de nacimiento (2026-11-16, rediseño de "Datos de la persona"). En
+ * las enfermedades que declaran unidades_edad: todas menos P96 desde el
+ * 2026-12-14, cuando la fecha de nacimiento o la edad pasó a ser obligatoria
+ * (CasosController::errorSinEdad()). Antes era una fila aparte "Edad | Unidad"
+ * en datos-paciente-nucleo.php.
  *
  * Mismo comportamiento híbrido de siempre (decisión del 2026-08-27): con
  * fecha de nacimiento la edad se calcula a la fecha de notificación y los
@@ -29,6 +30,6 @@ $etiquetasUnidadEdad = ['ANIOS' => 'Años', 'MESES' => 'Meses', 'DIAS' => 'Días
       </select>
     </div>
   </div>
-  <span class="hint" id="edadCalculadaHint">Sin fecha de nacimiento, escríbala a mano.</span>
+  <span class="hint" id="edadCalculadaHint">Sin fecha de nacimiento, escríbala a mano (obligatoria).</span>
   <?php if (isset($erroresFijos['edad_valor'])): ?><span class="hint err"><?= e($erroresFijos['edad_valor']) ?></span><?php endif; ?>
 </div>

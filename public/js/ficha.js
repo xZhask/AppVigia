@@ -4515,7 +4515,7 @@ document.addEventListener('DOMContentLoaded', function () {
       inputEdad.disabled = false;
       selectUnidad.disabled = false;
       if (window.SelectorBusqueda) window.SelectorBusqueda.actualizar(selectUnidad);
-      if (hint) hint.textContent = 'Sin fecha de nacimiento, escríbala a mano.';
+      if (hint) hint.textContent = 'Sin fecha de nacimiento, escríbala a mano (obligatoria).';
       return;
     }
 

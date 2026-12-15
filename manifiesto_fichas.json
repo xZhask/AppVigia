@@ -23,6 +23,11 @@
   ],
   "fichas": {
     "A97": {
+      "unidades_edad": [
+        "ANIOS",
+        "MESES",
+        "DIAS"
+      ],
       "enfermedad": "Dengue, chikungunya, zika y arbovirosis",
       "lote": "Fase 3 (agregada; no estaba en DEFINICION_FICHAS.md ni en los lotes 1-8, era stub fuera de spec — ver memoria pendiente_auditoria_fichas)",
       "pdf_paginas": "49 (Anexo N.° 01)",
@@ -1320,6 +1325,11 @@
       ]
     },
     "B01": {
+      "unidades_edad": [
+        "ANIOS",
+        "MESES",
+        "DIAS"
+      ],
       "_nota_unico_por_tipo": "2026-10-15: el PDF (pág. 3, VI. Laboratorio) trae una fila de Suero y una de Hisopado de vesícula; cada tipo se registra una sola vez. Las demás fichas con lista cerrada NO lo llevan: repiten tipo a propósito (Heces 1/2 en A80, 1.ª/2.ª muestra en B05 y P35.0, una muestra con PCR y Cultivo en A36/A37.0, varios exámenes en A00).",
       "enfermedad": "Varicela con complicaciones",
       "lote": 1,
@@ -1695,6 +1705,11 @@
       ]
     },
     "B26": {
+      "unidades_edad": [
+        "ANIOS",
+        "MESES",
+        "DIAS"
+      ],
       "enfermedad": "Parotiditis con complicaciones",
       "lote": 1,
       "pdf_paginas": "4",
@@ -2085,6 +2100,11 @@
       ]
     },
     "A36": {
+      "unidades_edad": [
+        "ANIOS",
+        "MESES",
+        "DIAS"
+      ],
       "enfermedad": "Difteria",
       "lote": 1,
       "pdf_paginas": "13-14",
@@ -2380,6 +2400,11 @@
       ]
     },
     "A95": {
+      "unidades_edad": [
+        "ANIOS",
+        "MESES",
+        "DIAS"
+      ],
       "enfermedad": "Fiebre amarilla",
       "lote": 2,
       "pdf_paginas": "26-27",
@@ -2893,6 +2918,11 @@
       ]
     },
     "B55": {
+      "unidades_edad": [
+        "ANIOS",
+        "MESES",
+        "DIAS"
+      ],
       "enfermedad": "Leishmaniasis",
       "lote": 2,
       "pdf_paginas": "45-46",
@@ -3296,6 +3326,11 @@
       ]
     },
     "B57": {
+      "unidades_edad": [
+        "ANIOS",
+        "MESES",
+        "DIAS"
+      ],
       "enfermedad": "Enfermedad de Chagas",
       "lote": 2,
       "pdf_paginas": "40-41",
@@ -3918,6 +3953,11 @@
       ]
     },
     "A44": {
+      "unidades_edad": [
+        "ANIOS",
+        "MESES",
+        "DIAS"
+      ],
       "enfermedad": "Enfermedad de Carrión (bartonelosis)",
       "lote": 2,
       "pdf_paginas": "42-44",
@@ -6908,6 +6948,9 @@
       ]
     },
     "A33": {
+      "unidades_edad": [
+        "DIAS"
+      ],
       "enfermedad": "Tétanos neonatal",
       "lote": 3,
       "pdf_paginas": "21-22",
@@ -7401,6 +7444,11 @@
       ]
     },
     "A80": {
+      "unidades_edad": [
+        "ANIOS",
+        "MESES",
+        "DIAS"
+      ],
       "enfermedad": "Parálisis flácida aguda (PFA)",
       "lote": 3,
       "pdf_paginas": "34-36",
@@ -8431,6 +8479,11 @@
       ]
     },
     "B05": {
+      "unidades_edad": [
+        "ANIOS",
+        "MESES",
+        "DIAS"
+      ],
       "enfermedad": "Sarampión / rubéola / febriles eruptivas",
       "lote": 4,
       "pdf_paginas": "37-39",
@@ -9458,6 +9511,11 @@
       ]
     },
     "Z21": {
+      "unidades_edad": [
+        "ANIOS",
+        "MESES",
+        "DIAS"
+      ],
       "enfermedad": "Gestante con VIH y niño expuesto",
       "lote": 5,
       "pdf_paginas": "16",
@@ -10109,6 +10167,11 @@
       ]
     },
     "B24": {
+      "unidades_edad": [
+        "ANIOS",
+        "MESES",
+        "DIAS"
+      ],
       "enfermedad": "VIH / SIDA — notificación individual",
       "lote": 5,
       "pdf_paginas": "17",
@@ -10951,6 +11014,11 @@
       ]
     },
     "A50": {
+      "unidades_edad": [
+        "ANIOS",
+        "MESES",
+        "DIAS"
+      ],
       "enfermedad": "Sífilis materna y congénita",
       "lote": 5,
       "pdf_paginas": "18-19",
@@ -12852,6 +12920,11 @@
       ]
     },
     "Y07": {
+      "unidades_edad": [
+        "ANIOS",
+        "MESES",
+        "DIAS"
+      ],
       "enfermedad": "Violencia familiar",
       "lote": 7,
       "pdf_paginas": "25",
@@ -13305,6 +13378,11 @@
       ]
     },
     "V99": {
+      "unidades_edad": [
+        "ANIOS",
+        "MESES",
+        "DIAS"
+      ],
       "enfermedad": "Lesiones por accidentes de tránsito",
       "lote": 7,
       "pdf_paginas": "29",
@@ -13770,6 +13848,11 @@
       ]
     },
     "O95": {
+      "unidades_edad": [
+        "ANIOS",
+        "MESES",
+        "DIAS"
+      ],
       "enfermedad": "Muerte materna (Anexo 1 y 2)",
       "lote": 8,
       "pdf_paginas": "30-33",

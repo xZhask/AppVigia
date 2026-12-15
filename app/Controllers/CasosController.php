@@ -652,7 +652,7 @@ class CasosController extends Controller
         $erroresCampos = $this->errorCie10ConFicha($enfermedad, $valoresCampos, $erroresCampos);
         $erroresCampos = $this->errorDiagnosticoSinVigilancia($enfermedad, $valoresCampos, $erroresCampos);
         $erroresCampos = $this->errorNeumoniaGraveSinDato($enfermedad, $valoresCampos, $erroresCampos, $fechaNacIso, $fechaNotifIso ?: null, $valoresFijos);
-        $erroresFijos += $this->errorRegistroSinEdad($enfermedad, $fechaNacIso, $valoresFijos);
+        $erroresFijos += $this->errorSinEdad($enfermedad, $fechaNacIso, $valoresFijos);
         if ($fechaInicioSintomasEsDerivada) {
             $fechaInicioSintomasIso = $this->fechaInicioSintomasCalculada($enfermedad, $valoresCampos);
         }
@@ -1412,7 +1412,7 @@ class CasosController extends Controller
         $erroresCampos = $this->errorCie10ConFicha($enfermedad, $valoresCampos, $erroresCampos);
         $erroresCampos = $this->errorDiagnosticoSinVigilancia($enfermedad, $valoresCampos, $erroresCampos);
         $erroresCampos = $this->errorNeumoniaGraveSinDato($enfermedad, $valoresCampos, $erroresCampos, $fechaNacIso, $fechaNotifIso ?: null, $valoresFijos);
-        $erroresFijos += $this->errorRegistroSinEdad($enfermedad, $fechaNacIso, $valoresFijos);
+        $erroresFijos += $this->errorSinEdad($enfermedad, $fechaNacIso, $valoresFijos);
         if ($fechaInicioSintomasEsDerivada) {
             $fechaInicioSintomasIso = $this->fechaInicioSintomasCalculada($enfermedad, $valoresCampos);
         }
@@ -2430,25 +2430,32 @@ class CasosController extends Controller
     }
 
     /**
-     * Registros PNP sin edad (2026-11-27): el consolidado, las sábanas y NOTI
-     * los cuentan por grupo de edad, y RENIEC no da la fecha de nacimiento.
-     * En los registros (otras enfermedades y febriles) se pide la fecha o la
-     * edad, aunque sea aproximada. Con fecha, la edad se calcula de ella
-     * (sanearCamposNucleo()), aunque se haya escrito otra.
+     * Fecha de nacimiento o edad obligatoria. Registros PNP desde el
+     * 2026-11-27 (el consolidado, las sábanas y NOTI los cuentan por grupo de
+     * edad, y RENIEC no da la fecha de nacimiento); fichas MINSA desde el
+     * 2026-12-14 (pedido de Epidemiología: la sábana salía sin edad). Se pide
+     * la fecha o la edad, aunque sea aproximada; con fecha, la edad se
+     * calcula de ella (sanearCamposNucleo()), aunque se haya escrito otra.
+     *
+     * Solo en las enfermedades con unidades_edad (todas menos P96, donde el
+     * fallecido puede ser un óbito fetal). "Desconocido" en la fecha de
+     * nacimiento (A50, producto de la gestación) es una respuesta: no se exige.
      *
      * @return array<string, string>
      */
-    private function errorRegistroSinEdad(array $enfermedad, ?string $fechaNacIso, array $valoresFijos): array
+    private function errorSinEdad(array $enfermedad, ?string $fechaNacIso, array $valoresFijos): array
     {
         $unidades = json_decode((string) ($enfermedad['unidades_edad'] ?? ''), true);
-        if (!Enfermedad::esRegistro($enfermedad) || !is_array($unidades) || !$unidades || $fechaNacIso) {
+        if (!is_array($unidades) || !$unidades || $fechaNacIso || ($valoresFijos['fecha_nac_desconocida'] ?? '') === '1') {
             return [];
         }
         if (ctype_digit((string) ($valoresFijos['edad_valor'] ?? '')) && in_array($valoresFijos['edad_unidad'] ?? '', $unidades, true)) {
             return [];
         }
 
-        return ['edad_valor' => 'Indica la fecha de nacimiento o la edad, aunque sea aproximada: los registros se cuentan por grupo de edad.'];
+        return ['edad_valor' => Enfermedad::esRegistro($enfermedad)
+            ? 'Indica la fecha de nacimiento o la edad, aunque sea aproximada: los registros se cuentan por grupo de edad.'
+            : 'Indica la fecha de nacimiento o, si no se conoce, la edad aproximada: los reportes y la sábana cuentan los casos por edad.'];
     }
 
     /**
