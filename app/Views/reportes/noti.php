@@ -160,7 +160,7 @@ $numero = function (array $tabla, string $fila, string $columna): string {
               <tr><th>Neum. no grave</th><th>Neum. grave</th><th>Hosp.</th><th>Def. intrahospitalarias</th><th>Def. extrahospitalarias</th></tr>
             </thead>
             <tbody>
-              <?php foreach (ConsolidadoPnp::NOTI_FILAS_IRA as $clave => [$etiqueta, $columnas]): ?>
+              <?php foreach (ConsolidadoPnp::notiFilasIra(!empty($lugar['ampliada'])) as $clave => [$etiqueta, $columnas]): ?>
                 <tr><th><?= e($etiqueta) ?></th>
                   <?php foreach (array_keys(ConsolidadoPnp::NOTI_COLUMNAS_IRA) as $columna): ?>
                     <?php if (in_array($columna, $columnas, true)): ?><td><?= $numero($lugar['ira'], $clave, $columna) ?></td><?php else: ?><td class="sin-casilla"></td><?php endif; ?>

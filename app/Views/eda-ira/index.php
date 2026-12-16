@@ -176,7 +176,7 @@ $enlaceDia = fn(string $d): string => '/eda-ira?' . http_build_query(['estableci
               <tr><th>Neum. no grave</th><th>Neum. grave</th><th>Hosp.</th><th>Def. intrahospitalarias</th><th>Def. extrahospitalarias</th></tr>
             </thead>
             <tbody>
-              <?php foreach (EdaIraDiario::IRA_FILAS as $fila => [$edad, $columnas]): $soloArea = in_array($fila, EdaIraDiario::IRA_FILAS_SOLO_AREA, true); ?>
+              <?php foreach (EdaIraDiario::filasIra($iraAmpliada) as $fila => [$edad, $columnas]): $soloArea = EdaIraDiario::filaSoloArea($fila, $iraAmpliada); ?>
                 <tr class="<?= $soloArea ? 'solo-area' : '' ?>"><th<?= $soloArea ? ' title="No va a NOTI: solo al consolidado del Área"' : '' ?>><?= e($edad) ?><?= $soloArea ? ' *' : '' ?></th>
                   <?php foreach (array_keys(EdaIraDiario::IRA_COLUMNAS) as $columna): ?>
                     <?php if (in_array($columna, $columnas, true)): ?><td><?= $casilla($clave, 'IRA', $fila, $columna) ?></td><?php else: ?><td class="sin-casilla"></td><?php endif; ?>
@@ -193,7 +193,8 @@ $enlaceDia = fn(string $d): string => '/eda-ira?' . http_build_query(['estableci
       <?php if ($editable): ?><button type="submit" class="btn btn-primary">Guardar el día</button><?php endif; ?>
       <p class="ei-nota">
         Las casillas son las de NOTI. En NOTI, SOB y asma van sumados; aquí se separan porque el consolidado del Área los pide aparte.
-        * La fila «5 años a más» (IRA, SOB y asma) no va a NOTI, solo al consolidado del Área.
+        <?php if ($iraAmpliada): ?>Este establecimiento tiene en NOTI IRAS de 5 años a más por grupo de edad y SOB/ASMA de 05 años a más (se cambia en Catálogos › Establecimientos).
+        <?php else: ?>* La fila «5 años a más» (IRA, SOB y asma) no va a NOTI, solo al consolidado del Área.<?php endif; ?>
         Hosp. y defunciones son de las neumonías. En menores de 2 meses toda neumonía es grave. El cólera se notifica en su ficha.
       </p>
     </div>

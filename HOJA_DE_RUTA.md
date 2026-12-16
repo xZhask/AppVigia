@@ -28,11 +28,25 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > en el formulario diario antes de cerrar la SE 50 (decisión del usuario:
 > mantener la SE 50 como inicio).
 >
-> **Hecho después del 15/12, en GitHub pero SIN SUBIR al servidor (sin SQL).**
+> **Hecho después del 15/12, SIN SUBIR al servidor. Lleva 1 SQL:** correr
+> antes en phpMyAdmin `sql/migraciones/add_establecimiento_noti_ira_ampliada_servidor.sql`
+> (se puede repetir; debe dar `columna_creada = 1`), luego subir el ZIP y
+> marcar Chaclacayo en Catálogos › Establecimientos.
+> - **IRAS de 5 años a más por grupo de edad, por establecimiento (15/12):**
+>   algunas IPRESS (Chaclacayo) tienen en NOTI IRAS en 05-09, 10-19, 20-59 y
+>   60 a más, y SOB/ASMA de 05 a más; otras (Carabayllo), solo menores de 5.
+>   No hay norma pública que diga de qué depende (la DS 061 define IRA y
+>   SOB/asma solo en menores de 5; el formato oficial no las trae). El ADMIN
+>   marca «En su NOTI tiene IRAS de 5 años a más por grupo de edad» en el
+>   establecimiento (`establecimiento.noti_ira_ampliada`): su formulario
+>   diario y su NOTI muestran esas casillas. El consolidado del Área y la
+>   sábana las suman en «5 años a más». Si se desmarca con datos cargados,
+>   NOTI los avisa como «sin casilla».
+>
 > El ZIP se armó el 15/12 pero no se subió; generarlo de nuevo en la estación
 > donde se vaya a subir (tras `git pull`), con el comando de arriba:
 > `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only 17ebfb6 HEAD -- app public sql config)`
-> (10 archivos, uno nuevo: `app/Views/perfil/index.php`). Se descomprime en
+> (incluye `app/Views/perfil/index.php`, nuevo). Se descomprime en
 > la raíz del subdominio. Revisar luego como ADMIN: detalle de un usuario
 > (línea «Celular»), «Nuevo usuario» (campo Celular) y «Mi perfil» (clic en
 > el nombre, abajo en el menú).

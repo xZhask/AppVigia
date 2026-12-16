@@ -44,7 +44,7 @@ class EstablecimientosController extends Controller
             'rutaActual'    => self::RUTA,
             'establecimiento' => [
                 'id' => null, 'cod_renipress' => '', 'nombre' => '', 'red_id' => '',
-                'institucion' => 'FFAA_SANIDAD', 'categoria' => null, 'distrito_id' => null, 'correo' => null, 'activo' => 1,
+                'institucion' => 'FFAA_SANIDAD', 'categoria' => null, 'distrito_id' => null, 'correo' => null, 'noti_ira_ampliada' => 0, 'activo' => 1,
             ],
             'redes'    => RedSalud::ordenadas(),
             'errores'  => [],
@@ -150,6 +150,8 @@ class EstablecimientosController extends Controller
             'distrito_id'   => $entrada['distrito_id'] !== '' ? $entrada['distrito_id'] : null,
             // Correo del área o de la IPRESS (2026-11-09): puede compartirse.
             'correo'        => mb_strtolower(trim((string) ($entrada['correo'] ?? ''))) ?: null,
+            // NOTI con IRAS de 5 años a más por grupo de edad (EdaIraDiario::FILAS_5_MAS).
+            'noti_ira_ampliada' => isset($entrada['noti_ira_ampliada']) ? 1 : 0,
         ];
 
         $errores = [];

@@ -672,7 +672,7 @@ class ReportesController extends Controller
                 $columnasIra[] = ['titulo' => $titulo, 'grupo' => in_array($clave, ['iras', 'sob_asma'], true) ? null : 'Neumonías', 'tipo' => 'entero', 'ancho' => 13];
             }
             $filasIra = [];
-            foreach (ConsolidadoPnp::NOTI_FILAS_IRA as $clave => [$etiqueta, $columnas]) {
+            foreach (ConsolidadoPnp::notiFilasIra(!empty($lugar['ampliada'])) as $clave => [$etiqueta, $columnas]) {
                 $fila = [$etiqueta];
                 foreach (array_keys(ConsolidadoPnp::NOTI_COLUMNAS_IRA) as $columna) {
                     $fila[] = in_array($columna, $columnas, true) ? $celda($lugar['ira'], $clave, $columna) : '';

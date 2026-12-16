@@ -55,7 +55,7 @@ class EdaIraController extends Controller
             exit;
         }
 
-        [$conteos, $errores] = $this->leerConteos($_POST['n'] ?? []);
+        [$conteos, $errores] = $this->leerConteos($_POST['n'] ?? [], EdaIraDiario::ampliada($establecimientoId));
         $errores = array_merge($errores, EdaIraDiario::errores($conteos));
         if ($errores) {
             $this->mostrar($establecimientoId, $dia, $conteos, $errores, EdaIraDiario::delDia($establecimientoId, $dia));
@@ -109,6 +109,7 @@ class EdaIraController extends Controller
             'estadoDias'       => $establecimientoId ? EdaIraDiario::estadoDias($establecimientoId, $rango[0], $rango[1]) : [],
             'registro'         => $registro,
             'conteos'          => $conteos,
+            'iraAmpliada'      => EdaIraDiario::ampliada($establecimientoId),
             'errores'          => $errores,
             'bloqueo'          => $establecimientoId ? $this->bloqueo($establecimientoId, $dia) : null,
         ]);
@@ -139,11 +140,11 @@ class EdaIraController extends Controller
      *
      * @return array{0: array, 1: string[]}
      */
-    private function leerConteos(mixed $entrada): array
+    private function leerConteos(mixed $entrada, bool $ampliada): array
     {
         $conteos = [];
         $invalidos = 0;
-        $casillas = EdaIraDiario::casillas();
+        $casillas = EdaIraDiario::casillas($ampliada);
         foreach (array_keys(EdaIraDiario::BENEFICIARIOS) as $beneficiario) {
             foreach ((array) (is_array($entrada) ? ($entrada[$beneficiario] ?? []) : []) as $formulario => $filas) {
                 foreach ((array) $filas as $fila => $columnas) {

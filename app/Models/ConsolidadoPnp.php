@@ -208,7 +208,8 @@ class ConsolidadoPnp
                 $rango = in_array($fila, ['m1', 'a1_4'], true) ? $fila : 'a5';
                 $sumar('eda', ($tipo === 'acuosa' ? 'EDA' : 'DISENTERIA') . ".$medida.$rango");
             } elseif ($columna === 'iras') {
-                $sumar('ira', "IRA.casos.$fila");
+                // Con NOTI ampliado hay IRAS por grupo de 5 años a más: el Área los pide juntos.
+                $sumar('ira', 'IRA.casos.' . (in_array($fila, self::FILAS_MENOR5, true) ? $fila : 'a5'));
             } elseif ($columna === 'sob' || $columna === 'asma') {
                 $rango = ['sob_0_1' => 'a0_1', 'sob_2_4' => 'a2_4', 'a5' => 'a5'][$fila];
                 $sumar('ira', ($columna === 'sob' ? 'SOBA' : 'ASMA') . ".casos.$rango");
@@ -256,6 +257,24 @@ class ConsolidadoPnp
         'sob_0_1' => ['<02 a', ['sob_asma']],
         'sob_2_4' => ['02-04 a.', ['sob_asma']],
     ];
+
+    /**
+     * Filas de IRAs de NOTI de un lugar: con NOTI ampliado (ver
+     * EdaIraDiario::FILAS_5_MAS), IRAS en cada grupo de 5 años a más y
+     * SOB/ASMA de 05 años a más.
+     */
+    public static function notiFilasIra(bool $ampliada): array
+    {
+        $filas = self::NOTI_FILAS_IRA;
+        if ($ampliada) {
+            foreach (EdaIraDiario::FILAS_5_MAS as $fila) {
+                array_unshift($filas[$fila][1], 'iras');
+            }
+            $filas['a5'] = ['05 años a más', ['sob_asma']];
+        }
+
+        return $filas;
+    }
 
     /**
      * EDAs e IRAs de la semana con las casillas de los formularios de NOTI
@@ -373,12 +392,22 @@ class ConsolidadoPnp
             $clave = 'diario:' . $r['distrito_id'];
             $lugares[$clave] ??= [
                 'nombre' => implode(' / ', array_filter(array_map('trim', [(string) $r['departamento'], (string) $r['provincia'], (string) $r['distrito']]))),
-                'eda' => [], 'ira' => [], 'total' => 0, 'diario' => true,
+                'eda' => [], 'ira' => [], 'total' => 0, 'diario' => true, 'ampliada' => false,
             ];
             $n = (int) $r['valor'];
             [$fila, $columna] = [$r['fila'], $r['columna']];
-            if ($r['formulario'] === 'IRA' && in_array($fila, EdaIraDiario::IRA_FILAS_SOLO_AREA, true)) {
-                // IRA, SOB y asma de 5 años a más: NOTI no tiene casilla.
+            $ampliada = (bool) $r['ira_ampliada'];
+            if ($ampliada) {
+                $lugares[$clave]['ampliada'] = true;
+            }
+            $sinCasillaNoti = $r['formulario'] === 'IRA' && (
+                (in_array($fila, EdaIraDiario::IRA_FILAS_SOLO_AREA, true) && (!$ampliada || $columna === 'iras'))
+                || (!$ampliada && $columna === 'iras' && in_array($fila, EdaIraDiario::FILAS_5_MAS, true))
+            );
+            if ($sinCasillaNoti) {
+                // IRA, SOB y asma de 5 años a más: NOTI no tiene casilla
+                // (salvo en un establecimiento con NOTI ampliado; si se le
+                // quitó después de cargar, sus IRAS por grupo caen aquí).
                 $sinCasilla[['iras' => 'IRA', 'sob' => 'SOB', 'asma' => 'ASMA'][$columna]] += $n;
                 continue;
             }
@@ -525,7 +554,8 @@ class ConsolidadoPnp
             } else {
                 $dx = match ($columna) { 'iras' => 'IRA', 'sob' => 'SOB', 'asma' => 'ASMA', default => 'NEUMONIA' };
                 $medida = match ($columna) { 'hosp' => 'hosp', 'def_int', 'def_ext' => 'def', default => 'casos' };
-                $edad = self::EDAD_SABANA_DIARIO[$fila];
+                // IRA, SOB y asma de 5 años a más van juntos, como en los registros por paciente.
+                $edad = $columna === 'iras' && !in_array($fila, self::FILAS_MENOR5, true) ? '5A+' : self::EDAD_SABANA_DIARIO[$fila];
             }
             $condicion = EdaIraDiario::CONDICION_SABANA[$r['beneficiario']];
             $situacion = EdaIraDiario::SITUACION_SABANA[$r['beneficiario']];

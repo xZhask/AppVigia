@@ -89,6 +89,54 @@ class EdaIraDiario
     /** Filas de IRAs que NOTI no tiene (solo van al consolidado del Área). */
     public const IRA_FILAS_SOLO_AREA = ['a5'];
 
+    /**
+     * NOTI con IRAS de 5 años a más por grupo de edad (2026-12-15): algunas
+     * IPRESS (p. ej. Chaclacayo) tienen en NOTI casillas de IRAS en 05-09,
+     * 10-19, 20-59 y 60 años a más, y SOB/ASMA de 05 años a más; otras
+     * (p. ej. Carabayllo), solo las de menores de 5. No hay norma pública que
+     * diga de qué depende (la DS 061 define IRA y SOB/asma solo en menores de
+     * 5), así que el ADMIN lo marca por establecimiento en el catálogo
+     * (establecimiento.noti_ira_ampliada) para que el formulario sea igual a
+     * su NOTI.
+     */
+    public const FILAS_5_MAS = ['a5_9', 'a10_19', 'a20_59', 'a60'];
+
+    /** ¿El establecimiento tiene en NOTI IRAS de 5 años a más por grupo de edad? */
+    public static function ampliada(?int $establecimientoId): bool
+    {
+        if (!$establecimientoId) {
+            return false;
+        }
+        $consulta = Database::conexion()->prepare('SELECT noti_ira_ampliada FROM establecimiento WHERE id = :id');
+        $consulta->execute(['id' => $establecimientoId]);
+
+        return (bool) $consulta->fetchColumn();
+    }
+
+    /**
+     * Filas de IRAs del formulario para un establecimiento: con NOTI
+     * ampliado, IRAS en cada grupo de 5 años a más y la fila «05 años a más»
+     * solo con SOB y asma (que entonces sí va a NOTI).
+     */
+    public static function filasIra(bool $ampliada): array
+    {
+        $filas = self::IRA_FILAS;
+        if ($ampliada) {
+            foreach (self::FILAS_5_MAS as $fila) {
+                array_unshift($filas[$fila][1], 'iras');
+            }
+            $filas['a5'] = ['05 años a más', ['sob', 'asma']];
+        }
+
+        return $filas;
+    }
+
+    /** ¿La fila va solo al consolidado del Área (no a NOTI)? */
+    public static function filaSoloArea(string $fila, bool $ampliada): bool
+    {
+        return !$ampliada && in_array($fila, self::IRA_FILAS_SOLO_AREA, true);
+    }
+
     /** ¿Esa SE usa el formulario diario (y no los registros por paciente)? */
     public static function vigente(int $anio, int $semana): bool
     {
@@ -109,11 +157,11 @@ class EdaIraDiario
     }
 
     /** Casillas válidas: ["EDA|m1|acuosa.casos" => true, ...]. */
-    public static function casillas(): array
+    public static function casillas(bool $ampliada = false): array
     {
-        static $casillas = null;
-        if ($casillas !== null) {
-            return $casillas;
+        static $cache = [];
+        if (isset($cache[$ampliada])) {
+            return $cache[$ampliada];
         }
         $casillas = [];
         foreach (array_keys(ConsolidadoPnp::NOTI_EDADES_EDA) as $fila) {
@@ -123,13 +171,13 @@ class EdaIraDiario
                 }
             }
         }
-        foreach (self::IRA_FILAS as $fila => [, $columnas]) {
+        foreach (self::filasIra($ampliada) as $fila => [, $columnas]) {
             foreach ($columnas as $columna) {
                 $casillas["IRA|$fila|$columna"] = true;
             }
         }
 
-        return $casillas;
+        return $cache[$ampliada] = $casillas;
     }
 
     /** El día reportado de un establecimiento, con quién lo registró y corrigió, o null. */
@@ -169,7 +217,7 @@ class EdaIraDiario
     {
         $pdo = Database::conexion();
         $se = semanaEpidemiologica($fecha);
-        $casillas = self::casillas();
+        $casillas = self::casillas(self::ampliada($establecimientoId));
         $pdo->beginTransaction();
         try {
             $existente = self::delDia($establecimientoId, $fecha);
@@ -277,7 +325,7 @@ class EdaIraDiario
      * FormatoPnp::casos(): anio + semana o desde/hasta ([año, SE]),
      * establecimiento_id, red_id y usuario (un REGISTRADOR solo ve el suyo).
      *
-     * @return list<array{anio: int, semana: int, establecimiento_id: int, establecimiento: string, red: string, distrito_id: string, distrito: string, provincia: string, departamento: string, beneficiario: string, formulario: string, fila: string, columna: string, valor: int}>
+     * @return list<array{anio: int, semana: int, establecimiento_id: int, establecimiento: string, red: string, ira_ampliada: int|string, distrito_id: string, distrito: string, provincia: string, departamento: string, beneficiario: string, formulario: string, fila: string, columna: string, valor: int}>
      */
     public static function sumas(array $filtros): array
     {
@@ -305,7 +353,7 @@ class EdaIraDiario
         $consulta = Database::conexion()->prepare(
             'SELECT d.anio_epi AS anio, d.semana_epi AS semana, d.establecimiento_id, es.nombre AS establecimiento, rs.nombre AS red,
                     es.distrito_id, di.nombre AS distrito, pr.nombre AS provincia, de.nombre AS departamento,
-                    c.beneficiario, c.formulario, c.fila, c.columna, SUM(c.valor) AS valor
+                    es.noti_ira_ampliada AS ira_ampliada, c.beneficiario, c.formulario, c.fila, c.columna, SUM(c.valor) AS valor
                FROM eda_ira_dia d
                JOIN eda_ira_conteo c    ON c.dia_id = d.id
                JOIN establecimiento es  ON es.id = d.establecimiento_id
@@ -314,7 +362,7 @@ class EdaIraDiario
           LEFT JOIN provincia pr        ON pr.id = di.provincia_id
           LEFT JOIN departamento de     ON de.id = pr.departamento_id
               WHERE ' . implode(' AND ', $condiciones) . '
-           GROUP BY d.anio_epi, d.semana_epi, d.establecimiento_id, es.nombre, rs.nombre, es.distrito_id, di.nombre, pr.nombre, de.nombre,
+           GROUP BY d.anio_epi, d.semana_epi, d.establecimiento_id, es.nombre, rs.nombre, es.distrito_id, di.nombre, pr.nombre, de.nombre, es.noti_ira_ampliada,
                     c.beneficiario, c.formulario, c.fila, c.columna'
         );
         $consulta->execute($parametros);
