@@ -131,6 +131,27 @@ class EdaIraDiario
         return $filas;
     }
 
+    /** Beneficiarios que son titulares (personal PNP): solo adultos. */
+    public const TITULARES = ['TITULAR_ACT', 'TITULAR_RET', 'TITULAR_DISP'];
+
+    /**
+     * Filas en las que no puede haber un titular (2026-12-15, pedido del
+     * usuario: no debe poder registrarse un titular de 1 año). Quedan las que
+     * incluyen 18 años a más: EDA 18-29, 30-59, >60; IRAs 10-19, 20-59, 60 a
+     * más y 5 años a más.
+     */
+    private const FILAS_SIN_TITULARES = [
+        'EDA' => ['m1', 'a1_4', 'a5_11', 'a12_17'],
+        'IRA' => ['m0_1', 'm2_11', 'a1_4', 'a5_9', 'sob_0_1', 'sob_2_4'],
+    ];
+
+    /** ¿Ese tipo de beneficiario puede tener casos en esa fila (grupo de edad)? */
+    public static function filaAplica(string $beneficiario, string $formulario, string $fila): bool
+    {
+        return !in_array($beneficiario, self::TITULARES, true)
+            || !in_array($fila, self::FILAS_SIN_TITULARES[$formulario] ?? [], true);
+    }
+
     /** ¿La fila va solo al consolidado del Área (no a NOTI)? */
     public static function filaSoloArea(string $fila, bool $ampliada): bool
     {
@@ -239,7 +260,7 @@ class EdaIraDiario
                 foreach ($formularios as $formulario => $filas) {
                     foreach ($filas as $fila => $columnas) {
                         foreach ($columnas as $columna => $valor) {
-                            if ((int) $valor > 0 && isset($casillas["$formulario|$fila|$columna"])) {
+                            if ((int) $valor > 0 && isset($casillas["$formulario|$fila|$columna"]) && self::filaAplica($beneficiario, $formulario, $fila)) {
                                 $insertar->execute(['d' => $diaId, 'b' => $beneficiario, 'fo' => $formulario, 'fi' => $fila, 'c' => $columna, 'v' => (int) $valor]);
                             }
                         }

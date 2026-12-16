@@ -168,6 +168,7 @@ $plantillas = '';
                   <span>Institución</span><span><?= e($etiquetasInstitucion[$est['institucion']] ?? $est['institucion']) ?></span>
                   <span>Categoría</span><span><?= $est['categoria'] ? e($est['categoria'] . ' · ' . (tipoEstablecimientoPorCategoria($est['categoria']) ?? '')) : 'Sin categoría' ?></span>
                   <span>Macrorregión / red</span><span><?= e($est['red_nombre'] ?? 'Sin macrorregión / red') ?></span>
+                  <span>IRAS de 5 años a más en NOTI</span><span><?= !empty($est['noti_ira_ampliada']) ? 'Sí, por grupo de edad' : 'No (solo menores de 5)' ?></span>
                   <span>Ubicación</span><span><?= $est['distrito_nombre'] ? e(nombreEnOracion($est['distrito_nombre']) . ', ' . nombreEnOracion($est['provincia_nombre']) . ', ' . nombreEnOracion($est['departamento_nombre'])) : '—' ?></span>
                 </div>
               </div>

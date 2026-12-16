@@ -152,14 +152,14 @@ $enlaceDia = fn(string $d): string => '/eda-ira?' . http_build_query(['estableci
 
     <?php $primero = true; foreach (EdaIraDiario::BENEFICIARIOS as $clave => $nombre): ?>
       <div class="ei-panel" role="tabpanel" id="panel-<?= e($clave) ?>" aria-labelledby="tab-<?= e($clave) ?>" data-panel="<?= e($clave) ?>"<?= $primero ? '' : ' hidden' ?>>
-        <p class="ei-nota" style="margin:0 0 12px"><b><?= e($nombre) ?></b>. Deja en blanco las casillas sin casos.</p>
+        <p class="ei-nota" style="margin:0 0 12px"><b><?= e($nombre) ?></b>. Deja en blanco las casillas sin casos.<?php if (in_array($clave, EdaIraDiario::TITULARES, true)): ?> Solo los grupos de edad con mayores de 18 años: los hijos y demás menores van en <b>Familiar</b>.<?php endif; ?></p>
         <div class="ei-edas">
           <?php foreach (EdaIraDiario::EDA_TIPOS as $tipo => $titulo): ?>
             <table class="ei-tabla">
               <caption><?= e($titulo) ?></caption>
               <thead><tr><th>Edad</th><?php foreach (EdaIraDiario::EDA_MEDIDAS as $medida): ?><th><?= e($medida) ?></th><?php endforeach; ?></tr></thead>
               <tbody>
-                <?php foreach (ConsolidadoPnp::NOTI_EDADES_EDA as $fila => $edad): ?>
+                <?php foreach (ConsolidadoPnp::NOTI_EDADES_EDA as $fila => $edad): if (!EdaIraDiario::filaAplica($clave, 'EDA', $fila)) continue; ?>
                   <tr><th><?= e($edad) ?></th>
                     <?php foreach (array_keys(EdaIraDiario::EDA_MEDIDAS) as $medida): ?><td><?= $casilla($clave, 'EDA', $fila, "$tipo.$medida") ?></td><?php endforeach; ?>
                   </tr>
@@ -176,7 +176,7 @@ $enlaceDia = fn(string $d): string => '/eda-ira?' . http_build_query(['estableci
               <tr><th>Neum. no grave</th><th>Neum. grave</th><th>Hosp.</th><th>Def. intrahospitalarias</th><th>Def. extrahospitalarias</th></tr>
             </thead>
             <tbody>
-              <?php foreach (EdaIraDiario::filasIra($iraAmpliada) as $fila => [$edad, $columnas]): $soloArea = EdaIraDiario::filaSoloArea($fila, $iraAmpliada); ?>
+              <?php foreach (EdaIraDiario::filasIra($iraAmpliada) as $fila => [$edad, $columnas]): if (!EdaIraDiario::filaAplica($clave, 'IRA', $fila)) continue; $soloArea = EdaIraDiario::filaSoloArea($fila, $iraAmpliada); ?>
                 <tr class="<?= $soloArea ? 'solo-area' : '' ?>"><th<?= $soloArea ? ' title="No va a NOTI: solo al consolidado del Área"' : '' ?>><?= e($edad) ?><?= $soloArea ? ' *' : '' ?></th>
                   <?php foreach (array_keys(EdaIraDiario::IRA_COLUMNAS) as $columna): ?>
                     <?php if (in_array($columna, $columnas, true)): ?><td><?= $casilla($clave, 'IRA', $fila, $columna) ?></td><?php else: ?><td class="sin-casilla"></td><?php endif; ?>
