@@ -939,10 +939,16 @@ function etiquetaNucleo(array $enfermedad, string $campo, string $porDefecto): s
 /**
  * nucleo_ajustes.hospitalizacion (2026-12-16): campo de la ficha que dice si
  * el paciente está hospitalizado, valores que lo activan y si además se pide
- * la fecha de ingreso (Registro PNP). Con él se piden Servicio y N.° de cama
- * (caso.hosp_*). null si la ficha no lo declara.
+ * la fecha de ingreso (Registro PNP, leishmaniasis). Con él se piden Servicio
+ * y N.° de cama (caso.hosp_*). null si la ficha no lo declara.
  *
- * @return array{clave: string, valores: string[], fecha_ingreso: bool}|null
+ * Base de laboratorio (2026-12-17): "condicion_egreso_desde",
+ * "fecha_ingreso_desde" y "fecha_egreso_desde" nombran los campos propios de
+ * la ficha que ya traen ese dato (A95: "Condición de egreso"); la sábana los
+ * lee de ahí. Sin "condicion_egreso_desde", el bloque pide la condición de
+ * egreso común (caso.hosp_condicion_egreso, "egreso" => true).
+ *
+ * @return array{clave: string, valores: string[], fecha_ingreso: bool, egreso: bool, condicion_egreso_desde: ?string, fecha_ingreso_desde: ?string, fecha_egreso_desde: ?string}|null
  */
 function hospitalizacionDeFicha(array $enfermedad): ?array
 {
@@ -952,13 +958,40 @@ function hospitalizacionDeFicha(array $enfermedad): ?array
     if (!is_string($clave) || !is_array($valores) || $valores === []) {
         return null;
     }
+    $desde = fn(string $llave): ?string => is_string($ajuste[$llave] ?? null) && $ajuste[$llave] !== '' ? $ajuste[$llave] : null;
 
     return [
-        'clave'         => $clave,
-        'valores'       => array_map('strval', $valores),
-        'fecha_ingreso' => ($ajuste['fecha_ingreso'] ?? false) === true,
+        'clave'                  => $clave,
+        'valores'                => array_map('strval', $valores),
+        'fecha_ingreso'          => ($ajuste['fecha_ingreso'] ?? false) === true,
+        'egreso'                 => $desde('condicion_egreso_desde') === null,
+        'condicion_egreso_desde' => $desde('condicion_egreso_desde'),
+        'fecha_ingreso_desde'    => $desde('fecha_ingreso_desde'),
+        'fecha_egreso_desde'     => $desde('fecha_egreso_desde'),
     ];
 }
+
+/**
+ * Condición de egreso común del bloque de hospitalización (2026-12-17,
+ * caso.hosp_condicion_egreso), para las fichas que no la traen. "Fallecido"
+ * no va: la defunción la marca la ficha (caso.fallecido) y la sábana la toma
+ * de ahí.
+ */
+const CONDICIONES_EGRESO = [
+    'ALTA'              => 'Alta',
+    'REFERIDO'          => 'Referido / transferido',
+    'RETIRO_VOLUNTARIO' => 'Retiro voluntario',
+];
+
+/**
+ * Entrega del resultado de laboratorio al paciente (2026-12-17,
+ * caso.resultado_entrega), en "Observaciones adicionales (PNP)".
+ */
+const ENTREGAS_RESULTADO = [
+    'PENDIENTE' => 'Pendiente',
+    'ENTREGADO' => 'Entregado',
+    'ENVIADO'   => 'Enviado (al paciente o al servicio)',
+];
 
 /** Título de la tarjeta "Investigador" (nucleo_ajustes.investigador.titulo: "Notificador" en A50). */
 function tituloInvestigador(array $enfermedad): string

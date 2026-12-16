@@ -1,5 +1,14 @@
 -- ============================================================================
 -- VIGIA -- Esquema consolidado de la base de datos "vigia"
+-- Editado el 2026-12-17 (sin regenerar):
+--   - caso.hosp_condicion_egreso (condicion de egreso comun del bloque de
+--     hospitalizacion), resultado_entrega y resultado_entrega_fecha
+--     (entrega del resultado de laboratorio). Los INSERT de enfermedad,
+--     campo_def y catalogo_item de este archivo NO llevan el cambio de fichas
+--     del mismo dia (muestras del Registro PNP, "Hospitalizado?" de B55 y
+--     Y59.0, campos propios de ingreso/egreso, catalogos de muestra): correr
+--     despues sql/migraciones/set_base_laboratorio.php.
+--
 -- Editado el 2026-12-16 (sin regenerar):
 --   - caso.hosp_fecha_ingreso, hosp_servicio_id, hosp_servicio_otro y
 --     hosp_cama (servicio y N.o de cama cuando la ficha marca al paciente
@@ -600,6 +609,9 @@ CREATE TABLE `caso` (
   `hosp_servicio_id` int DEFAULT NULL,
   `hosp_servicio_otro` varchar(80) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `hosp_cama` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `hosp_condicion_egreso` enum('ALTA','REFERIDO','RETIRO_VOLUNTARIO') COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `resultado_entrega` enum('PENDIENTE','ENTREGADO','ENVIADO') COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `resultado_entrega_fecha` date DEFAULT NULL,
   `creado_en` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `actualizado_en` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),

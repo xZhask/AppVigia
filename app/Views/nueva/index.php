@@ -835,6 +835,7 @@ if (nucleoAjuste($enfermedad, 'registrar_y_agregar_otra')): ?>
             <?php endforeach; ?>
           <?php endforeach; ?>
         <?php endforeach; ?>
+        <div class="modal-vacio" hidden>Ninguna enfermedad de la lista coincide.</div>
         <?php // Registros PNP (2026-10-21): los códigos del listado de
         // vigilancia PNP sin ficha MINSA abren el registro de otras
         // enfermedades con el diagnóstico ya puesto. ?>
@@ -849,8 +850,20 @@ if (nucleoAjuste($enfermedad, 'registrar_y_agregar_otra')): ?>
               <?php if ($vig['notificacion'] === 'INMEDIATA'): ?><span class="modal-inm">Inmediata</span><?php endif; ?>
             </button>
           <?php endforeach; ?>
+          <?php // "Otras enfermedades" (2026-12-17, base de laboratorio del Hospital
+          // Central LNS): un diagnóstico que no está en la lista (rickettsiosis,
+          // amebiasis...) se registra igual en el registro PNP, con cualquier
+          // CIE-10 del catálogo MINSA. Se ve siempre, aunque la búsqueda no
+          // encuentre nada; si el código tiene ficha MINSA, el registro lo
+          // rechaza y dice cuál usar. ?>
+          <div class="modal-grupo">¿No está en la lista?</div>
+          <button type="button" class="modal-item" data-siempre data-id="<?= (int) $registroOtras['id'] ?>" data-nombre="Otra enfermedad"
+                  data-url="/casos/nuevo?<?= e(http_build_query(['enfermedad_id' => (int) $registroOtras['id']])) ?>"
+                  data-busqueda="otra otras enfermedad enfermedades diagnostico cie10">
+            <span class="mono modal-cie">CIE-10</span>
+            <span class="modal-nombre">Otra enfermedad (cualquier CIE-10)<small class="modal-criterio">Registro PNP: elige el diagnóstico en el formulario. Si el código tiene ficha MINSA, se te indicará cuál usar.</small></span>
+          </button>
         <?php endif; ?>
-        <div class="modal-vacio" hidden>Ninguna enfermedad coincide.</div>
       </div>
     </div>
     <div class="modal-confirma" data-paso="confirmar" hidden>

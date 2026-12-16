@@ -4,7 +4,8 @@
  * semanal individual del Área de Epidemiología PNP que no están en la ficha
  * MINSA. El descanso médico es del efectivo PNP y del personal en formación
  * (se muestra con esas condiciones; ficha.js lo alterna) y la fecha de alta, de
- * cualquier paciente. La omiten las fichas con nucleo_omitidos
+ * cualquier paciente, y la entrega del resultado de laboratorio
+ * (2026-12-17, base de laboratorio). La omiten las fichas con nucleo_omitidos
  * "observaciones_pnp". Lo guarda CasosController::leerObservacionesPnp().
  *
  * Variables: $valoresFijos, $erroresFijos, $numeroSeccion, $condicionPaciente.
@@ -33,8 +34,24 @@ $esEfectivo = in_array($condicionPaciente ?? '', ['EFECTIVO', 'EN_FORMACION'], t
               <?php $fechaPnp('descanso2_fin', 'Descanso médico 2: hasta', true); ?>
             </div>
           </div>
-          <div class="fields halves">
+          <?php $entregaActual = (string) ($valoresFijos['resultado_entrega'] ?? ''); $errorEntrega = $erroresFijos['resultado_entrega'] ?? null; ?>
+          <div class="fields thirds">
             <?php $fechaPnp('fecha_alta', 'Fecha de alta', false); ?>
+            <div class="field">
+              <label class="fl">Entrega del resultado de laboratorio</label>
+              <div class="control <?= $errorEntrega ? 'err' : '' ?>">
+                <select name="resultado_entrega">
+                  <option value="">Seleccione…</option>
+                  <?php foreach (ENTREGAS_RESULTADO as $valorEntrega => $textoEntrega): ?>
+                    <option value="<?= e($valorEntrega) ?>" <?= $entregaActual === $valorEntrega ? 'selected' : '' ?>><?= e($textoEntrega) ?></option>
+                  <?php endforeach; ?>
+                </select>
+              </div>
+              <?php if ($errorEntrega): ?><span class="hint err"><?= e($errorEntrega) ?></span><?php endif; ?>
+            </div>
+            <div class="dep-wrap" data-depende-de="resultado_entrega" data-valor-activador="ENTREGADO,ENVIADO" <?= in_array($entregaActual, ['ENTREGADO', 'ENVIADO'], true) ? '' : 'hidden' ?>>
+              <?php $fechaPnp('resultado_entrega_fecha', 'Fecha de entrega o envío', false); ?>
+            </div>
           </div>
           <span class="hint" data-solo-no-efectivo <?= $esEfectivo ? 'hidden' : '' ?>>El descanso médico se registra solo para efectivos PNP y personal en formación.</span>
         </div>

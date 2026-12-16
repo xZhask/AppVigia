@@ -478,6 +478,9 @@ class CasosController extends Controller
             'hosp_servicio_id'   => trim($_POST['hosp_servicio_id'] ?? ''),
             'hosp_servicio_otro' => trim($_POST['hosp_servicio_otro'] ?? ''),
             'hosp_cama'          => trim($_POST['hosp_cama'] ?? ''),
+            'hosp_condicion_egreso' => trim($_POST['hosp_condicion_egreso'] ?? ''),
+            'resultado_entrega'  => trim($_POST['resultado_entrega'] ?? ''),
+            'resultado_entrega_fecha' => trim($_POST['resultado_entrega_fecha'] ?? ''),
             'n_historia_clinica' => trim($_POST['n_historia_clinica'] ?? ''),
             'localidad'          => trim($_POST['localidad'] ?? ''),
             'etnia'              => $_POST['etnia'] ?? '',
@@ -1167,6 +1170,9 @@ class CasosController extends Controller
             'hosp_servicio_id'   => !empty($caso['hosp_servicio_id']) ? (string) $caso['hosp_servicio_id'] : ((string) ($caso['hosp_servicio_otro'] ?? '') !== '' ? ServicioHospitalario::OTRO : ''),
             'hosp_servicio_otro' => (string) ($caso['hosp_servicio_otro'] ?? ''),
             'hosp_cama'          => (string) ($caso['hosp_cama'] ?? ''),
+            'hosp_condicion_egreso' => (string) ($caso['hosp_condicion_egreso'] ?? ''),
+            'resultado_entrega'  => (string) ($caso['resultado_entrega'] ?? ''),
+            'resultado_entrega_fecha' => (string) ($caso['resultado_entrega_fecha'] ?? ''),
             'n_historia_clinica' => (string) ($caso['n_historia_clinica'] ?? ''),
             'localidad'          => (string) ($caso['localidad'] ?? ''),
             'etnia'              => (string) ($caso['etnia'] ?? ''),
@@ -1296,6 +1302,9 @@ class CasosController extends Controller
             'hosp_servicio_id'   => trim($_POST['hosp_servicio_id'] ?? ''),
             'hosp_servicio_otro' => trim($_POST['hosp_servicio_otro'] ?? ''),
             'hosp_cama'          => trim($_POST['hosp_cama'] ?? ''),
+            'hosp_condicion_egreso' => trim($_POST['hosp_condicion_egreso'] ?? ''),
+            'resultado_entrega'  => trim($_POST['resultado_entrega'] ?? ''),
+            'resultado_entrega_fecha' => trim($_POST['resultado_entrega_fecha'] ?? ''),
             'n_historia_clinica' => trim($_POST['n_historia_clinica'] ?? ''),
             'localidad'          => trim($_POST['localidad'] ?? ''),
             'etnia'              => $_POST['etnia'] ?? '',
@@ -2276,9 +2285,10 @@ class CasosController extends Controller
     /**
      * Servicio y N.° de cama de hospitalización (2026-12-16): caso.hosp_*
      * cuando el campo de nucleo_ajustes.hospitalizacion marca al paciente
-     * como hospitalizado; si no lo marca, las cuatro en NULL. [] si la ficha
-     * no lo declara (no escribe las columnas). La fecha de ingreso solo con
-     * "fecha_ingreso" (Registro PNP). $servicioGuardadoId: el que ya tiene la
+     * como hospitalizado; si no lo marca, todas en NULL. [] si la ficha no
+     * lo declara (no escribe las columnas). La fecha de ingreso solo con
+     * "fecha_ingreso" (Registro PNP, leishmaniasis); la condición de egreso
+     * (2026-12-17) en las fichas que no traen la suya. $servicioGuardadoId: el que ya tiene la
      * ficha al editarla, válido aunque se haya desactivado.
      *
      * @return array{0: array, 1: array<string, string>}
@@ -2290,7 +2300,7 @@ class CasosController extends Controller
         if (!$campoHosp) {
             return [[], []];
         }
-        $datos = ['hosp_fecha_ingreso' => null, 'hosp_servicio_id' => null, 'hosp_servicio_otro' => null, 'hosp_cama' => null];
+        $datos = ['hosp_fecha_ingreso' => null, 'hosp_servicio_id' => null, 'hosp_servicio_otro' => null, 'hosp_cama' => null, 'hosp_condicion_egreso' => null];
         // Mismo criterio que los hijos de la pregunta (un SI_NO guarda ['marcado' => ...]).
         if (!campoVisiblePorDependencia(['depende_de' => (int) $campoHosp['id'], 'valor_activador' => implode(',', $ajuste['valores'])], $valoresCampos)) {
             return [$datos, []];
@@ -2314,6 +2324,14 @@ class CasosController extends Controller
         }
         $cama = trim((string) ($valoresFijos['hosp_cama'] ?? ''));
         $datos['hosp_cama'] = $cama !== '' ? mb_substr($cama, 0, 20) : null;
+        $egreso = (string) ($valoresFijos['hosp_condicion_egreso'] ?? '');
+        if ($ajuste['egreso'] && $egreso !== '') {
+            if (isset(CONDICIONES_EGRESO[$egreso])) {
+                $datos['hosp_condicion_egreso'] = $egreso;
+            } else {
+                $errores['hosp_condicion_egreso'] = 'Selecciona una condición de la lista.';
+            }
+        }
 
         $ingreso = (string) ($valoresFijos['hosp_fecha_ingreso'] ?? '');
         if ($ajuste['fecha_ingreso'] && $ingreso !== '') {
@@ -2335,8 +2353,9 @@ class CasosController extends Controller
     /**
      * "Observaciones adicionales (PNP)" (2026-10-21): descanso médico 1 y 2
      * (solo de un efectivo PNP) y fecha de alta, columnas del registro
-     * individual del Área de Epidemiología. [] si la ficha omite la tarjeta
-     * (no escribe las columnas); si no, las cinco, en NULL las que no aplican.
+     * individual del Área de Epidemiología, y la entrega del resultado de
+     * laboratorio (2026-12-17). [] si la ficha omite la tarjeta (no escribe
+     * las columnas); si no, todas, en NULL las que no aplican.
      *
      * @return array{0: array, 1: array<string, string>}
      */
@@ -2381,6 +2400,20 @@ class CasosController extends Controller
             $errores['descanso2_inicio'] = 'El descanso médico 2 empieza después del 1.';
         }
         $datos['fecha_alta'] = $fecha('fecha_alta', false);
+
+        // Entrega del resultado de laboratorio (2026-12-17, base de laboratorio).
+        $entrega = (string) ($valoresFijos['resultado_entrega'] ?? '');
+        $datos['resultado_entrega'] = null;
+        if ($entrega !== '' && !isset(ENTREGAS_RESULTADO[$entrega])) {
+            $errores['resultado_entrega'] = 'Selecciona una opción de la lista.';
+        } elseif ($entrega !== '') {
+            $datos['resultado_entrega'] = $entrega;
+        }
+        $fechaEntrega = $fecha('resultado_entrega_fecha', false);
+        if ($fechaEntrega !== null && !in_array($entrega, ['ENTREGADO', 'ENVIADO'], true) && !isset($errores['resultado_entrega'])) {
+            $errores['resultado_entrega'] = 'Indica si se entregó o se envió.';
+        }
+        $datos['resultado_entrega_fecha'] = in_array($entrega, ['ENTREGADO', 'ENVIADO'], true) ? $fechaEntrega : null;
 
         return [$datos, $errores];
     }
@@ -2963,6 +2996,9 @@ class CasosController extends Controller
             'hosp_servicio_id'   => '',
             'hosp_servicio_otro' => '',
             'hosp_cama'          => '',
+            'hosp_condicion_egreso' => '',
+            'resultado_entrega'  => '',
+            'resultado_entrega_fecha' => '',
             'n_historia_clinica' => '',
             'localidad'          => '',
             'etnia'              => '',

@@ -81,7 +81,7 @@ $colorFila = function (string $k) use ($f): ?string {
 
 <nav class="pestanas reporte-pestanas" aria-label="Tipo de reporte">
   <a class="pestana<?= $pestana === 'consolidado' ? ' on' : '' ?>" href="<?= e($url('/reportes')) ?>">Consolidado</a>
-  <?php if (!$esJefeRed): ?><a class="pestana<?= $pestana === 'formatos' ? ' on' : '' ?>" href="/reportes?vista=formatos">Formatos<span class="cnt mono"><?= \App\Core\Auth::tieneRol('ADMIN') ? 9 : 7 ?></span></a><?php endif; ?>
+  <?php if (!$esJefeRed): ?><a class="pestana<?= $pestana === 'formatos' ? ' on' : '' ?>" href="/reportes?vista=formatos">Formatos<span class="cnt mono"><?= \App\Core\Auth::tieneRol('ADMIN') ? 10 : 8 ?></span></a><?php endif; ?>
 </nav>
 
 <?php if ($pestana === 'formatos'): ?>
@@ -129,6 +129,13 @@ $colorFila = function (string $k) use ($f): ?string {
       <h3><?= e(FormatoPnp::FEBRILES) ?></h3>
       <p>Pacientes febriles atendidos, por día o por semana.</p>
       <a class="btn btn-primary" href="/reportes/febriles">Abrir registro</a>
+    </div>
+    <?php // Base de laboratorio (2026-12-17), como la del Hospital Central LNS. ?>
+    <div class="card formato">
+      <span class="codigo-formato mono">Laboratorio · Base</span>
+      <h3><?= e(App\Models\BaseLaboratorio::NOMBRE) ?></h3>
+      <p>Una fila por muestra, con su resultado, la hospitalización y la entrega del resultado. Incluye los descartados.</p>
+      <a class="btn btn-primary" href="/reportes/base-laboratorio">Abrir base</a>
     </div>
     <?php if (\App\Core\Auth::tieneRol('ADMIN')): ?>
       <div class="card formato">

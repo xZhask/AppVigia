@@ -6,6 +6,7 @@ use App\Core\Controller;
 use App\Core\Csrf;
 use App\Core\Flash;
 use App\Core\LibroXlsx;
+use App\Models\BaseLaboratorio;
 use App\Models\Caso;
 use App\Models\Consolidado;
 use App\Models\ConsolidadoPnp;
@@ -568,6 +569,97 @@ class ReportesController extends Controller
                 . 'Hospitalizados incluye las defunciones intrahospitalarias. Cierre de la SE: la fecha en que la IPRESS cerró la semana en Notificación semanal (vacía si no la cerró).');
         $libro->descargar('sabana_consolidada_' . preg_replace('/[^0-9A-Za-z]+/', '_', $filtros['etiqueta']));
         exit;
+    }
+
+    /**
+     * Base de laboratorio (2026-12-17): la base de seguimiento de
+     * laboratorio del Hospital Central LNS, una fila por muestra (ver
+     * BaseLaboratorio). ADMIN ve todas las IPRESS; un REGISTRADOR, la suya.
+     */
+    public function baseLaboratorio(): void
+    {
+        Auth::exigirRol('ADMIN', 'REGISTRADOR');
+        $filtros = $this->filtrosBaseLaboratorio();
+
+        $this->vista('reportes/base-laboratorio', [
+            'tituloVista'      => 'Base de laboratorio',
+            'rutaActual'       => 'reportes',
+            'vistaAncha'       => true,
+            'filtros'          => $filtros,
+            'esAdmin'          => Auth::tieneRol('ADMIN'),
+            'redes'            => RedSalud::ordenadas(),
+            'establecimientos' => Establecimiento::todos('nombre'),
+            'filas'            => BaseLaboratorio::filas($filtros),
+        ]);
+    }
+
+    /** La base de laboratorio en .xlsx: encabezado de una fila en A1 y la hoja "Información". */
+    public function exportarBaseLaboratorio(): void
+    {
+        Auth::exigirRol('ADMIN', 'REGISTRADOR');
+        $filtros = $this->filtrosBaseLaboratorio();
+        $filas = BaseLaboratorio::filas($filtros);
+
+        $datos = [];
+        foreach ($filas as $i => $f) {
+            $datos[] = [
+                $i + 1, $f['codigo'], $f['establecimiento'], $f['anio'], $f['mes'], $f['semana'], $f['historia'],
+                $f['nombre'], $f['dni'], $f['sexo'], $f['edad'], $f['edad_anios'], $f['condicion'], $f['grado'], $f['situacion_pnp'], $f['unidad'],
+                $f['telefono'], $f['direccion'], $f['distrito'], $f['departamento'], $f['lugar_infeccion'],
+                $f['cie10'], $f['diagnostico'], $f['tipo_dx'], $f['inicio_sintomas'], $f['notificacion'],
+                $f['hospitalizado'], $f['fecha_ingreso'], $f['servicio'], $f['cama'], $f['fecha_egreso'], $f['condicion_egreso'],
+                $f['numero'], $f['tipo_muestra'], $f['prueba'], $f['fecha_toma'], $f['resultado'], $f['fecha_resultado'], $f['detalle'],
+                $f['entrega'], $f['fecha_entrega'],
+            ];
+        }
+        $texto = fn(string $titulo, int $anchoMax = 30) => ['titulo' => $titulo, 'anchoMax' => $anchoMax];
+        $centro = fn(string $titulo) => ['titulo' => $titulo, 'tipo' => 'centro'];
+        $fecha = fn(string $titulo) => ['titulo' => $titulo, 'tipo' => 'fecha'];
+        $entero = fn(string $titulo) => ['titulo' => $titulo, 'tipo' => 'entero'];
+
+        $libro = $this->libro('Base de laboratorio');
+        $libro->hoja('Laboratorio')
+            ->tabla([
+                $entero('N.°'), $texto('Ficha VIGÍA SPNP'), $texto('Establecimiento', 36), $entero('Año'), $centro('Mes'), $entero('SE'), $texto('H.C.'),
+                $texto('Apellidos y nombres', 36), $texto('DNI'), $centro('Sexo'), $centro('Edad'), $entero('Edad (años)'), $centro('Condición'), $centro('Grado'), $centro('Situación'), $texto('Unidad', 30),
+                $texto('Teléfono'), $texto('Dirección', 40), $texto('Distrito (domicilio)', 24), $texto('Departamento (domicilio)', 20), $texto('Lugar probable de infección', 36),
+                $centro('CIE-10'), $texto('Enfermedad', 40), $centro('Tipo de diagnóstico'), $fecha('Inicio de síntomas'), $fecha('Notificación'),
+                $centro('Hospitalizado'), $fecha('Fecha de ingreso'), $texto('Servicio', 26), $centro('N.° de cama'), $fecha('Fecha de egreso'), $centro('Condición de egreso'),
+                $entero('N.° de muestra'), $texto('Tipo de muestra', 26), $texto('Prueba', 30), $fecha('Toma de muestra'), $texto('Resultado', 26), $fecha('Fecha de resultado'), $texto('Detalle del resultado', 40),
+                $centro('Entrega del resultado'), $fecha('Fecha de entrega'),
+            ], $datos, ['congelar' => true, 'filtro' => true, 'vacio' => 'Sin casos en el periodo']);
+
+        $establecimiento = $filtros['establecimiento_id'] ? Establecimiento::buscar($filtros['establecimiento_id']) : null;
+        $redNombre = $filtros['red_id'] ? (RedSalud::buscar($filtros['red_id'])['nombre'] ?? '') : '';
+        $libro->hoja('Información')
+            ->membrete(self::MEMBRETE_PNP)
+            ->titulo(mb_strtoupper(BaseLaboratorio::NOMBRE))
+            ->datos([
+                'Periodo'         => $filtros['etiqueta'] . ' (del ' . fechaIsoADmy($filtros['rango'][0]) . ' al ' . fechaIsoADmy($filtros['rango'][1]) . ')',
+                'Macrorregión / red' => $redNombre ?: 'Todas',
+                'Establecimiento' => $establecimiento['nombre'] ?? 'Todos',
+                'Casos'           => count(array_unique(array_column($filas, 'id'))),
+                'Filas (muestras)' => count($filas),
+            ], 1)
+            ->nota('Fichas MINSA de enfermedades transmisibles y registros de otras enfermedades, no anulados, incluidos los descartados, por semana epidemiológica de notificación. '
+                . 'EDA, IRA, neumonía, SOB y asma no van uno por uno. VIH/SIDA y gestante con VIH / niño expuesto van con las iniciales del paciente.')
+            ->nota('Una fila por muestra o prueba; el caso sin muestras registradas va en una fila con esas columnas vacías. Del dengue se toman las pruebas marcadas del panel de laboratorio de la ficha. '
+                . 'Fecha de ingreso, fecha y condición de egreso: las de la ficha cuando las trae; si no, las del bloque de hospitalización y la fecha de alta de «Observaciones adicionales (PNP)». '
+                . 'Condición de egreso «Fallecido» cuando la ficha marca la defunción.');
+        $libro->descargar('base_laboratorio_' . preg_replace('/[^0-9A-Za-z]+/', '_', $filtros['etiqueta']));
+        exit;
+    }
+
+    /** Filtros de la sábana; un REGISTRADOR solo ve su establecimiento. */
+    private function filtrosBaseLaboratorio(): array
+    {
+        $filtros = $this->leerFiltrosSabana();
+        if (Auth::tieneRol('REGISTRADOR')) {
+            $filtros['red_id'] = null;
+            $filtros['establecimiento_id'] = (int) (Auth::usuario()['establecimiento_id'] ?? 0) ?: null;
+        }
+
+        return $filtros;
     }
 
     /**

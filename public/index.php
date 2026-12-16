@@ -312,6 +312,12 @@ $router->get('/reportes/sabana-individual', function () {
 $router->get('/reportes/sabana-individual/exportar', function () {
     (new ReportesController())->exportarSabanaIndividual();
 });
+$router->get('/reportes/base-laboratorio', function () {
+    (new ReportesController())->baseLaboratorio();
+});
+$router->get('/reportes/base-laboratorio/exportar', function () {
+    (new ReportesController())->exportarBaseLaboratorio();
+});
 $router->get('/reportes/sabana-consolidada', function () {
     (new ReportesController())->sabanaConsolidada();
 });

@@ -1,14 +1,19 @@
-# Hoja de ruta — estado al 2026-12-16
+# Hoja de ruta — estado al 2026-12-17
 
 Punto de partida para retomar desde cualquier estación. `PENDIENTES.md` es la
 bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 
-> **Pendiente de subir (16/12/2026): celular en todas las fichas y servicio/cama
-> de hospitalización** (fase 1 antes de replicar la base de laboratorio del
-> Hospital Central LNS). Lleva SQL: correr en phpMyAdmin
-> `sql/migraciones/set_hospitalizacion_servicio_cama_servidor.sql` (una vez,
-> ANTES del ZIP; el ALTER falla si se repite) y luego subir el parche armado
-> desde `04012f2`. Qué cambia:
+> **Pendiente de subir (16-17/12/2026): base de laboratorio del Hospital
+> Central LNS, fases 1 y 2, en UN solo parche** (pedido del usuario: no subir
+> por partes). Orden en el servidor:
+> 1. phpMyAdmin: `sql/migraciones/set_hospitalizacion_servicio_cama_servidor.sql`
+>    (fase 1).
+> 2. phpMyAdmin: `sql/migraciones/set_base_laboratorio_servidor.sql` (fase 2).
+>    Los dos, una sola vez y en ese orden: el ALTER de cada uno falla si se
+>    repite (lo demás no repite nada).
+> 3. Subir el parche armado desde `04012f2`.
+>
+> Fase 1 (`6e0671e`):
 > - **Celular opcional en todas las fichas** (16 lo ocultaban). En O95 y P96 se
 >   llama «Teléfono de contacto (familiar o responsable)»
 >   (`nucleo_ajustes.etiquetas.celular`).
@@ -20,12 +25,31 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > - **Catálogos › Establecimientos › Servicios de hospitalización**
 >   (tabla `servicio_hospitalario`, se desactiva en vez de borrarse).
 > - **A80:** sus campos propios Servicio y N.° cama pasan a las columnas comunes.
-> - Fichas revisadas tocadas: A36, A80, A95, B01, B05, B26, O95, P35.0.
-> - **Fase 2 (por hacer):** muestras en el Registro PNP, condición de egreso,
->   entrega de resultado, entrada «Otras enfermedades (vigilancia institucional
->   PNP)» con CIE-10 libre del catálogo MINSA (fuera de NOTI) y la sábana
->   «Base de laboratorio» (una fila por muestra, con descartados).
 >
+> Fase 2 (17/12):
+> - **Condición de egreso** común (`caso.hosp_condicion_egreso`: alta,
+>   referido/transferido, retiro voluntario) en el bloque de hospitalización
+>   de las fichas que no traen la suya. Las que sí la traen (A33, A36, A44,
+>   A95, B01, B26, B57, Y59.0) y sus fechas de ingreso/egreso se declaran en
+>   `nucleo_ajustes.hospitalizacion.*_desde`; la sábana las lee de ahí.
+> - **Entrega del resultado de laboratorio** (`caso.resultado_entrega`,
+>   `resultado_entrega_fecha`) en «Observaciones adicionales (PNP)».
+> - **Muestras en el Registro PNP** (caso_muestra: tipo, prueba, toma,
+>   resultado, fecha, observaciones). Catálogos de muestra nuevos: raspado de
+>   lesión, LCR, esputo, serología IgM e IgG.
+> - **«¿Hospitalizado?» en B55 y Y59.0** (el PDF no lo trae). En Y59.0 los
+>   datos de su sección «Hospitalización» pasan a depender de él.
+> - **«Otra enfermedad (cualquier CIE-10)»** siempre visible en la ventana
+>   «Cambiar enfermedad»: abre el Registro PNP, que ya aceptaba cualquier
+>   CIE-10 sin ficha MINSA.
+> - **Reportes › Formatos › Base de laboratorio** (`BaseLaboratorio`,
+>   `/reportes/base-laboratorio`): una fila por muestra (del dengue, las
+>   pruebas marcadas del panel), con descartados, Excel de 41 columnas. ADMIN
+>   ve todo; REGISTRADOR, su establecimiento. Sin Y07, V99, O95 ni P96.
+> - Fichas revisadas tocadas (fases 1 y 2): A36, A80, A95, B01, B05, B26,
+>   O95, P35.0 (en la fase 2 solo metadatos de `nucleo_ajustes` y, en las que
+>   no traen condición de egreso propia, el selector nuevo).
+
 > **Servidor al día hasta `04012f2` (15/12/2026, noche).** El usuario subió
 > `despliegue/parche_04012f2.zip` (10 archivos desde `fe95f3c`, sin SQL):
 > vista **Mapa** en Reportes › Consolidado (departamentos coloreados por

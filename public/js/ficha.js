@@ -5145,8 +5145,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function filtrar() {
     var buscadas = palabras(buscador.value.trim());
+    // "Otra enfermedad (cualquier CIE-10)" (data-siempre, 2026-12-17) no se
+    // filtra: es la salida cuando el diagnóstico no está en la lista.
     items.forEach(function (item) {
-      item.hidden = buscadas.length > 0 && !coincide(item, buscadas);
+      item.hidden = buscadas.length > 0 && !coincide(item, buscadas) && !item.hasAttribute('data-siempre');
     });
     modal.querySelectorAll('.modal-grupo').forEach(function (grupo) {
       var siguiente = grupo.nextElementSibling;
@@ -5157,7 +5159,7 @@ document.addEventListener('DOMContentLoaded', function () {
       }
       grupo.hidden = !alguno;
     });
-    vacio.hidden = items.some(function (item) { return !item.hidden; });
+    vacio.hidden = items.some(function (item) { return !item.hidden && !item.hasAttribute('data-siempre'); });
     marcarActivo(0);
   }
 

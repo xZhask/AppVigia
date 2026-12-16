@@ -992,7 +992,7 @@ function validarManifiesto(array $manifiesto): void
                 if ($tipoAjuste === 'hospitalizacion') {
                     $siHosp = is_array($valorAjuste) ? ($valorAjuste['si'] ?? null) : null;
                     $tipoHosp = is_array($siHosp) ? ($tiposPorClaveFicha[(string) ($siHosp['clave'] ?? '')] ?? null) : null;
-                    if (!is_array($valorAjuste) || array_is_list($valorAjuste) || array_diff(array_keys($valorAjuste), ['si', 'fecha_ingreso']) !== []
+                    if (!is_array($valorAjuste) || array_is_list($valorAjuste) || array_diff(array_keys($valorAjuste), ['si', 'fecha_ingreso', 'fecha_ingreso_desde', 'condicion_egreso_desde', 'fecha_egreso_desde']) !== []
                         || !in_array($tipoHosp, ['SELECT', 'BOOLEANO', 'SI_NO'], true)
                         || !is_array($siHosp['valores'] ?? null) || !array_is_list($siHosp['valores']) || $siHosp['valores'] === []
                         || array_filter($siHosp['valores'], fn($v) => !is_string($v) || $v === '') !== []) {
@@ -1003,6 +1003,18 @@ function validarManifiesto(array $manifiesto): void
                     }
                     if (array_key_exists('fecha_ingreso', $valorAjuste) && $valorAjuste['fecha_ingreso'] !== true) {
                         throw new RuntimeException("Manifiesto inválido: {$cie10} / nucleo_ajustes.{$ajuste}.fecha_ingreso solo admite true.");
+                    }
+                    // Base de laboratorio (2026-12-17): campos propios de la ficha
+                    // con la fecha de ingreso, la condición y la fecha de egreso.
+                    $tiposDesde = ['fecha_ingreso_desde' => ['FECHA'], 'fecha_egreso_desde' => ['FECHA'], 'condicion_egreso_desde' => ['SELECT', 'TEXTO']];
+                    foreach ($tiposDesde as $llaveDesde => $tiposValidosDesde) {
+                        if (array_key_exists($llaveDesde, $valorAjuste)
+                            && !in_array($tiposPorClaveFicha[(string) $valorAjuste[$llaveDesde]] ?? null, $tiposValidosDesde, true)) {
+                            throw new RuntimeException("Manifiesto inválido: {$cie10} / nucleo_ajustes.{$ajuste}.{$llaveDesde} debe ser la clave de un campo " . implode(' o ', $tiposValidosDesde) . ' de esta ficha.');
+                        }
+                    }
+                    if (($valorAjuste['fecha_ingreso'] ?? false) === true && array_key_exists('fecha_ingreso_desde', $valorAjuste)) {
+                        throw new RuntimeException("Manifiesto inválido: {$cie10} / nucleo_ajustes.{$ajuste}: fecha_ingreso y fecha_ingreso_desde no van juntos.");
                     }
                 }
                 if ($tipoAjuste === 'copiar_a_sujeto') {

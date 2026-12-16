@@ -141,7 +141,8 @@
             "valores": [
               "1"
             ]
-          }
+          },
+          "fecha_ingreso_desde": "a97_fecha_de_hospitalizacion"
         }
       },
       "secciones": [
@@ -586,7 +587,9 @@
             "valores": [
               "1"
             ]
-          }
+          },
+          "fecha_ingreso_desde": "a37_0_fecha_de_hospitalizacion",
+          "fecha_egreso_desde": "a37_0_fecha_de_alta"
         }
       },
       "tablas_hijas": {
@@ -1400,7 +1403,10 @@
             "valores": [
               "1"
             ]
-          }
+          },
+          "fecha_ingreso_desde": "b01_fecha_de_hospitalizacion",
+          "condicion_egreso_desde": "b01_condicion_de_egreso",
+          "fecha_egreso_desde": "b01_fecha_de_egreso"
         }
       },
       "secciones": [
@@ -1765,7 +1771,10 @@
             "valores": [
               "1"
             ]
-          }
+          },
+          "fecha_ingreso_desde": "b26_fecha_de_hospitalizacion",
+          "condicion_egreso_desde": "b26_condicion_de_egreso",
+          "fecha_egreso_desde": "b26_fecha_de_egreso"
         }
       },
       "secciones": [
@@ -2191,7 +2200,10 @@
             "valores": [
               "SI"
             ]
-          }
+          },
+          "fecha_ingreso_desde": "a36_fecha_de_hospitalizacion",
+          "condicion_egreso_desde": "a36_egreso_del_hospital",
+          "fecha_egreso_desde": "a36_fecha_de_alta"
         }
       },
       "secciones": [
@@ -2550,7 +2562,10 @@
             "valores": [
               "1"
             ]
-          }
+          },
+          "fecha_ingreso_desde": "a95_fecha_de_hospitalizacion",
+          "condicion_egreso_desde": "a95_condicion_de_egreso",
+          "fecha_egreso_desde": "a95_fecha_de_egreso"
         }
       },
       "secciones": [
@@ -3032,7 +3047,16 @@
       },
       "nucleo_ajustes": {
         "_nota_fecha_inicio_sintomas": "caso.fecha_inicio_sintomas (2026-10-16): solo la de la enfermedad mucosa; las fechas de las lesiones cutáneas no sirven (el mapa las rellena con la de hoy).",
-        "fecha_inicio_sintomas_desde": "b55_fecha_de_inicio_de_sintomas_mucosa"
+        "fecha_inicio_sintomas_desde": "b55_fecha_de_inicio_de_sintomas_mucosa",
+        "hospitalizacion": {
+          "si": {
+            "clave": "b55_hospitalizado",
+            "valores": [
+              "SI"
+            ]
+          },
+          "fecha_ingreso": true
+        }
       },
       "secciones": [
         {
@@ -3347,6 +3371,13 @@
                 "Adecuado",
                 "Inadecuado"
               ]
+            },
+            {
+              "clave": "b55_hospitalizado",
+              "etiqueta": "¿Hospitalizado?",
+              "tipo": "SI_NO",
+              "orden": 4,
+              "_nota": "Base de laboratorio del Hospital Central LNS (2026-12-17): el PDF no lo pide; con Sí se piden fecha de ingreso, servicio, cama y condición de egreso (nucleo_ajustes.hospitalizacion)."
             }
           ]
         },
@@ -3376,6 +3407,17 @@
               "valor_activador": "OTROS_PROFESIONALES_DE_SALUD"
             }
           ]
+        }
+      ],
+      "reglas_campos": [
+        {
+          "si": {
+            "clave": "b55_hospitalizado",
+            "valores": [
+              "SI"
+            ]
+          },
+          "hospitalizado": true
         }
       ]
     },
@@ -3459,7 +3501,10 @@
             "valores": [
               "1"
             ]
-          }
+          },
+          "fecha_ingreso_desde": "b57_fecha_de_hospitalizacion",
+          "condicion_egreso_desde": "b57_condicion_de_egreso",
+          "fecha_egreso_desde": "b57_fecha_alta"
         }
       },
       "secciones": [
@@ -4063,7 +4108,9 @@
             "valores": [
               "1"
             ]
-          }
+          },
+          "fecha_ingreso_desde": "a44_fecha_de_hospitalizacion",
+          "condicion_egreso_desde": "a44_condicion_de_alta"
         }
       },
       "secciones": [
@@ -4995,7 +5042,9 @@
             "valores": [
               "SI"
             ]
-          }
+          },
+          "fecha_ingreso_desde": "b04x_fecha_de_ingreso",
+          "fecha_egreso_desde": "b04x_fecha_de_egreso"
         }
       },
       "secciones": [
@@ -5996,7 +6045,9 @@
             "valores": [
               "SI"
             ]
-          }
+          },
+          "fecha_ingreso_desde": "a00_fecha_de_hospitalizacion",
+          "fecha_egreso_desde": "a00_fecha_de_alta"
         }
       },
       "secciones": [
@@ -6619,7 +6670,9 @@
             "valores": [
               "SI"
             ]
-          }
+          },
+          "fecha_ingreso_desde": "a35_fecha_de_hospitalizacion",
+          "fecha_egreso_desde": "a35_fecha_de_alta"
         }
       },
       "reglas_campos": [
@@ -7083,7 +7136,10 @@
             "valores": [
               "SI"
             ]
-          }
+          },
+          "fecha_ingreso_desde": "a33_fecha_de_hospitalizacion",
+          "condicion_egreso_desde": "a33_condiciones_de_alta",
+          "fecha_egreso_desde": "a33_fecha_de_alta"
         }
       },
       "reglas_campos": [
@@ -7653,7 +7709,8 @@
             "valores": [
               "SI"
             ]
-          }
+          },
+          "fecha_ingreso_desde": "a80_fecha_de_hospitalizacion"
         }
       },
       "secciones": [
@@ -8723,7 +8780,8 @@
             "valores": [
               "SI"
             ]
-          }
+          },
+          "fecha_ingreso_desde": "b05_fecha_de_hospitalizacion"
         }
       },
       "secciones": [
@@ -12044,7 +12102,8 @@
             "valores": [
               "1"
             ]
-          }
+          },
+          "fecha_ingreso_desde": "p35_0_fecha_de_hospitalizacion"
         }
       },
       "secciones": [
@@ -12452,6 +12511,17 @@
             "cargo": true,
             "telefono": true
           }
+        },
+        "hospitalizacion": {
+          "si": {
+            "clave": "y59_0_hospitalizado",
+            "valores": [
+              "SI"
+            ]
+          },
+          "fecha_ingreso_desde": "y59_0_fecha_de_ingreso",
+          "condicion_egreso_desde": "y59_0_estado_de_alta",
+          "fecha_egreso_desde": "y59_0_fecha_de_alta"
         }
       },
       "nucleo_condicional": [
@@ -12492,6 +12562,15 @@
             ]
           },
           "fallecido": true
+        },
+        {
+          "si": {
+            "clave": "y59_0_hospitalizado",
+            "valores": [
+              "SI"
+            ]
+          },
+          "hospitalizado": true
         }
       ],
       "secciones": [
@@ -12933,52 +13012,71 @@
               "orden": 1
             },
             {
+              "clave": "y59_0_hospitalizado",
+              "etiqueta": "¿Hospitalizado?",
+              "tipo": "SI_NO",
+              "orden": 2,
+              "_nota": "Base de laboratorio del Hospital Central LNS (2026-12-17): el PDF no lo pide; ordena la sección y, con Sí, pide servicio y cama (nucleo_ajustes.hospitalizacion)."
+            },
+            {
               "clave": "y59_0_fecha_de_ingreso",
               "etiqueta": "Fecha de ingreso",
               "tipo": "FECHA",
-              "orden": 2
+              "orden": 3,
+              "depende_de": "y59_0_hospitalizado",
+              "valor_activador": "SI"
             },
             {
               "clave": "y59_0_fecha_de_alta",
               "etiqueta": "Fecha de alta",
               "tipo": "FECHA",
-              "orden": 3
+              "orden": 4,
+              "depende_de": "y59_0_hospitalizado",
+              "valor_activador": "SI"
             },
             {
               "clave": "y59_0_dx_de_ingreso",
               "etiqueta": "Dx de ingreso",
               "tipo": "TEXTO",
-              "orden": 4
+              "orden": 5,
+              "depende_de": "y59_0_hospitalizado",
+              "valor_activador": "SI"
             },
             {
               "clave": "y59_0_dx_de_egreso",
               "etiqueta": "Dx de egreso",
               "tipo": "TEXTO",
-              "orden": 5
+              "orden": 6,
+              "depende_de": "y59_0_hospitalizado",
+              "valor_activador": "SI"
             },
             {
               "clave": "y59_0_estado_de_alta",
               "etiqueta": "Estado de alta",
               "tipo": "SELECT",
-              "orden": 6,
+              "orden": 7,
               "opciones": [
                 "Mejorado",
                 "Secuela",
                 "Fallecido"
-              ]
+              ],
+              "depende_de": "y59_0_hospitalizado",
+              "valor_activador": "SI"
             },
             {
               "clave": "y59_0_transferido",
               "etiqueta": "¿Transferido?",
               "tipo": "SI_NO",
-              "orden": 7,
-              "_corregido_tipo": "Cotejo 2026-10-10: BOOLEANO caía al checklist genérico 'Signos y síntomas'; el PDF lo pide como Sí/No."
+              "orden": 8,
+              "_corregido_tipo": "Cotejo 2026-10-10: BOOLEANO caía al checklist genérico 'Signos y síntomas'; el PDF lo pide como Sí/No.",
+              "depende_de": "y59_0_hospitalizado",
+              "valor_activador": "SI"
             },
             {
               "clave": "y59_0_a_donde_transferencia",
               "etiqueta": "¿A dónde?",
               "tipo": "TEXTO",
-              "orden": 8,
+              "orden": 9,
               "depende_de": "y59_0_transferido",
               "valor_activador": "SI"
             }
@@ -16120,10 +16218,56 @@
         "caso_contacto_directo": false,
         "caso_viaje": false,
         "caso_vacuna": false,
-        "caso_muestra": false,
+        "caso_muestra": true,
         "caso_lugar_infeccion": false,
         "caso_evolucion": false,
         "caso_examen_auxiliar": false
+      },
+      "_nota_laboratorio": "Base de laboratorio del Hospital Central LNS (2026-12-17): muestras con su prueba y resultado; el detalle (título, agente, IgM/IgG) va en observaciones.",
+      "columnas_tablas_hija": {
+        "caso_muestra": {
+          "columnas": [
+            "tipo_muestra",
+            "tipo_prueba",
+            "fecha_toma",
+            "resultado",
+            "fecha_result",
+            "observaciones"
+          ],
+          "opciones": {
+            "tipo_muestra": [
+              "SUERO",
+              "SANGRE",
+              "HNF_ORF",
+              "HISOPADO",
+              "RASPADO",
+              "LESION",
+              "LCR",
+              "ORINA",
+              "HECES",
+              "ESPUTO",
+              "BIOPSIA"
+            ],
+            "tipo_prueba": [
+              "RAPIDA",
+              "ELISA",
+              "IGM",
+              "IGG",
+              "PCR",
+              "AG",
+              "CULT",
+              "MICROSCOPIA",
+              "FROTIS_DIRECTO",
+              "HISTOPATOLOGIA",
+              "OTROS"
+            ],
+            "resultado": [
+              "POS",
+              "NEG",
+              "IND"
+            ]
+          }
+        }
       },
       "nucleo_omitidos": [
         "nacionalidad",

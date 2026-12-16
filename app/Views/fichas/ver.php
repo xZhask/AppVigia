@@ -671,10 +671,11 @@ $accionEtiquetas = [
         'Fecha de ingreso' => fechaIsoADmy($caso['hosp_fecha_ingreso'] ?? null),
         'Servicio'         => (string) ($caso['hosp_servicio_nombre'] ?? '') !== '' ? $caso['hosp_servicio_nombre'] : (string) ($caso['hosp_servicio_otro'] ?? ''),
         'N.° de cama'      => (string) ($caso['hosp_cama'] ?? ''),
+        'Condición de egreso' => CONDICIONES_EGRESO[$caso['hosp_condicion_egreso'] ?? ''] ?? '',
     ]); ?>
     <?php if ($hospitalizacionVer): ?>
     <div class="card section">
-      <div class="section-head"><span class="section-num"><?= $numeroSeccion ?></span><h3>Hospitalización: servicio y cama</h3></div>
+      <div class="section-head"><span class="section-num"><?= $numeroSeccion ?></span><h3>Hospitalización: servicio, cama y egreso</h3></div>
       <div class="section-body">
         <div class="fields thirds">
           <?php foreach ($hospitalizacionVer as $etiquetaHosp => $valorHosp): ?><div class="field"><label class="fl"><?= e($etiquetaHosp) ?></label><div class="control" style="background:var(--paper)"><?= e($valorHosp) ?></div></div><?php endforeach; ?>
@@ -689,6 +690,9 @@ $accionEtiquetas = [
         'Descanso médico 1' => $caso['descanso1_inicio'] ? fechaIsoADmy($caso['descanso1_inicio']) . ' al ' . (fechaIsoADmy($caso['descanso1_fin']) ?: '—') : '',
         'Descanso médico 2' => $caso['descanso2_inicio'] ? fechaIsoADmy($caso['descanso2_inicio']) . ' al ' . (fechaIsoADmy($caso['descanso2_fin']) ?: '—') : '',
         'Fecha de alta'     => fechaIsoADmy($caso['fecha_alta']),
+        'Entrega del resultado' => isset(ENTREGAS_RESULTADO[$caso['resultado_entrega'] ?? ''])
+            ? ENTREGAS_RESULTADO[$caso['resultado_entrega']] . ($caso['resultado_entrega_fecha'] ? ' · ' . fechaIsoADmy($caso['resultado_entrega_fecha']) : '')
+            : '',
     ]); ?>
     <?php if ($observacionesPnpVer && !nucleoOmitido($enfermedadVer ?? [], 'observaciones_pnp')): ?>
     <div class="card section">

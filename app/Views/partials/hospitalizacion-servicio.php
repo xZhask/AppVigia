@@ -4,7 +4,8 @@
  * fichas que declaran nucleo_ajustes.hospitalizacion, solo cuando su campo de
  * hospitalización toma uno de los valores declarados (dep-wrap: lo alterna
  * evaluarDependencias() de ficha.js). El Registro PNP pide además la fecha de
- * ingreso. Se pinta antes de "Observaciones adicionales (PNP)" y ficha.js lo
+ * ingreso, y las fichas que no traen la suya, la condición de egreso
+ * (2026-12-17). Se pinta antes de "Observaciones adicionales (PNP)" y ficha.js lo
  * mueve debajo de la pregunta de hospitalización (data-hosp-ancla), que vive
  * en secciones distintas según la ficha. Lo guarda
  * CasosController::leerHospitalizacion() en caso.hosp_*.
@@ -33,7 +34,7 @@ if ($nombreCampoHosp):
     }
 ?>
       <div class="dep-wrap" data-hosp-ancla="<?= e($nombreCampoHosp) ?>" data-depende-de="<?= e($nombreCampoHosp) ?>" data-valor-activador="<?= e(implode(',', $activadoresHosp)) ?>" <?= $hospVisible ? '' : 'hidden' ?>>
-        <div class="fields <?= $hospitalizacionFicha['fecha_ingreso'] ? 'thirds' : 'halves' ?>" style="margin-top:14px">
+        <div class="fields <?= ($hospitalizacionFicha['fecha_ingreso'] || $hospitalizacionFicha['egreso']) ? 'thirds' : 'halves' ?>" style="margin-top:14px">
           <?php if ($hospitalizacionFicha['fecha_ingreso']): ?>
           <div class="field">
             <label class="fl">Fecha de ingreso</label>
@@ -71,6 +72,21 @@ if ($nombreCampoHosp):
               <input type="text" name="hosp_cama" value="<?= e($valoresFijos['hosp_cama'] ?? '') ?>" maxlength="20">
             </div>
           </div>
+          <?php if ($hospitalizacionFicha['egreso']): $egresoActual = (string) ($valoresFijos['hosp_condicion_egreso'] ?? ''); ?>
+          <div class="field">
+            <label class="fl">Condición de egreso</label>
+            <div class="control <?= $errorHosp('hosp_condicion_egreso') ? 'err' : '' ?>">
+              <select name="hosp_condicion_egreso">
+                <option value="">Sigue hospitalizado</option>
+                <?php foreach (CONDICIONES_EGRESO as $valorEgreso => $textoEgreso): ?>
+                  <option value="<?= e($valorEgreso) ?>" <?= $egresoActual === $valorEgreso ? 'selected' : '' ?>><?= e($textoEgreso) ?></option>
+                <?php endforeach; ?>
+              </select>
+            </div>
+            <?php if ($errorHosp('hosp_condicion_egreso')): ?><span class="hint err"><?= e($errorHosp('hosp_condicion_egreso')) ?></span>
+            <?php elseif ($hospitalizacionFicha['fecha_egreso_desde'] === null && !nucleoOmitido($enfermedad, 'observaciones_pnp')): ?><span class="hint">La fecha de alta va en «Observaciones adicionales (PNP)».</span><?php endif; ?>
+          </div>
+          <?php endif; ?>
         </div>
       </div>
 <?php endif; ?>

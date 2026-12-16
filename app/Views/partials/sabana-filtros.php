@@ -3,8 +3,10 @@
  * Filtros de las sábanas DIRSAPOL (individual y consolidada, 2026-11-24/25):
  * año completo o rango de SE, red y establecimiento. Espera $accion (ruta de
  * la pantalla), $filtros, $redes y $establecimientos. Deja en $queryFiltros
- * la consulta para el enlace de descarga.
+ * la consulta para el enlace de descarga. Con $soloPeriodo (base de
+ * laboratorio de un REGISTRADOR, 2026-12-17) no pinta red ni establecimiento.
  */
+$soloPeriodo = $soloPeriodo ?? false;
 $queryFiltros = http_build_query(array_filter([
     'periodo'            => $filtros['periodo'],
     'anio'               => $filtros['periodo'] === 'anio' ? $filtros['desde'][0] : null,
@@ -64,6 +66,7 @@ $rango = $filtros['periodo'] === 'rango';
         <div class="control mono"><input type="number" name="se_hasta" min="1" max="53" value="<?= (int) $filtros['hasta'][1] ?>" aria-label="SE hasta"></div>
       </div>
     </div>
+    <?php if (!$soloPeriodo): ?>
     <div class="<?= $rango ? '' : 'ancho2' ?>" data-ancho-anio>
       <label for="sabRed">Macrorregión / red</label>
       <div class="control"><select id="sabRed" name="red_id">
@@ -82,6 +85,7 @@ $rango = $filtros['periodo'] === 'rango';
         <?php endforeach; ?>
       </select></div>
     </div>
+    <?php endif; ?>
   </div>
   <div class="sab-pie">
     <button type="submit" class="btn btn-primary">Aplicar filtros</button>
@@ -95,7 +99,7 @@ $rango = $filtros['periodo'] === 'rango';
     var red = document.querySelector('[data-ancho-anio]');
     periodo.addEventListener('change', function () {
       document.querySelectorAll('[data-periodo]').forEach(function (el) { el.hidden = el.dataset.periodo !== periodo.value; });
-      red.classList.toggle('ancho2', periodo.value === 'anio');
+      if (red) red.classList.toggle('ancho2', periodo.value === 'anio');
     });
   })();
 </script>
