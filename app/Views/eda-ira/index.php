@@ -152,7 +152,7 @@ $enlaceDia = fn(string $d): string => '/eda-ira?' . http_build_query(['estableci
 
     <?php $primero = true; foreach (EdaIraDiario::BENEFICIARIOS as $clave => $nombre): ?>
       <div class="ei-panel" role="tabpanel" id="panel-<?= e($clave) ?>" aria-labelledby="tab-<?= e($clave) ?>" data-panel="<?= e($clave) ?>"<?= $primero ? '' : ' hidden' ?>>
-        <p class="ei-nota" style="margin:0 0 12px"><b><?= e($nombre) ?></b>. Deja en blanco las casillas sin casos.<?php if (isset(EdaIraDiario::EDAD_MINIMA[$clave])): ?> Solo los grupos de edad desde los <?= (int) EdaIraDiario::EDAD_MINIMA[$clave] ?> años: los menores van en <b>Familiar</b> o <b>Particular</b>.<?php endif; ?></p>
+        <p class="ei-nota" style="margin:0 0 12px"><b><?= e($nombre) ?></b>. Deja en blanco las casillas sin casos.<?php if ($edades = EdaIraDiario::edadesPosibles($clave)): ?> Solo los grupos de edad <?= e($edades) ?>: los demás casos van en <b>Familiar</b> o <b>Particular</b>.<?php endif; ?></p>
         <div class="ei-edas">
           <?php foreach (EdaIraDiario::EDA_TIPOS as $tipo => $titulo): ?>
             <table class="ei-tabla">

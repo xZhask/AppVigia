@@ -173,8 +173,8 @@ class EdaIraController extends Controller
 
         $errores = $invalidos ? ["$invalidos casilla(s) con un valor que no es un número entero de 0 a 9999."] : [];
         foreach (array_unique($menores) as $beneficiario) {
-            $errores[] = EdaIraDiario::BENEFICIARIOS[$beneficiario] . ': solo desde los ' . EdaIraDiario::EDAD_MINIMA[$beneficiario]
-                . ' años; los casos de menores van en Familiar o Particular.';
+            $errores[] = EdaIraDiario::BENEFICIARIOS[$beneficiario] . ': solo ' . EdaIraDiario::edadesPosibles($beneficiario)
+                . '; los demás casos van en Familiar o Particular.';
         }
 
         return [$conteos, $errores];

@@ -132,25 +132,42 @@ class EdaIraDiario
     }
 
     /**
-     * Edad mínima por tipo de beneficiario (2026-12-15, pedido del usuario):
-     * titulares desde los 18, alumno o cadete desde los 17. Una fila queda si
-     * su grupo de edad incluye a alguien de esa edad.
+     * Edades posibles por tipo de beneficiario (2026-12-15, pedido del
+     * usuario): titulares desde los 18; alumno o cadete de 17 a 30. Una fila
+     * queda si su grupo de edad incluye alguna edad posible.
      */
     public const EDAD_MINIMA = ['TITULAR_ACT' => 18, 'TITULAR_RET' => 18, 'TITULAR_DISP' => 18, 'FORMACION' => 17];
+    public const EDAD_MAXIMA = ['FORMACION' => 30];
 
-    /** Edad máxima (años cumplidos) de cada fila; las que no están llegan a cualquier edad. */
-    private const EDAD_MAXIMA_FILA = [
-        'EDA' => ['m1' => 0, 'a1_4' => 4, 'a5_11' => 11, 'a12_17' => 17],
-        'IRA' => ['m0_1' => 0, 'm2_11' => 0, 'a1_4' => 4, 'a5_9' => 9, 'a10_19' => 19, 'sob_0_1' => 1, 'sob_2_4' => 4],
+    /** Edades (años cumplidos) de cada fila: [mínima, máxima]; null = sin tope. */
+    private const EDADES_FILA = [
+        'EDA' => ['m1' => [0, 0], 'a1_4' => [1, 4], 'a5_11' => [5, 11], 'a12_17' => [12, 17], 'a18_29' => [18, 29], 'a30_59' => [30, 59], 'a60' => [60, null]],
+        'IRA' => [
+            'm0_1' => [0, 0], 'm2_11' => [0, 0], 'a1_4' => [1, 4], 'a5_9' => [5, 9], 'a10_19' => [10, 19], 'a20_59' => [20, 59], 'a60' => [60, null],
+            'sob_0_1' => [0, 1], 'sob_2_4' => [2, 4], 'a5' => [5, null],
+        ],
     ];
 
     /** ¿Ese tipo de beneficiario puede tener casos en esa fila (grupo de edad)? */
     public static function filaAplica(string $beneficiario, string $formulario, string $fila): bool
     {
-        $minima = self::EDAD_MINIMA[$beneficiario] ?? null;
-        $maxima = self::EDAD_MAXIMA_FILA[$formulario][$fila] ?? null;
+        [$desde, $hasta] = self::EDADES_FILA[$formulario][$fila] ?? [0, null];
+        $minima = self::EDAD_MINIMA[$beneficiario] ?? 0;
+        $maxima = self::EDAD_MAXIMA[$beneficiario] ?? null;
 
-        return $minima === null || $maxima === null || $maxima >= $minima;
+        return ($hasta === null || $hasta >= $minima) && ($maxima === null || $desde <= $maxima);
+    }
+
+    /** Texto de las edades posibles: «desde los 18 años», «de 17 a 30 años». */
+    public static function edadesPosibles(string $beneficiario): ?string
+    {
+        $minima = self::EDAD_MINIMA[$beneficiario] ?? null;
+        $maxima = self::EDAD_MAXIMA[$beneficiario] ?? null;
+        if ($minima === null && $maxima === null) {
+            return null;
+        }
+
+        return $maxima === null ? "desde los $minima años" : 'de ' . ($minima ?? 0) . " a $maxima años";
     }
 
     /** ¿La fila va solo al consolidado del Área (no a NOTI)? */
