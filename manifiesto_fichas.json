@@ -134,7 +134,15 @@
         }
       ],
       "nucleo_ajustes": {
-        "fecha_inicio_sintomas_desde": "a97_fecha_de_inicio_de_sintomas"
+        "fecha_inicio_sintomas_desde": "a97_fecha_de_inicio_de_sintomas",
+        "hospitalizacion": {
+          "si": {
+            "clave": "a97_hospitalizado",
+            "valores": [
+              "1"
+            ]
+          }
+        }
       },
       "secciones": [
         {
@@ -570,6 +578,14 @@
             "nombre": true,
             "cargo": true,
             "telefono": "N.° de celular"
+          }
+        },
+        "hospitalizacion": {
+          "si": {
+            "clave": "a37_0_hospitalizacion",
+            "valores": [
+              "1"
+            ]
           }
         }
       },
@@ -1377,7 +1393,15 @@
         "_nota_fecha_notif": "2026-10-16: la fecha de notificación del núcleo (caso.fecha_notif: SE, edad, duplicados) se pinta en el sitio de esta fecha de la cadena del PDF, que antes se pedía aparte y repetida.",
         "fecha_notif_en": "b01_fecha_de_notificacion_ee_ss_a_red_microred",
         "_nota_fecha_inicio_sintomas": "caso.fecha_inicio_sintomas (2026-10-16): la de inicio de la erupción dérmica.",
-        "fecha_inicio_sintomas_desde": "b01_fecha_de_inicio_de_erupcion_dermica"
+        "fecha_inicio_sintomas_desde": "b01_fecha_de_inicio_de_erupcion_dermica",
+        "hospitalizacion": {
+          "si": {
+            "clave": "b01_hospitalizacion",
+            "valores": [
+              "1"
+            ]
+          }
+        }
       },
       "secciones": [
         {
@@ -1734,7 +1758,15 @@
       ],
       "nucleo_ajustes": {
         "_nota_fecha_notif": "2026-10-16: la fecha de notificación del núcleo (caso.fecha_notif: SE, edad, duplicados) se pinta en el sitio de esta fecha de la cadena del PDF, que antes se pedía aparte y repetida.",
-        "fecha_notif_en": "b26_fecha_de_notificacion_ee_ss_a_red_microred"
+        "fecha_notif_en": "b26_fecha_de_notificacion_ee_ss_a_red_microred",
+        "hospitalizacion": {
+          "si": {
+            "clave": "b26_hospitalizacion",
+            "valores": [
+              "1"
+            ]
+          }
+        }
       },
       "secciones": [
         {
@@ -2152,6 +2184,16 @@
         "pueblo_etnico",
         "ocupacion"
       ],
+      "nucleo_ajustes": {
+        "hospitalizacion": {
+          "si": {
+            "clave": "a36_hospitalizado",
+            "valores": [
+              "SI"
+            ]
+          }
+        }
+      },
       "secciones": [
         {
           "nombre": "Signos y síntomas",
@@ -2456,7 +2498,6 @@
       "nucleo_omitidos": [
         "pueblo_etnico",
         "etnia",
-        "celular",
         "nacionalidad",
         "localidad",
         "direccion",
@@ -2502,7 +2543,15 @@
       ],
       "nucleo_ajustes": {
         "_nota_fecha_inicio_sintomas": "caso.fecha_inicio_sintomas (2026-10-16): la más temprana de los síntomas del cuadro clínico marcados Sí (cada uno lleva su fecha).",
-        "fecha_inicio_sintomas_desde": ["a95_fiebre", "a95_ictericia", "a95_pulso_lento_en_relacion_a_la_fiebre", "a95_hemorragia_nasal", "a95_melena_hematemesis", "a95_petequias", "a95_diarreas", "a95_hipertension", "a95_oliguria", "a95_proteinuria", "a95_coluria", "a95_hepatomegalia"]
+        "fecha_inicio_sintomas_desde": ["a95_fiebre", "a95_ictericia", "a95_pulso_lento_en_relacion_a_la_fiebre", "a95_hemorragia_nasal", "a95_melena_hematemesis", "a95_petequias", "a95_diarreas", "a95_hipertension", "a95_oliguria", "a95_proteinuria", "a95_coluria", "a95_hepatomegalia"],
+        "hospitalizacion": {
+          "si": {
+            "clave": "a95_hospitalizado",
+            "valores": [
+              "1"
+            ]
+          }
+        }
       },
       "secciones": [
         {
@@ -2951,8 +3000,7 @@
         "nombre_tutor",
         "celular_tutor",
         "ocupacion",
-        "gestante",
-        "celular"
+        "gestante"
       ],
       "_nota_nacimiento": "Cotejo 2026-08-24: 'I. DATOS GENERALES' (pág. 45 del PDF) pide 'Lugar de Nacimiento: (Distrito, Provincia, Departamento)', que no existía en ningún lado del núcleo. Se agregó persona.nacimiento_distrito_id (add_nacimiento_distrito_persona.php) como campo núcleo opt-in, arrancando solo con B55. 'ocupacion' y 'gestante' se sumaron a nucleo_omitidos el mismo día: ninguna de las 2 secciones del PDF (págs. 45-46) las pide -- la única referencia reproductiva es 'Fecha de última regla (FUR)', ya capturada como campo propio de B55 (b55_fecha_de_ultima_regla), independiente del núcleo. 'celular' se sumó 2026-08-25: el PDF no pide teléfono/celular del paciente en ninguna sección. 'detalle_domicilio' (NUMERO, MZ_LOTE) se activó el mismo día: 'Residencia habitual' del PDF pide 'N°__ Mz__ Lote:__' junto a 'Dirección', que no se estaba capturando -- 'Domicilio actual' (persona.direccion) sigue cubriendo el Av./Jr./Calle, sin desglosar tipo/nombre de vía (el usuario no lo pidió).",
       "nucleo_incluidos": [
@@ -3361,7 +3409,6 @@
       "nucleo_omitidos": [
         "pueblo_etnico",
         "etnia",
-        "celular",
         "nacionalidad",
         "localidad",
         "direccion",
@@ -3405,7 +3452,15 @@
         }
       ],
       "nucleo_ajustes": {
-        "fecha_inicio_sintomas_desde": "b57_fecha_de_inicio_de_sintomas"
+        "fecha_inicio_sintomas_desde": "b57_fecha_de_inicio_de_sintomas",
+        "hospitalizacion": {
+          "si": {
+            "clave": "b57_hospitalizado",
+            "valores": [
+              "1"
+            ]
+          }
+        }
       },
       "secciones": [
         {
@@ -3989,7 +4044,6 @@
       "nucleo_omitidos": [
         "referencia_localizar",
         "pueblo_etnico",
-        "celular",
         "etnia",
         "nombre_tutor",
         "celular_tutor"
@@ -4002,7 +4056,15 @@
       ],
       "nucleo_ajustes": {
         "_nota_fecha_inicio_sintomas": "caso.fecha_inicio_sintomas (2026-10-16): la de inicio de la enfermedad. Antes el servidor tomaba la primera fecha llena de la ficha (en A80/B05, una de notificación).",
-        "fecha_inicio_sintomas_desde": "a44_fecha_de_inicio_de_enfermedad"
+        "fecha_inicio_sintomas_desde": "a44_fecha_de_inicio_de_enfermedad",
+        "hospitalizacion": {
+          "si": {
+            "clave": "a44_hospitalizado",
+            "valores": [
+              "1"
+            ]
+          }
+        }
       },
       "secciones": [
         {
@@ -4926,7 +4988,15 @@
         }
       ],
       "nucleo_ajustes": {
-        "fecha_inicio_sintomas_desde": "b04x_fecha_de_inicio_de_sintomas_fis"
+        "fecha_inicio_sintomas_desde": "b04x_fecha_de_inicio_de_sintomas_fis",
+        "hospitalizacion": {
+          "si": {
+            "clave": "b04x_hospitalizado",
+            "valores": [
+              "SI"
+            ]
+          }
+        }
       },
       "secciones": [
         {
@@ -5831,7 +5901,6 @@
         "referencia_localizar",
         "pueblo_etnico",
         "etnia",
-        "celular",
         "celular_tutor",
         "nacionalidad",
         "direccion",
@@ -5920,7 +5989,15 @@
       "nucleo_ajustes": {
         "_nota_tipo_zona": "Decisión 3 (2026-10-16): el papel pide dos ejes; 'Zona de residencia: Urbana/Rural' es tipo_zona (con esa etiqueta) y 'Zona°' con los códigos del pie ([1] Urbanización ... [6] Otro) es TIPO_ASENTAMIENTO. Tipo de vía sigue en texto libre (sus códigos son un atajo del papel).",
         "etiquetas": {"tipo_zona": "Zona de residencia"},
-        "fecha_inicio_sintomas_desde": "a00_fecha_de_inicio_de_la_diarrea"
+        "fecha_inicio_sintomas_desde": "a00_fecha_de_inicio_de_la_diarrea",
+        "hospitalizacion": {
+          "si": {
+            "clave": "a00_hospitalizado",
+            "valores": [
+              "SI"
+            ]
+          }
+        }
       },
       "secciones": [
         {
@@ -6535,6 +6612,14 @@
             "cargo": true,
             "telefono": true
           }
+        },
+        "hospitalizacion": {
+          "si": {
+            "clave": "a35_hospitalizado",
+            "valores": [
+              "SI"
+            ]
+          }
         }
       },
       "reglas_campos": [
@@ -6991,7 +7076,15 @@
         "fecha_notif_en": "a33_fecha_de_notificacion_ee_ss_a_red_microrred",
         "_nota": "Cotejo 2026-10-08 (págs. 21-22): el paciente es un recién nacido de menos de 28 días. El PDF no pide documento de identidad (casi nunca lo tiene), nacionalidad ni gestante, y un neonato no puede ser efectivo PNP (titular).",
         "sin_documento": true,
-        "condiciones_paciente": ["DERECHOHABIENTE", "PARTICULAR"]
+        "condiciones_paciente": ["DERECHOHABIENTE", "PARTICULAR"],
+        "hospitalizacion": {
+          "si": {
+            "clave": "a33_hospitalizado",
+            "valores": [
+              "SI"
+            ]
+          }
+        }
       },
       "reglas_campos": [
         {
@@ -7553,7 +7646,15 @@
         "_nota_fecha_inicio_sintomas": "caso.fecha_inicio_sintomas (2026-10-16): la de la deficiencia motora (inicio de la parálisis). Antes el servidor tomaba la primera fecha llena de la ficha (en A80/B05, una de notificación).",
         "fecha_inicio_sintomas_desde": "a80_fecha_de_la_deficiencia_motora",
         "_nota_fecha_notif": "2026-10-16: la fecha de notificación del núcleo (caso.fecha_notif: SE, edad, duplicados) se pinta en el sitio de esta fecha de la cadena del PDF, que antes se pedía aparte y repetida.",
-        "fecha_notif_en": "a80_fecha_notificacion_eess_red"
+        "fecha_notif_en": "a80_fecha_notificacion_eess_red",
+        "hospitalizacion": {
+          "si": {
+            "clave": "a80_hospitalizacion",
+            "valores": [
+              "SI"
+            ]
+          }
+        }
       },
       "secciones": [
         {
@@ -7954,26 +8055,10 @@
               "valor_activador": "SI"
             },
             {
-              "clave": "a80_servicio",
-              "etiqueta": "Servicio",
-              "tipo": "TEXTO",
-              "orden": 4,
-              "depende_de": "Hospitalización",
-              "valor_activador": "SI"
-            },
-            {
               "clave": "a80_n_h_c",
               "etiqueta": "N.° H.C.",
               "tipo": "TEXTO",
               "orden": 5,
-              "depende_de": "Hospitalización",
-              "valor_activador": "SI"
-            },
-            {
-              "clave": "a80_n_cama",
-              "etiqueta": "N.° cama",
-              "tipo": "TEXTO",
-              "orden": 6,
               "depende_de": "Hospitalización",
               "valor_activador": "SI"
             },
@@ -8631,7 +8716,15 @@
       ],
       "nucleo_ajustes": {
         "_nota_fecha_inicio_sintomas": "caso.fecha_inicio_sintomas (2026-10-16): la de inicio de la erupción (como B01). Antes el servidor tomaba la primera fecha llena de la ficha (en A80/B05, una de notificación).",
-        "fecha_inicio_sintomas_desde": "b05_fecha_de_inicio_de_erupcion"
+        "fecha_inicio_sintomas_desde": "b05_fecha_de_inicio_de_erupcion",
+        "hospitalizacion": {
+          "si": {
+            "clave": "b05_hospitalizado",
+            "valores": [
+              "SI"
+            ]
+          }
+        }
       },
       "secciones": [
         {
@@ -9547,7 +9640,6 @@
       "_nota_nucleo": "Los ítems 1-3 y 6-8 del PDF (Datos del EESS y sus dos fechas) son los mismos datos para las dos ramas: DISA/DIRESA, nombre, institución y tipo del EE.SS. salen del establecimiento elegido (red_salud.diresa/establecimiento.institucion, mismo criterio que A37.0/A97/B57/A95/A00) y la fecha de notificación es el núcleo fecha_notif; solo la fecha de reporte y el código se capturan como campo_def. 'Tipo de EESS' fue campo_def hasta el 2026-09-12: el usuario pidió que no se capture sino que se tome del establecimiento, y como el padrón no guardaba la categoría se creó establecimiento.categoria (sql/migraciones/add_categoria_establecimiento.php, llenada desde el listado RENIPRESS); el tipo sale de ahí con tipoEstablecimientoPorCategoria() (I-1/I-2 Puesto de Salud, I-3/I-4 Centro de Salud, II-x/III-1/III-E Hospital). Los ítems 4 y 9 (Datos de la gestante / del niño: DNI, apellidos y nombres, fecha de nacimiento, sexo) son el núcleo de persona de cada caso. El PDF no trae captación, clasificación del caso, investigador ni fecha de inicio de síntomas: los cuatro se omiten del formulario. La clasificación igual se guarda (2026-09-13): la calculan las reglas 'clasificar' de reglas_campos para el registro por búsqueda activa de la pág. 15 (Gestante con VIH / Aborto / Mortinato / Niño nacido expuesto).",
       "nucleo_omitidos": [
         "observaciones_pnp",
-        "celular",
         "nacionalidad",
         "direccion",
         "referencia_localizar",
@@ -10202,7 +10294,6 @@
         "caso_examen_auxiliar": false
       },
       "nucleo_omitidos": [
-        "celular",
         "direccion",
         "referencia_localizar",
         "ocupacion",
@@ -11052,7 +11143,6 @@
       },
       "nucleo_omitidos": [
         "observaciones_pnp",
-        "celular",
         "nacionalidad",
         "direccion",
         "referencia_localizar",
@@ -11877,7 +11967,6 @@
       "nucleo_omitidos": [
         "observaciones_pnp",
         "gestante",
-        "celular",
         "nombre_tutor",
         "ocupacion",
         "clasificacion",
@@ -11948,7 +12037,15 @@
       ],
       "nucleo_ajustes": {
         "_nota_fecha_notif": "2026-10-16: la fecha de notificación del núcleo (caso.fecha_notif: SE, edad, duplicados) se pinta en el sitio de esta fecha de la cadena del PDF, que antes se pedía aparte y repetida.",
-        "fecha_notif_en": "p35_0_fecha_de_notificacion_eess_a_red_microred"
+        "fecha_notif_en": "p35_0_fecha_de_notificacion_eess_a_red_microred",
+        "hospitalizacion": {
+          "si": {
+            "clave": "p35_0_hospitalizacion",
+            "valores": [
+              "1"
+            ]
+          }
+        }
       },
       "secciones": [
         {
@@ -12965,7 +13062,6 @@
       "nucleo_omitidos": [
         "referencia_localizar",
         "pueblo_etnico",
-        "celular",
         "nacionalidad",
         "etnia",
         "nombre_tutor",
@@ -13424,7 +13520,6 @@
         "referencia_localizar",
         "pueblo_etnico",
         "ocupacion",
-        "celular",
         "nacionalidad",
         "etnia",
         "nombre_tutor",
@@ -13887,7 +13982,6 @@
       },
       "nucleo_omitidos": [
         "observaciones_pnp",
-        "celular",
         "nacionalidad",
         "localidad",
         "etnia",
@@ -13904,7 +13998,10 @@
       ],
       "nucleo_ajustes": {
         "_nota": "O95 no pinta la fecha de inicio de síntomas genérica: caso.fecha_inicio_sintomas (semana epidemiológica, reportes) sale de la fecha de fallecimiento.",
-        "fecha_inicio_sintomas_desde": "o95_fecha_de_fallecimiento"
+        "fecha_inicio_sintomas_desde": "o95_fecha_de_fallecimiento",
+        "etiquetas": {
+          "celular": "Teléfono de contacto (familiar o responsable)"
+        }
       },
       "reglas_campos": [
         {
@@ -15769,7 +15866,6 @@
       "_nota_residencia_madre": "La residencia habitual de un feto o de un neonato es la de su madre, así que es UNA sola: la residencia del núcleo, con el título del PDF (nucleo_ajustes.titulo_residencia). Antes había dos (la del núcleo y un bloque MADRE en caso_sujeto que además pedía una dirección que el PDF no trae). P96 deja de ser multi_sujeto: sql/migraciones/set_p96_muerte_fetal_neonatal.php.",
       "nucleo_omitidos": [
         "observaciones_pnp",
-        "celular",
         "nacionalidad",
         "localidad",
         "direccion",
@@ -15800,7 +15896,10 @@
         "_nota_agregar_otra": "La hoja es un listado semanal: 'Registrar y agregar otra' abre la siguiente ficha con el mismo establecimiento y fecha de notificación.",
         "registrar_y_agregar_otra": true,
         "_nota_edad": "La edad del fallecido se cuenta hasta la fecha de muerte (2026-10-16), no hasta hoy: un neonato que vivió 3 días tiene 3 días, no los meses que pasan después.",
-        "edad_a_la_fecha": "p96_fecha_de_muerte"
+        "edad_a_la_fecha": "p96_fecha_de_muerte",
+        "etiquetas": {
+          "celular": "Teléfono de contacto (familiar o responsable)"
+        }
       },
       "_nota_campos_persona": "Nacimiento (fecha y hora) va junto en la tarjeta de identidad: la fecha es la del núcleo y la hora se pinta a su lado.",
       "campos_persona": {
@@ -16027,7 +16126,6 @@
         "caso_examen_auxiliar": false
       },
       "nucleo_omitidos": [
-        "celular",
         "nacionalidad",
         "referencia_localizar",
         "etnia",
@@ -16049,7 +16147,16 @@
       "nucleo_ajustes": {
         "_nota": "El diagnóstico (CIE-10) es del caso, no de la enfermedad: va a caso.cie10_dx. registrar_y_agregar_otra (2026-11-26): EDA e IRA se cargan en serie; el siguiente abre con el mismo establecimiento, fecha y grupo.",
         "cie10_dx_desde": "reg_cie10",
-        "registrar_y_agregar_otra": true
+        "registrar_y_agregar_otra": true,
+        "hospitalizacion": {
+          "si": {
+            "clave": "reg_situacion",
+            "valores": [
+              "HOSPITALIZADO"
+            ]
+          },
+          "fecha_ingreso": true
+        }
       },
       "reglas_campos": [
         {
@@ -16240,7 +16347,6 @@
       },
       "nucleo_omitidos": [
         "observaciones_pnp",
-        "celular",
         "nacionalidad",
         "referencia_localizar",
         "etnia",
@@ -16325,7 +16431,6 @@
       },
       "nucleo_omitidos": [
         "observaciones_pnp",
-        "celular",
         "nacionalidad",
         "referencia_localizar",
         "etnia",

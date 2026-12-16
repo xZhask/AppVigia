@@ -21,6 +21,7 @@ use App\Controllers\OtrosDiagnosticosController;
 use App\Controllers\PanelController;
 use App\Controllers\RedesController;
 use App\Controllers\ReportesController;
+use App\Controllers\ServiciosHospitalariosController;
 use App\Controllers\UbigeoController;
 use App\Controllers\UnidadesController;
 use App\Controllers\UsuariosController;
@@ -561,6 +562,26 @@ $router->post('/catalogos/grados/{id}', function ($id) {
 });
 $router->post('/catalogos/grados/{id}/eliminar', function ($id) {
     (new GradosController())->eliminar($id);
+});
+
+// ---------- Catálogo: servicios de hospitalización (2026-12-16) ----------
+$router->get('/catalogos/servicios', function () {
+    (new ServiciosHospitalariosController())->index();
+});
+$router->get('/catalogos/servicios/nuevo', function () {
+    (new ServiciosHospitalariosController())->nuevo();
+});
+$router->post('/catalogos/servicios', function () {
+    (new ServiciosHospitalariosController())->crear();
+});
+$router->get('/catalogos/servicios/{id}/editar', function ($id) {
+    (new ServiciosHospitalariosController())->editar($id);
+});
+$router->post('/catalogos/servicios/{id}', function ($id) {
+    (new ServiciosHospitalariosController())->actualizar($id);
+});
+$router->post('/catalogos/servicios/{id}/alternar', function ($id) {
+    (new ServiciosHospitalariosController())->alternarActivo($id);
 });
 
 // ---------- Catálogo: unidades PNP ----------

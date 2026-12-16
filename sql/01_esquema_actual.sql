@@ -1,5 +1,14 @@
 -- ============================================================================
 -- VIGIA -- Esquema consolidado de la base de datos "vigia"
+-- Editado el 2026-12-16 (sin regenerar):
+--   - caso.hosp_fecha_ingreso, hosp_servicio_id, hosp_servicio_otro y
+--     hosp_cama (servicio y N.o de cama cuando la ficha marca al paciente
+--     como hospitalizado) y tabla nueva servicio_hospitalario con su lista
+--     inicial. Los INSERT de enfermedad y campo_def de este archivo NO llevan
+--     el cambio de fichas del mismo dia (celular en todas, nucleo_ajustes
+--     .hospitalizacion, A80 sin servicio/cama propios): correr despues
+--     sql/migraciones/set_hospitalizacion_servicio_cama.php.
+--
 -- Editado el 2026-12-15 (sin regenerar), noche:
 --   - establecimiento.noti_ira_ampliada (IRAS de 5 anios a mas por grupo de
 --     edad en NOTI). El INSERT de establecimiento lleva ahora la lista de
@@ -587,6 +596,10 @@ CREATE TABLE `caso` (
   `descanso2_inicio` date DEFAULT NULL,
   `descanso2_fin` date DEFAULT NULL,
   `fecha_alta` date DEFAULT NULL,
+  `hosp_fecha_ingreso` date DEFAULT NULL,
+  `hosp_servicio_id` int DEFAULT NULL,
+  `hosp_servicio_otro` varchar(80) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `hosp_cama` varchar(20) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `creado_en` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `actualizado_en` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
@@ -602,9 +615,11 @@ CREATE TABLE `caso` (
   KEY `fk_caso_lugar_contagio_dist` (`lugar_contagio_distrito_id`),
   KEY `ix_caso_vinculado` (`caso_vinculado_id`),
   KEY `ix_caso_cie10_dx` (`cie10_dx`),
+  KEY `ix_caso_hosp_servicio` (`hosp_servicio_id`),
   KEY `fk_caso_origen` (`caso_origen_id`),
   CONSTRAINT `fk_caso_enf` FOREIGN KEY (`enfermedad_id`) REFERENCES `enfermedad` (`id`),
   CONSTRAINT `fk_caso_est` FOREIGN KEY (`establecimiento_id`) REFERENCES `establecimiento` (`id`),
+  CONSTRAINT `fk_caso_hosp_servicio` FOREIGN KEY (`hosp_servicio_id`) REFERENCES `servicio_hospitalario` (`id`),
   CONSTRAINT `fk_caso_lugar_contagio_dist` FOREIGN KEY (`lugar_contagio_distrito_id`) REFERENCES `distrito` (`id`),
   CONSTRAINT `fk_caso_origen` FOREIGN KEY (`caso_origen_id`) REFERENCES `caso` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_caso_persona` FOREIGN KEY (`persona_id`) REFERENCES `persona` (`id`),
@@ -1944,6 +1959,26 @@ CREATE TABLE `seccion_def` (
   CONSTRAINT `fk_seccion_depende` FOREIGN KEY (`depende_de`) REFERENCES `campo_def` (`id`)
 ) ENGINE=InnoDB AUTO_INCREMENT=24906 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `servicio_hospitalario`
+--
+
+DROP TABLE IF EXISTS `servicio_hospitalario`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `servicio_hospitalario` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `nombre` varchar(80) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `activo` tinyint(1) NOT NULL DEFAULT '1',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_servicio_hosp_nombre` (`nombre`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+LOCK TABLES `servicio_hospitalario` WRITE;
+INSERT INTO `servicio_hospitalario` (`nombre`) VALUES ('Cirugía'),('Clínica de oficiales'),('Emergencia / observación'),('Ginecoobstetricia'),('Medicina interna'),('Neonatología'),('Pediatría'),('UCI'),('UCI neonatal'),('UCI pediátrica');
+UNLOCK TABLES;
 
 --
 -- Table structure for table `unidad_pnp`

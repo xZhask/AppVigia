@@ -258,7 +258,7 @@ $enIaas = fn(string $seccion) => $rutaActual === 'iaas/' . $seccion || str_start
 
       <?php if ($puedeVerCatalogos): ?>
       <div class="nav-label">Catálogos</div>
-      <a class="nav-item<?= $rutaActual === 'catalogos/establecimientos' || str_starts_with($rutaActual, 'catalogos/establecimientos/') || $rutaActual === 'catalogos/redes' || str_starts_with($rutaActual, 'catalogos/redes/') ? ' active' : '' ?>" href="/catalogos/establecimientos">
+      <a class="nav-item<?= $rutaActual === 'catalogos/establecimientos' || str_starts_with($rutaActual, 'catalogos/establecimientos/') || $rutaActual === 'catalogos/redes' || str_starts_with($rutaActual, 'catalogos/redes/') || $rutaActual === 'catalogos/servicios' ? ' active' : '' ?>" href="/catalogos/establecimientos">
         <svg width="17" height="17" viewBox="0 0 17 17" fill="none"><path d="M8.5 2 3 5v9h11V5L8.5 2Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M7 14v-3h3v3" stroke="currentColor" stroke-width="1.4"/></svg>
         Establecimientos
       </a>

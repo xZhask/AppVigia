@@ -2,6 +2,7 @@
 $pestanas = [
     ['ruta' => 'catalogos/establecimientos', 'etiqueta' => 'Establecimientos'],
     ['ruta' => 'catalogos/redes',            'etiqueta' => 'Macrorregiones / redes'],
+    ['ruta' => 'catalogos/servicios',        'etiqueta' => 'Servicios de hospitalización'],
 ];
 ?>
 <div class="page-head">

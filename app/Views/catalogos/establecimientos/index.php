@@ -7,6 +7,7 @@ use App\Models\ResumenCatalogo;
 $pestanas = [
     ['ruta' => 'catalogos/establecimientos', 'etiqueta' => 'Establecimientos'],
     ['ruta' => 'catalogos/redes',            'etiqueta' => 'Macrorregiones / redes'],
+    ['ruta' => 'catalogos/servicios',        'etiqueta' => 'Servicios de hospitalización'],
 ];
 $etiquetasInstitucion = ['MINSA' => 'MINSA', 'ESSALUD' => 'EsSalud', 'FFAA_SANIDAD' => 'Sanidad PNP / FFAA', 'PRIVADO' => 'Privado'];
 $categorias = array_values(array_unique(array_filter(array_column($establecimientos, 'categoria'))));

@@ -357,7 +357,8 @@ class Caso extends Model
                        t.apellido_paterno AS titular_apellido_paterno,
                        t.apellido_materno AS titular_apellido_materno,
                        t.nombres AS titular_nombres,
-                       tg.abreviatura AS titular_grado_abreviatura
+                       tg.abreviatura AS titular_grado_abreviatura,
+                       sh.nombre AS hosp_servicio_nombre
                   FROM caso c
                   JOIN persona p         ON p.id = c.persona_id
                   JOIN enfermedad e      ON e.id = c.enfermedad_id
@@ -372,6 +373,7 @@ class Caso extends Model
              LEFT JOIN distrito lcd      ON lcd.id = c.lugar_contagio_distrito_id
              LEFT JOIN persona t         ON t.id = p.titular_id
              LEFT JOIN grado_pnp tg      ON tg.id = t.grado_id
+             LEFT JOIN servicio_hospitalario sh ON sh.id = c.hosp_servicio_id
                  WHERE c.id = :id';
 
         $consulta = Database::conexion()->prepare($sql);

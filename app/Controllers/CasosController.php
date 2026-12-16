@@ -34,6 +34,7 @@ use App\Models\Persona;
 use App\Services\PersonaService;
 use App\Models\RedSalud;
 use App\Models\SeccionDef;
+use App\Models\ServicioHospitalario;
 use DateTime;
 use Throwable;
 
@@ -473,6 +474,10 @@ class CasosController extends Controller
             'descanso2_inicio'   => trim($_POST['descanso2_inicio'] ?? ''),
             'descanso2_fin'      => trim($_POST['descanso2_fin'] ?? ''),
             'fecha_alta'         => trim($_POST['fecha_alta'] ?? ''),
+            'hosp_fecha_ingreso' => trim($_POST['hosp_fecha_ingreso'] ?? ''),
+            'hosp_servicio_id'   => trim($_POST['hosp_servicio_id'] ?? ''),
+            'hosp_servicio_otro' => trim($_POST['hosp_servicio_otro'] ?? ''),
+            'hosp_cama'          => trim($_POST['hosp_cama'] ?? ''),
             'n_historia_clinica' => trim($_POST['n_historia_clinica'] ?? ''),
             'localidad'          => trim($_POST['localidad'] ?? ''),
             'etnia'              => $_POST['etnia'] ?? '',
@@ -667,6 +672,9 @@ class CasosController extends Controller
         // reglas_campos "fallecido" (A50, 2026-09-14): sale del estado vital.
         $fallecidoCalculado = $this->fallecidoCalculado($enfermedad, $valoresCampos);
         $hospitalizadoCalculado = $this->fallecidoCalculado($enfermedad, $valoresCampos, 'hospitalizado');
+        // Servicio y N.° de cama (2026-12-16).
+        [$hospitalizacion, $erroresHospitalizacion] = $this->leerHospitalizacion($enfermedad, $valoresFijos, $valoresCampos);
+        $erroresFijos += $erroresHospitalizacion;
         // "Pasar a ficha MINSA" (2026-10-21): solo una ficha MINSA apunta a su registro.
         $casoOrigen = ($enfermedad['modalidad'] ?? 'FICHA') === 'FICHA' ? $this->casoOrigenValido($_POST['caso_origen_id'] ?? '') : null;
         $casoOrigenId = $casoOrigen ? (int) $casoOrigen['id'] : null;
@@ -797,7 +805,7 @@ class CasosController extends Controller
                $hospitalizadoCalculado !== null ? ['hospitalizado' => $hospitalizadoCalculado] : [],
                $this->cie10DxDesdeCampos($enfermedad, $valoresCampos),
                $casoOrigenId !== null ? ['caso_origen_id' => $casoOrigenId] : [],
-               $observacionesPnp));
+               $observacionesPnp, $hospitalizacion));
 
             CasoValor::guardarTodos($casoId, $paraGuardar);
             CasoContacto::reemplazarTodos($casoId, $filasContactos);
@@ -1154,6 +1162,11 @@ class CasosController extends Controller
             'descanso2_inicio'   => (string) ($caso['descanso2_inicio'] ?? ''),
             'descanso2_fin'      => (string) ($caso['descanso2_fin'] ?? ''),
             'fecha_alta'         => (string) ($caso['fecha_alta'] ?? ''),
+            'hosp_fecha_ingreso' => (string) ($caso['hosp_fecha_ingreso'] ?? ''),
+            // "Otro" no es una fila del catálogo: el texto libre lo marca.
+            'hosp_servicio_id'   => !empty($caso['hosp_servicio_id']) ? (string) $caso['hosp_servicio_id'] : ((string) ($caso['hosp_servicio_otro'] ?? '') !== '' ? ServicioHospitalario::OTRO : ''),
+            'hosp_servicio_otro' => (string) ($caso['hosp_servicio_otro'] ?? ''),
+            'hosp_cama'          => (string) ($caso['hosp_cama'] ?? ''),
             'n_historia_clinica' => (string) ($caso['n_historia_clinica'] ?? ''),
             'localidad'          => (string) ($caso['localidad'] ?? ''),
             'etnia'              => (string) ($caso['etnia'] ?? ''),
@@ -1279,6 +1292,10 @@ class CasosController extends Controller
             'descanso2_inicio'   => trim($_POST['descanso2_inicio'] ?? ''),
             'descanso2_fin'      => trim($_POST['descanso2_fin'] ?? ''),
             'fecha_alta'         => trim($_POST['fecha_alta'] ?? ''),
+            'hosp_fecha_ingreso' => trim($_POST['hosp_fecha_ingreso'] ?? ''),
+            'hosp_servicio_id'   => trim($_POST['hosp_servicio_id'] ?? ''),
+            'hosp_servicio_otro' => trim($_POST['hosp_servicio_otro'] ?? ''),
+            'hosp_cama'          => trim($_POST['hosp_cama'] ?? ''),
             'n_historia_clinica' => trim($_POST['n_historia_clinica'] ?? ''),
             'localidad'          => trim($_POST['localidad'] ?? ''),
             'etnia'              => $_POST['etnia'] ?? '',
@@ -1457,6 +1474,10 @@ class CasosController extends Controller
         $fallecido = (int) $caso['fallecido'];
         // reglas_campos "fallecido" (A50): se recalcula en cada edición.
         $fallecido = $this->fallecidoCalculado($enfermedad, $valoresCampos) ?? $fallecido;
+        // Servicio y N.° de cama (2026-12-16).
+        [$hospitalizacion, $erroresHospitalizacion] = $this->leerHospitalizacion($enfermedad, $valoresFijos, $valoresCampos,
+            !empty($caso['hosp_servicio_id']) ? (int) $caso['hosp_servicio_id'] : null);
+        $erroresFijos += $erroresHospitalizacion;
 
         [
             $filasContactos, $filasContactosDirectos,
@@ -1559,7 +1580,7 @@ class CasosController extends Controller
                 // vinculo_caso (cotejo Z21): revalidado arriba; se vuelve a
                 // escribir en cada guardado, así desvincular también persiste.
                 'caso_vinculado_id'     => $casoVinculadoId,
-            ], $nucleo['caso'], $this->cie10DxDesdeCampos($enfermedad, $valoresCampos), $observacionesPnp));
+            ], $nucleo['caso'], $this->cie10DxDesdeCampos($enfermedad, $valoresCampos), $observacionesPnp, $hospitalizacion));
 
             CasoValor::eliminarPorCaso((int) $caso['id']);
             CasoValor::guardarTodos((int) $caso['id'], $paraGuardar);
@@ -2253,6 +2274,65 @@ class CasosController extends Controller
     }
 
     /**
+     * Servicio y N.° de cama de hospitalización (2026-12-16): caso.hosp_*
+     * cuando el campo de nucleo_ajustes.hospitalizacion marca al paciente
+     * como hospitalizado; si no lo marca, las cuatro en NULL. [] si la ficha
+     * no lo declara (no escribe las columnas). La fecha de ingreso solo con
+     * "fecha_ingreso" (Registro PNP). $servicioGuardadoId: el que ya tiene la
+     * ficha al editarla, válido aunque se haya desactivado.
+     *
+     * @return array{0: array, 1: array<string, string>}
+     */
+    private function leerHospitalizacion(array $enfermedad, array $valoresFijos, array $valoresCampos, ?int $servicioGuardadoId = null): array
+    {
+        $ajuste = hospitalizacionDeFicha($enfermedad);
+        $campoHosp = $ajuste ? CampoDef::porClave((int) $enfermedad['id'], $ajuste['clave']) : null;
+        if (!$campoHosp) {
+            return [[], []];
+        }
+        $datos = ['hosp_fecha_ingreso' => null, 'hosp_servicio_id' => null, 'hosp_servicio_otro' => null, 'hosp_cama' => null];
+        // Mismo criterio que los hijos de la pregunta (un SI_NO guarda ['marcado' => ...]).
+        if (!campoVisiblePorDependencia(['depende_de' => (int) $campoHosp['id'], 'valor_activador' => implode(',', $ajuste['valores'])], $valoresCampos)) {
+            return [$datos, []];
+        }
+
+        $errores = [];
+        $servicio = (string) ($valoresFijos['hosp_servicio_id'] ?? '');
+        if ($servicio === ServicioHospitalario::OTRO) {
+            $otro = trim((string) ($valoresFijos['hosp_servicio_otro'] ?? ''));
+            if ($otro === '') {
+                $errores['hosp_servicio_otro'] = 'Escribe el nombre del servicio.';
+            }
+            $datos['hosp_servicio_otro'] = $otro !== '' ? mb_substr($otro, 0, 80) : null;
+        } elseif ($servicio !== '') {
+            $validos = array_map('strval', array_column(ServicioHospitalario::paraFormulario($servicioGuardadoId), 'id'));
+            if (!in_array($servicio, $validos, true)) {
+                $errores['hosp_servicio_id'] = 'Selecciona un servicio de la lista.';
+            } else {
+                $datos['hosp_servicio_id'] = (int) $servicio;
+            }
+        }
+        $cama = trim((string) ($valoresFijos['hosp_cama'] ?? ''));
+        $datos['hosp_cama'] = $cama !== '' ? mb_substr($cama, 0, 20) : null;
+
+        $ingreso = (string) ($valoresFijos['hosp_fecha_ingreso'] ?? '');
+        if ($ajuste['fecha_ingreso'] && $ingreso !== '') {
+            $ingresoIso = fechaIsoValida($ingreso);
+            $altaIso = fechaIsoValida((string) ($valoresFijos['fecha_alta'] ?? ''));
+            if (!$ingresoIso) {
+                $errores['hosp_fecha_ingreso'] = 'Ingresa una fecha válida.';
+            } elseif ($ingresoIso > date('Y-m-d')) {
+                $errores['hosp_fecha_ingreso'] = 'No puede ser una fecha futura.';
+            } elseif ($altaIso && $altaIso < $ingresoIso) {
+                $errores['hosp_fecha_ingreso'] = 'No puede ser posterior a la fecha de alta.';
+            }
+            $datos['hosp_fecha_ingreso'] = $ingresoIso ?: null;
+        }
+
+        return [$datos, $errores];
+    }
+
+    /**
      * "Observaciones adicionales (PNP)" (2026-10-21): descanso médico 1 y 2
      * (solo de un efectivo PNP) y fecha de alta, columnas del registro
      * individual del Área de Epidemiología. [] si la ficha omite la tarjeta
@@ -2879,6 +2959,10 @@ class CasosController extends Controller
             'descanso2_inicio'   => '',
             'descanso2_fin'      => '',
             'fecha_alta'         => '',
+            'hosp_fecha_ingreso' => '',
+            'hosp_servicio_id'   => '',
+            'hosp_servicio_otro' => '',
+            'hosp_cama'          => '',
             'n_historia_clinica' => '',
             'localidad'          => '',
             'etnia'              => '',

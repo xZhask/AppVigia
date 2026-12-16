@@ -675,6 +675,9 @@ foreach (($bloquesCondicionalesMuestra ?? []) as $bloqueMuestra):
 endforeach;
 ?>
 
+      <?php // Servicio y N.° de cama (2026-12-16): ficha.js lo mueve bajo la pregunta de hospitalización. ?>
+      <?php require __DIR__ . '/../partials/hospitalizacion-servicio.php'; ?>
+
       <?php // "Observaciones adicionales (PNP)" (2026-10-21): descanso médico y alta. ?>
       <?php if (!nucleoOmitido($enfermedad, 'observaciones_pnp')): ?>
       <?php require __DIR__ . '/../partials/observaciones-pnp.php'; $numeroSeccion++; ?>

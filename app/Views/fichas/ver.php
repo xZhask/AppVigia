@@ -194,7 +194,7 @@ $accionEtiquetas = [
           <div class="field"><label class="fl"><?= e(nucleoAjuste($enfermedadVer ?? [], 'titulo_residencia') ?? 'Distrito de domicilio') ?></label><div class="control" style="background:var(--paper)"><?= e($caso['distrito_nombre'] ?? '—') ?></div></div>
           <?php // nucleo_omitidos (V99, 2026-10-09): lo que el formulario de la ficha no pide tampoco se muestra acá; antes salía siempre, con "—". ?>
           <?php if (!nucleoOmitido($enfermedadVer ?? [], 'celular')): ?>
-            <div class="field"><label class="fl">N.° de celular</label><div class="control mono" style="background:var(--paper)"><?= e($caso['celular'] ?: '—') ?></div></div>
+            <div class="field"><label class="fl"><?= e(etiquetaNucleo($enfermedadVer ?? [], 'celular', 'N.° de celular')) ?></label><div class="control mono" style="background:var(--paper)"><?= e($caso['celular'] ?: '—') ?></div></div>
           <?php endif; ?>
           <?php if (!nucleoOmitido($enfermedadVer ?? [], 'nacionalidad')): ?>
             <div class="field"><label class="fl">Nacionalidad</label><div class="control" style="background:var(--paper)"><?= e($caso['nacionalidad'] ?: '—') ?></div></div>
@@ -661,6 +661,24 @@ $accionEtiquetas = [
             </div>
           </div>
         <?php endforeach; ?>
+      </div>
+    </div>
+    <?php $numeroSeccion++; ?>
+    <?php endif; ?>
+
+    <?php // Servicio y N.° de cama (2026-12-16): solo si hay algo. ?>
+    <?php $hospitalizacionVer = array_filter([
+        'Fecha de ingreso' => fechaIsoADmy($caso['hosp_fecha_ingreso'] ?? null),
+        'Servicio'         => (string) ($caso['hosp_servicio_nombre'] ?? '') !== '' ? $caso['hosp_servicio_nombre'] : (string) ($caso['hosp_servicio_otro'] ?? ''),
+        'N.° de cama'      => (string) ($caso['hosp_cama'] ?? ''),
+    ]); ?>
+    <?php if ($hospitalizacionVer): ?>
+    <div class="card section">
+      <div class="section-head"><span class="section-num"><?= $numeroSeccion ?></span><h3>Hospitalización: servicio y cama</h3></div>
+      <div class="section-body">
+        <div class="fields thirds">
+          <?php foreach ($hospitalizacionVer as $etiquetaHosp => $valorHosp): ?><div class="field"><label class="fl"><?= e($etiquetaHosp) ?></label><div class="control" style="background:var(--paper)"><?= e($valorHosp) ?></div></div><?php endforeach; ?>
+        </div>
       </div>
     </div>
     <?php $numeroSeccion++; ?>

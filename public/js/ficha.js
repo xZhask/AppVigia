@@ -139,6 +139,29 @@ document.addEventListener('DOMContentLoaded', function () {
       });
     } while (cambio && pasadas < 10);
   }
+  // ---------- Servicio y N.° de cama (2026-12-16) ----------
+  // hospitalizacion-servicio.php se pinta antes de "Observaciones adicionales
+  // (PNP)"; acá se mueve debajo de la pregunta de hospitalización de la ficha
+  // (data-hosp-ancla), después de sus campos hijos y fuera de su grilla, para
+  // que quede como una fila propia. Sin la pregunta en la página, se queda
+  // donde está (y oculto: su valor no activa nada).
+  document.querySelectorAll('[data-hosp-ancla]').forEach(function (bloque) {
+    var nombre = bloque.getAttribute('data-hosp-ancla');
+    // Un SI_NO se llama campo_N[marcado] (leerValorCampoPorNombre lo lee igual).
+    var campo = document.querySelector('[name="' + nombre + '"]') || document.querySelector('[name^="' + nombre + '["]');
+    if (!campo) return;
+    var seccion = campo.closest('.section') || campo.closest('.card') || campo.parentElement;
+    // data-hosp-detalle: los hijos de un partial a medida que no usa dep-wrap (B26).
+    var hijos = Array.prototype.filter.call(seccion.querySelectorAll('[data-depende-de="' + nombre + '"], [data-hosp-detalle]'), function (el) {
+      return el !== bloque && !bloque.contains(el);
+    });
+    var ancla = hijos.length ? hijos[hijos.length - 1] : (campo.closest('.field') || campo);
+    while (ancla.parentElement && ancla.parentElement !== seccion && ancla.parentElement.closest('.fields')) {
+      ancla = ancla.parentElement;
+    }
+    ancla.parentNode.insertBefore(bloque, ancla.nextSibling);
+  });
+
   evaluarDependencias();
   document.addEventListener('input', evaluarDependencias);
   document.addEventListener('change', evaluarDependencias);

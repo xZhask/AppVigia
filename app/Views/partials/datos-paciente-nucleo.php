@@ -69,7 +69,7 @@ require __DIR__ . '/datos-paciente-b05-loader.php';
      de residencia queda junto y en un solo lugar. -->
 <div class="fields thirds" style="margin-top:14px">
   <div class="field" data-nucleo-campo="celular" <?= $nucleoOmite('celular') ? 'hidden style="display:none;"' : '' ?>>
-    <label class="fl">N.° de celular</label>
+    <label class="fl"><?= e(etiquetaNucleo($enfermedad ?? [], 'celular', 'N.° de celular')) ?></label>
     <div class="control mono"><input type="text" name="celular" value="<?= e($valoresFijos['celular'] ?? '') ?>" maxlength="20"></div>
   </div>
   <?php

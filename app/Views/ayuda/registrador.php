@@ -82,6 +82,8 @@ require __DIR__ . '/_inicio.php';
           <li>Pulse <b>Registrar ficha</b> una sola vez. El botón cambia a «Guardando…» mientras se guarda: con la red lenta, espere.</li>
           <li>Revise el aviso con el código de la ficha, por ejemplo «Ficha registrada: F-00123». Luego el sistema abre un formulario en blanco de la misma enfermedad, para registrar otro caso.</li>
         </ol>
+        <p><b>Celular del paciente.</b> Todas las fichas tienen el campo <b>N.° de celular</b>, que es opcional. En muerte materna y muerte fetal o neonatal se llama <b>Teléfono de contacto (familiar o responsable)</b>.</p>
+        <p><b>Servicio y cama.</b> Si marca que el paciente está hospitalizado (en el Registro PNP, Situación del paciente «Hospitalizado»), aparecen debajo <b>Servicio</b> y <b>N.° de cama</b>. Son opcionales; si el servicio no está en la lista, elija <b>Otro (especificar)</b> y escríbalo. El Registro PNP pide además la <b>Fecha de ingreso</b>.</p>
         <p><b>Si aparece «Posible duplicado»:</b> ya hay una ficha de la misma enfermedad con ese documento, de unos 30 días alrededor de la fecha. Revísela antes de continuar. El aviso no impide guardar.</p>
         <p><b>Si no se guarda:</b> el formulario vuelve a abrirse y marca en rojo lo que falta o está mal. Corrija esos campos y pulse <b>Registrar ficha</b> otra vez.</p>
         <div class="guia-alerta"><?= $icoAviso ?><div><b>Guardar borrador</b> aún no está disponible: una ficha sin terminar no se conserva.</div></div>

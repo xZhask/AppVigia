@@ -170,12 +170,13 @@ require __DIR__ . '/_inicio.php';
 
       <section class="guia-seccion" id="catalogos" data-bloque>
         <h2>Catálogos</h2>
-        <p>Los catálogos alimentan las listas de todo el sistema. Encontrará Macrorregiones / redes como pestaña de Establecimientos, y Grados PNP como pestaña de Usuarios.</p>
+        <p>Los catálogos alimentan las listas de todo el sistema. Encontrará Macrorregiones / redes y Servicios de hospitalización como pestañas de Establecimientos, y Grados PNP como pestaña de Usuarios.</p>
         <div class="guia-tabla-marco"><table class="guia-tabla">
           <thead><tr><th>Catálogo</th><th>Para qué sirve</th><th>Tenga en cuenta</th></tr></thead>
           <tbody>
             <tr><td><a href="/catalogos/establecimientos"><b>Establecimientos</b></a></td><td>Las IPRESS, con su macrorregión / red, código RENIPRESS, categoría y <b>Correo de la IPRESS</b> (el del área, aunque lo usen varias personas; recibe los recordatorios). Sus avisos señalan las que no tienen registrador, las de cumplimiento menor a 60 % y aquellas cuyo registrador nunca ingresó</td><td>Al desactivar uno, con motivo, deja de contar en la notificación semanal y en el cumplimiento. Sus fichas se conservan. Si en su NOTI la IPRESS tiene casillas de IRAS de 5 años a más por grupo de edad, marque <b>En su NOTI tiene IRAS de 5 años a más por grupo de edad</b>: su formato NOTI mostrará esas casillas para copiarlas (el formulario diario es igual para todos)</td></tr>
             <tr><td><a href="/catalogos/redes"><b>Macrorregiones / redes</b></a></td><td>Las 15 macrorregiones de sanidad (MR I a XV), las 5 DIVRISSP de Lima y los hospitales que van solos. Agrupan los establecimientos y definen qué ve cada jefe de red</td><td>No se puede eliminar una macrorregión / red que tenga establecimientos o usuarios. Cambiar la de un establecimiento cambia lo que ven los jefes de ambas</td></tr>
+            <tr><td><a href="/catalogos/servicios"><b>Servicios de hospitalización</b></a></td><td>La lista de <b>Servicio</b> que piden las fichas, junto con el N.° de cama, cuando el paciente está hospitalizado (Medicina interna, Pediatría, UCI…). «Otro (especificar)» aparece siempre al final y no se agrega aquí</td><td>Un servicio que ya no se usa se desactiva en vez de borrarse: deja de aparecer en las fichas nuevas y las que ya lo tienen lo conservan</td></tr>
             <tr><td><a href="/catalogos/enfermedades"><b>Enfermedades</b></a></td><td>Las enfermedades bajo vigilancia: nombre, CIE-10, tipo de notificación y grupo</td><td>Aquí no se cambian las preguntas de cada ficha: pídalo a soporte. Desactivar una enfermedad la quita de las opciones para registrar</td></tr>
             <tr><td><a href="/catalogos/grados"><b>Grados PNP</b></a></td><td>Los grados que se eligen en la condición Efectivo PNP</td><td>No se puede eliminar un grado que tenga personas registradas</td></tr>
           </tbody>

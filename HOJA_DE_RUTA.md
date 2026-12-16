@@ -1,8 +1,31 @@
-# Hoja de ruta — estado al 2026-12-15
+# Hoja de ruta — estado al 2026-12-16
 
 Punto de partida para retomar desde cualquier estación. `PENDIENTES.md` es la
 bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 
+> **Pendiente de subir (16/12/2026): celular en todas las fichas y servicio/cama
+> de hospitalización** (fase 1 antes de replicar la base de laboratorio del
+> Hospital Central LNS). Lleva SQL: correr en phpMyAdmin
+> `sql/migraciones/set_hospitalizacion_servicio_cama_servidor.sql` (una vez,
+> ANTES del ZIP; el ALTER falla si se repite) y luego subir el parche armado
+> desde `04012f2`. Qué cambia:
+> - **Celular opcional en todas las fichas** (16 lo ocultaban). En O95 y P96 se
+>   llama «Teléfono de contacto (familiar o responsable)»
+>   (`nucleo_ajustes.etiquetas.celular`).
+> - **Servicio y N.° de cama** (`caso.hosp_servicio_id`/`hosp_servicio_otro`/
+>   `hosp_cama`) bajo la pregunta de hospitalización de 15 fichas MINSA y del
+>   Registro PNP (Situación = Hospitalizado; ahí también **Fecha de ingreso**,
+>   `caso.hosp_fecha_ingreso`). Declarado en `nucleo_ajustes.hospitalizacion`;
+>   `partials/hospitalizacion-servicio.php` y ficha.js lo ubican.
+> - **Catálogos › Establecimientos › Servicios de hospitalización**
+>   (tabla `servicio_hospitalario`, se desactiva en vez de borrarse).
+> - **A80:** sus campos propios Servicio y N.° cama pasan a las columnas comunes.
+> - Fichas revisadas tocadas: A36, A80, A95, B01, B05, B26, O95, P35.0.
+> - **Fase 2 (por hacer):** muestras en el Registro PNP, condición de egreso,
+>   entrega de resultado, entrada «Otras enfermedades (vigilancia institucional
+>   PNP)» con CIE-10 libre del catálogo MINSA (fuera de NOTI) y la sábana
+>   «Base de laboratorio» (una fila por muestra, con descartados).
+>
 > **Servidor al día hasta `04012f2` (15/12/2026, noche).** El usuario subió
 > `despliegue/parche_04012f2.zip` (10 archivos desde `fe95f3c`, sin SQL):
 > vista **Mapa** en Reportes › Consolidado (departamentos coloreados por

@@ -357,7 +357,7 @@ $valCausaMuerte = $campoCausaMuerte['val'];
     </div>
 
     <!-- Subcampos condicionales de Hospitalización == SI -->
-    <div class="fields thirds" id="wrapHospitalizacionDetalleB26" style="margin-bottom:20px" <?= ($valHosp === 'SI') ? '' : 'hidden style="display:none;"' ?>>
+    <div class="fields thirds" id="wrapHospitalizacionDetalleB26" data-hosp-detalle style="margin-bottom:20px" <?= ($valHosp === 'SI') ? '' : 'hidden style="display:none;"' ?>>
       <div class="field">
         <label class="fl">Nombre del EE.SS.</label>
         <div class="control">

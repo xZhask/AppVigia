@@ -252,13 +252,21 @@ const NUCLEO_AJUSTES_VALIDOS = [
     // caso.cie10_dx, el diagnóstico propio de un registro (las fichas MINSA
     // lo toman de su enfermedad).
     'cie10_dx_desde' => 'clave_cie10',
+    // 2026-12-16: {"si": {"clave": ..., "valores": [...]}, "fecha_ingreso": true}.
+    // Con ese campo de la ficha en uno de esos valores (el paciente está
+    // hospitalizado) se piden Servicio y N.° de cama (caso.hosp_servicio_id,
+    // hosp_servicio_otro, hosp_cama) y, con "fecha_ingreso", la fecha de
+    // ingreso (caso.hosp_fecha_ingreso; las fichas MINSA ya traen la suya).
+    'hospitalizacion' => 'hospitalizacion',
 ];
 
 // Campos del núcleo cuya etiqueta una ficha puede cambiar con
 // nucleo_ajustes.etiquetas (B24, 2026-09-14). Solo cambia el texto: el dato y
 // sus opciones son los mismos.
 // 'fecha_notif' (2026-10-21): "Fecha de atención" del registro de febriles.
-const ETIQUETAS_NUCLEO = ['sexo', 'localidad', 'tipo_zona', 'fecha_notif'];
+// 'celular' (2026-12-16): "Teléfono de contacto (familiar o responsable)" en
+// O95 y P96, donde el paciente es el fallecido.
+const ETIQUETAS_NUCLEO = ['sexo', 'localidad', 'tipo_zona', 'fecha_notif', 'celular'];
 
 // Ajustes por rama (A50, 2026-09-14): los que una regla de nucleo_condicional
 // puede declarar en "ajustes" para que valgan solo con su valor (el producto de
@@ -979,6 +987,22 @@ function validarManifiesto(array $manifiesto): void
                         if (!is_string($textoEtiqueta) || trim($textoEtiqueta) === '') {
                             throw new RuntimeException("Manifiesto inválido: {$cie10} / nucleo_ajustes.{$ajuste}.{$campoEtiqueta} debe ser un texto no vacío.");
                         }
+                    }
+                }
+                if ($tipoAjuste === 'hospitalizacion') {
+                    $siHosp = is_array($valorAjuste) ? ($valorAjuste['si'] ?? null) : null;
+                    $tipoHosp = is_array($siHosp) ? ($tiposPorClaveFicha[(string) ($siHosp['clave'] ?? '')] ?? null) : null;
+                    if (!is_array($valorAjuste) || array_is_list($valorAjuste) || array_diff(array_keys($valorAjuste), ['si', 'fecha_ingreso']) !== []
+                        || !in_array($tipoHosp, ['SELECT', 'BOOLEANO', 'SI_NO'], true)
+                        || !is_array($siHosp['valores'] ?? null) || !array_is_list($siHosp['valores']) || $siHosp['valores'] === []
+                        || array_filter($siHosp['valores'], fn($v) => !is_string($v) || $v === '') !== []) {
+                        throw new RuntimeException("Manifiesto inválido: {$cie10} / nucleo_ajustes.{$ajuste} debe ser {\"si\": {\"clave\": un SELECT, BOOLEANO o SI_NO de esta ficha, \"valores\": lista no vacía}, \"fecha_ingreso\": true opcional}.");
+                    }
+                    if ($tipoHosp === 'BOOLEANO' && $siHosp['valores'] !== ['1']) {
+                        throw new RuntimeException("Manifiesto inválido: {$cie10} / nucleo_ajustes.{$ajuste}.si: un BOOLEANO se activa con [\"1\"].");
+                    }
+                    if (array_key_exists('fecha_ingreso', $valorAjuste) && $valorAjuste['fecha_ingreso'] !== true) {
+                        throw new RuntimeException("Manifiesto inválido: {$cie10} / nucleo_ajustes.{$ajuste}.fecha_ingreso solo admite true.");
                     }
                 }
                 if ($tipoAjuste === 'copiar_a_sujeto') {

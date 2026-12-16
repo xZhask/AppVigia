@@ -936,6 +936,30 @@ function etiquetaNucleo(array $enfermedad, string $campo, string $porDefecto): s
     return is_array($etiquetas) && is_string($etiquetas[$campo] ?? null) ? $etiquetas[$campo] : $porDefecto;
 }
 
+/**
+ * nucleo_ajustes.hospitalizacion (2026-12-16): campo de la ficha que dice si
+ * el paciente está hospitalizado, valores que lo activan y si además se pide
+ * la fecha de ingreso (Registro PNP). Con él se piden Servicio y N.° de cama
+ * (caso.hosp_*). null si la ficha no lo declara.
+ *
+ * @return array{clave: string, valores: string[], fecha_ingreso: bool}|null
+ */
+function hospitalizacionDeFicha(array $enfermedad): ?array
+{
+    $ajuste = nucleoAjuste($enfermedad, 'hospitalizacion');
+    $clave = is_array($ajuste) ? ($ajuste['si']['clave'] ?? null) : null;
+    $valores = is_array($ajuste) ? ($ajuste['si']['valores'] ?? null) : null;
+    if (!is_string($clave) || !is_array($valores) || $valores === []) {
+        return null;
+    }
+
+    return [
+        'clave'         => $clave,
+        'valores'       => array_map('strval', $valores),
+        'fecha_ingreso' => ($ajuste['fecha_ingreso'] ?? false) === true,
+    ];
+}
+
 /** Título de la tarjeta "Investigador" (nucleo_ajustes.investigador.titulo: "Notificador" en A50). */
 function tituloInvestigador(array $enfermedad): string
 {
