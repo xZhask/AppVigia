@@ -131,25 +131,26 @@ class EdaIraDiario
         return $filas;
     }
 
-    /** Beneficiarios que son titulares (personal PNP): solo adultos. */
-    public const TITULARES = ['TITULAR_ACT', 'TITULAR_RET', 'TITULAR_DISP'];
-
     /**
-     * Filas en las que no puede haber un titular (2026-12-15, pedido del
-     * usuario: no debe poder registrarse un titular de 1 año). Quedan las que
-     * incluyen 18 años a más: EDA 18-29, 30-59, >60; IRAs 10-19, 20-59, 60 a
-     * más y 5 años a más.
+     * Edad mínima por tipo de beneficiario (2026-12-15, pedido del usuario):
+     * titulares desde los 18, alumno o cadete desde los 17. Una fila queda si
+     * su grupo de edad incluye a alguien de esa edad.
      */
-    private const FILAS_SIN_TITULARES = [
-        'EDA' => ['m1', 'a1_4', 'a5_11', 'a12_17'],
-        'IRA' => ['m0_1', 'm2_11', 'a1_4', 'a5_9', 'sob_0_1', 'sob_2_4'],
+    public const EDAD_MINIMA = ['TITULAR_ACT' => 18, 'TITULAR_RET' => 18, 'TITULAR_DISP' => 18, 'FORMACION' => 17];
+
+    /** Edad máxima (años cumplidos) de cada fila; las que no están llegan a cualquier edad. */
+    private const EDAD_MAXIMA_FILA = [
+        'EDA' => ['m1' => 0, 'a1_4' => 4, 'a5_11' => 11, 'a12_17' => 17],
+        'IRA' => ['m0_1' => 0, 'm2_11' => 0, 'a1_4' => 4, 'a5_9' => 9, 'a10_19' => 19, 'sob_0_1' => 1, 'sob_2_4' => 4],
     ];
 
     /** ¿Ese tipo de beneficiario puede tener casos en esa fila (grupo de edad)? */
     public static function filaAplica(string $beneficiario, string $formulario, string $fila): bool
     {
-        return !in_array($beneficiario, self::TITULARES, true)
-            || !in_array($fila, self::FILAS_SIN_TITULARES[$formulario] ?? [], true);
+        $minima = self::EDAD_MINIMA[$beneficiario] ?? null;
+        $maxima = self::EDAD_MAXIMA_FILA[$formulario][$fila] ?? null;
+
+        return $minima === null || $maxima === null || $maxima >= $minima;
     }
 
     /** ¿La fila va solo al consolidado del Área (no a NOTI)? */

@@ -42,11 +42,11 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 >   diario y su NOTI muestran esas casillas. El consolidado del Área y la
 >   sábana las suman en «5 años a más». Si se desmarca con datos cargados,
 >   NOTI los avisa como «sin casilla».
-> - **Titulares solo adultos en el formulario diario (15/12):** las pestañas
+> - **Edad mínima de titulares y alumnos o cadetes en el formulario diario (15/12):** las pestañas
 >   de titular (actividad, retiro, disponibilidad) muestran solo los grupos
 >   con mayores de 18 (EDA 18-29, 30-59, >60; IRAs 10-19, 20-59, 60 a más y
->   5 a más); el servidor rechaza un menor como titular. Alumno o cadete sin
->   cambios por ahora. En el detalle del establecimiento (catálogo) se ve si
+>   5 a más); alumno o cadete desde los 17 (agrega EDA 12-17). El servidor
+>   rechaza un menor en esas pestañas. En el detalle del establecimiento (catálogo) se ve si
 >   tiene IRAS de 5 años a más en NOTI.
 >
 > El ZIP se armó el 15/12 pero no se subió; generarlo de nuevo en la estación

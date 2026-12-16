@@ -162,7 +162,7 @@ class EdaIraController extends Controller
                             continue;
                         }
                         if ((int) $valor > 0 && !EdaIraDiario::filaAplica($beneficiario, $formulario, $fila)) {
-                            $menores[] = EdaIraDiario::BENEFICIARIOS[$beneficiario];
+                            $menores[] = $beneficiario;
                             continue;
                         }
                         $conteos[$beneficiario][$formulario][$fila][$columna] = (int) $valor;
@@ -172,8 +172,9 @@ class EdaIraController extends Controller
         }
 
         $errores = $invalidos ? ["$invalidos casilla(s) con un valor que no es un número entero de 0 a 9999."] : [];
-        foreach (array_unique($menores) as $quien) {
-            $errores[] = "$quien: los titulares son mayores de edad; los casos de menores van en Familiar.";
+        foreach (array_unique($menores) as $beneficiario) {
+            $errores[] = EdaIraDiario::BENEFICIARIOS[$beneficiario] . ': solo desde los ' . EdaIraDiario::EDAD_MINIMA[$beneficiario]
+                . ' años; los casos de menores van en Familiar o Particular.';
         }
 
         return [$conteos, $errores];
