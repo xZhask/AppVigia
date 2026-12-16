@@ -3,19 +3,19 @@
 Punto de partida para retomar desde cualquier estación. `PENDIENTES.md` es la
 bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 
-> **Servidor al día hasta `fe95f3c` (15/12/2026, noche).** El usuario corrió
+> **Servidor al día hasta `04012f2` (15/12/2026, noche).** El usuario subió
+> `despliegue/parche_04012f2.zip` (10 archivos desde `fe95f3c`, sin SQL):
+> vista **Mapa** en Reportes › Consolidado (departamentos coloreados por
+> casos según la ubicación de la IPRESS que notifica, detalle por IPRESS al
+> pasar el cursor, tabla y Excel; dimensión «Departamento de la IPRESS» en
+> Filas; dibujo en `public/img/mapa_peru.svg`). El siguiente parche se arma
+> desde ahí:
+> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only 04012f2 HEAD -- app public sql config)`.
+>
+> **Antes, servidor al día hasta `fe95f3c` (15/12/2026, noche).** El usuario corrió
 > en phpMyAdmin el ALTER de `noti_ira_ampliada` y subió
 > `despliegue/parche_fe95f3c.zip` (21 archivos desde `17ebfb6`). Pendiente:
-> marcar Chaclacayo en Catálogos › Establecimientos (si no se hizo). Después
-> de `fe95f3c` solo cambió el SQL del servidor (`084477e`), que ya se corrió.
-> El siguiente parche se arma desde ahí:
-> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only fe95f3c HEAD -- app public sql config)`.
->
-> **Pendiente de subir (local, 15/12 noche):** vista **Mapa** en Reportes ›
-> Consolidado: departamentos coloreados por casos según la ubicación de la
-> IPRESS que notifica (`establecimiento.distrito_id`), con detalle por IPRESS
-> al pasar el cursor, tabla al costado y Excel; nueva dimensión «Departamento
-> de la IPRESS» en Filas. Dibujo en `public/img/mapa_peru.svg`. No requiere SQL.
+> marcar Chaclacayo en Catálogos › Establecimientos (si no se hizo).
 >
 > **Antes, servidor al día hasta `17ebfb6` (15/12/2026).** El usuario corrió en
 > phpMyAdmin los 4 SQL de abajo y subió `despliegue/parche_2026-12-15.zip`
