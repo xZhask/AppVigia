@@ -3,7 +3,15 @@
 Punto de partida para retomar desde cualquier estación. `PENDIENTES.md` es la
 bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 
-> **Servidor al día hasta `17ebfb6` (15/12/2026).** El usuario corrió en
+> **Servidor al día hasta `fe95f3c` (15/12/2026, noche).** El usuario corrió
+> en phpMyAdmin el ALTER de `noti_ira_ampliada` y subió
+> `despliegue/parche_fe95f3c.zip` (21 archivos desde `17ebfb6`). Pendiente:
+> marcar Chaclacayo en Catálogos › Establecimientos (si no se hizo). Después
+> de `fe95f3c` solo cambió el SQL del servidor (`084477e`), que ya se corrió.
+> El siguiente parche se arma desde ahí:
+> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only fe95f3c HEAD -- app public sql config)`.
+>
+> **Antes, servidor al día hasta `17ebfb6` (15/12/2026).** El usuario corrió en
 > phpMyAdmin los 4 SQL de abajo y subió `despliegue/parche_2026-12-15.zip`
 > (54 archivos desde `53e7987`, armado del árbol de trabajo). **Todo lo
 > anotado abajo hasta el 15/12 está en producción** (nada hecho en local
@@ -15,8 +23,7 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > crear A97, REG-PNP, REG-FEB, REG-NOV y las 23 fichas MINSA sin uso; el
 > formulario diario como registrador; cierre de SE; 48 rutas sin errores;
 > NOTI, consolidado y sábana en Excel): sin problemas. Después se borraron
-> la copia y el backup (datos personales). El siguiente parche se arma desde ahí:
-> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only 17ebfb6 HEAD -- app public sql config)`.
+> la copia y el backup (datos personales).
 >
 > **Subido el 15/12 (`parche_2026-12-15`):** formulario diario de EDAs e
 > IRAs desde la SE 50, macrorregiones/redes, personal en formación como
@@ -28,11 +35,9 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > en el formulario diario antes de cerrar la SE 50 (decisión del usuario:
 > mantener la SE 50 como inicio).
 >
-> **Hecho después del 15/12, SIN SUBIR al servidor. Lleva 1 SQL:** correr
-> antes en phpMyAdmin `sql/migraciones/add_establecimiento_noti_ira_ampliada_servidor.sql`
-> (ALTER directo: el hosting no deja usar PREPARE sobre information_schema;
-> «Duplicate column name» = ya estaba), luego subir el ZIP y
-> marcar Chaclacayo en Catálogos › Establecimientos.
+> **Subido el 15/12 noche (`parche_fe95f3c`, con 1 SQL):** el ALTER de
+> `sql/migraciones/add_establecimiento_noti_ira_ampliada_servidor.sql`
+> (directo: el hosting no deja usar PREPARE sobre information_schema).
 > - **IRAS de 5 años a más por grupo de edad, por establecimiento (15/12):**
 >   algunas IPRESS (Chaclacayo) tienen en NOTI IRAS en 05-09, 10-19, 20-59 y
 >   60 a más, y SOB/ASMA de 05 a más; otras (Carabayllo), solo menores de 5.
@@ -56,13 +61,6 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 >   rechaza un menor en esas pestañas. En el detalle del establecimiento (catálogo) se ve si
 >   tiene IRAS de 5 años a más en NOTI.
 >
-> El ZIP se armó el 15/12 pero no se subió; generarlo de nuevo en la estación
-> donde se vaya a subir (tras `git pull`), con el comando de arriba:
-> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only 17ebfb6 HEAD -- app public sql config)`
-> (incluye `app/Views/perfil/index.php`, nuevo). Se descomprime en
-> la raíz del subdominio. Revisar luego como ADMIN: detalle de un usuario
-> (línea «Celular»), «Nuevo usuario» (campo Celular) y «Mi perfil» (clic en
-> el nombre, abajo en el menú).
 > - **Celular opcional del usuario (15/12):** se guarda en `persona.celular`
 >   (la columna ya existía). Se pide en «Completar perfil» y en la página
 >   nueva «Mi perfil» (`/perfil`, se abre al hacer clic en el nombre, abajo en
