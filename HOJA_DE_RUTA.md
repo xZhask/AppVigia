@@ -30,7 +30,8 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 >
 > **Hecho después del 15/12, SIN SUBIR al servidor. Lleva 1 SQL:** correr
 > antes en phpMyAdmin `sql/migraciones/add_establecimiento_noti_ira_ampliada_servidor.sql`
-> (se puede repetir; debe dar `columna_creada = 1`), luego subir el ZIP y
+> (ALTER directo: el hosting no deja usar PREPARE sobre information_schema;
+> «Duplicate column name» = ya estaba), luego subir el ZIP y
 > marcar Chaclacayo en Catálogos › Establecimientos.
 > - **IRAS de 5 años a más por grupo de edad, por establecimiento (15/12):**
 >   algunas IPRESS (Chaclacayo) tienen en NOTI IRAS en 05-09, 10-19, 20-59 y
