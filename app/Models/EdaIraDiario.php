@@ -9,8 +9,9 @@ use App\Core\Database;
  * neumonía, SOB y asma ya no se registran por paciente: cada establecimiento
  * reporta cada día cuántos hubo, por tipo de beneficiario, en las casillas
  * de los formularios de NOTI (CDC-MINSA). Se agregan las que el consolidado
- * del Área pide y NOTI no tiene: IRA, SOB y asma de 5 años a más, y SOB y
- * asma por separado (NOTI los suma).
+ * del Área pide y no todas las NOTI tienen: IRA de 5 años a más (por grupo
+ * de edad), SOB y asma de 5 años a más, y SOB y asma por separado (NOTI los
+ * suma).
  *
  * NOTI, el consolidado semanal del Área y la sábana consolidada suman los
  * días de la semana (ConsolidadoPnp). Antes de VIGENTE_DESDE cuentan los
@@ -72,21 +73,33 @@ class EdaIraDiario
         'def_int' => 'Def. intrahospitalarias', 'def_ext' => 'Def. extrahospitalarias', 'sob' => 'SOB', 'asma' => 'Asma',
     ];
 
-    /** IRAs: filas con sus casillas, como NOTI más la fila del Área "5 años a más". */
+    /**
+     * IRAs: filas con sus casillas, como NOTI más IRAS de 5 años a más por
+     * grupo de edad y la fila «05 años a más» de SOB y asma (2026-12-15,
+     * decisión del usuario: todas las IPRESS registran IRAS de 5 años a más
+     * desglosadas; el Área las recibe sumadas).
+     *
+     * La casilla IRAS de la fila «05 años a más» es de antes del desglose
+     * (13-15/12): sigue siendo válida para no perder esos datos, pero el
+     * formulario solo la muestra si tiene un valor (ver IRAS_5_MAS_ANTERIOR).
+     */
     public const IRA_FILAS = [
         'm0_1'    => ['<02 m.', ['iras', 'neum_grave', 'hosp', 'def_int', 'def_ext']],
         'm2_11'   => ['02-11 m.', ['iras', 'neum_no_grave', 'neum_grave', 'hosp', 'def_int', 'def_ext']],
         'a1_4'    => ['01-04 a', ['iras', 'neum_no_grave', 'neum_grave', 'hosp', 'def_int', 'def_ext']],
-        'a5_9'    => ['05-09 años', ['neum_no_grave', 'hosp', 'def_int', 'def_ext']],
-        'a10_19'  => ['10-19 años', ['neum_no_grave', 'hosp', 'def_int', 'def_ext']],
-        'a20_59'  => ['20-59 años', ['neum_no_grave', 'hosp', 'def_int', 'def_ext']],
-        'a60'     => ['60 años a más', ['neum_no_grave', 'hosp', 'def_int', 'def_ext']],
+        'a5_9'    => ['05-09 años', ['iras', 'neum_no_grave', 'hosp', 'def_int', 'def_ext']],
+        'a10_19'  => ['10-19 años', ['iras', 'neum_no_grave', 'hosp', 'def_int', 'def_ext']],
+        'a20_59'  => ['20-59 años', ['iras', 'neum_no_grave', 'hosp', 'def_int', 'def_ext']],
+        'a60'     => ['60 años a más', ['iras', 'neum_no_grave', 'hosp', 'def_int', 'def_ext']],
         'sob_0_1' => ['<02 a', ['sob', 'asma']],
         'sob_2_4' => ['02-04 a.', ['sob', 'asma']],
-        'a5'      => ['5 años a más', ['iras', 'sob', 'asma']],
+        'a5'      => ['05 años a más', ['iras', 'sob', 'asma']],
     ];
 
-    /** Filas de IRAs que NOTI no tiene (solo van al consolidado del Área). */
+    /** Casilla de IRAS sin desglose (fila «05 años a más»), de antes del 15/12. */
+    public const IRAS_5_MAS_ANTERIOR = ['a5', 'iras'];
+
+    /** Filas de IRAs que NOTI no tiene (sin NOTI ampliado, solo van al consolidado del Área). */
     public const IRA_FILAS_SOLO_AREA = ['a5'];
 
     /**
@@ -96,8 +109,8 @@ class EdaIraDiario
      * (p. ej. Carabayllo), solo las de menores de 5. No hay norma pública que
      * diga de qué depende (la DS 061 define IRA y SOB/asma solo en menores de
      * 5), así que el ADMIN lo marca por establecimiento en el catálogo
-     * (establecimiento.noti_ira_ampliada) para que el formulario sea igual a
-     * su NOTI.
+     * (establecimiento.noti_ira_ampliada). La marca solo cambia el formato
+     * NOTI: el formulario diario es el mismo para todos.
      */
     public const FILAS_5_MAS = ['a5_9', 'a10_19', 'a20_59', 'a60'];
 
@@ -114,21 +127,17 @@ class EdaIraDiario
     }
 
     /**
-     * Filas de IRAs del formulario para un establecimiento: con NOTI
-     * ampliado, IRAS en cada grupo de 5 años a más y la fila «05 años a más»
-     * solo con SOB y asma (que entonces sí va a NOTI).
+     * ¿La casilla IRA no tiene lugar en el NOTI de ese establecimiento (va
+     * solo al consolidado del Área)? IRAS de 5 años a más y SOB/asma de 05
+     * años a más, salvo con NOTI ampliado.
      */
-    public static function filasIra(bool $ampliada): array
+    public static function casillaSoloArea(string $fila, string $columna, bool $ampliada): bool
     {
-        $filas = self::IRA_FILAS;
-        if ($ampliada) {
-            foreach (self::FILAS_5_MAS as $fila) {
-                array_unshift($filas[$fila][1], 'iras');
-            }
-            $filas['a5'] = ['05 años a más', ['sob', 'asma']];
+        if ([$fila, $columna] === self::IRAS_5_MAS_ANTERIOR) {
+            return true;
         }
 
-        return $filas;
+        return !$ampliada && ($fila === 'a5' || ($columna === 'iras' && in_array($fila, self::FILAS_5_MAS, true)));
     }
 
     /**
@@ -171,12 +180,6 @@ class EdaIraDiario
         return $maxima === null ? "desde los $minima años" : 'de ' . ($minima ?? 0) . " a $maxima años";
     }
 
-    /** ¿La fila va solo al consolidado del Área (no a NOTI)? */
-    public static function filaSoloArea(string $fila, bool $ampliada): bool
-    {
-        return !$ampliada && in_array($fila, self::IRA_FILAS_SOLO_AREA, true);
-    }
-
     /** ¿Esa SE usa el formulario diario (y no los registros por paciente)? */
     public static function vigente(int $anio, int $semana): bool
     {
@@ -197,11 +200,11 @@ class EdaIraDiario
     }
 
     /** Casillas válidas: ["EDA|m1|acuosa.casos" => true, ...]. */
-    public static function casillas(bool $ampliada = false): array
+    public static function casillas(): array
     {
-        static $cache = [];
-        if (isset($cache[$ampliada])) {
-            return $cache[$ampliada];
+        static $casillas = null;
+        if ($casillas !== null) {
+            return $casillas;
         }
         $casillas = [];
         foreach (array_keys(ConsolidadoPnp::NOTI_EDADES_EDA) as $fila) {
@@ -211,13 +214,13 @@ class EdaIraDiario
                 }
             }
         }
-        foreach (self::filasIra($ampliada) as $fila => [, $columnas]) {
+        foreach (self::IRA_FILAS as $fila => [, $columnas]) {
             foreach ($columnas as $columna) {
                 $casillas["IRA|$fila|$columna"] = true;
             }
         }
 
-        return $cache[$ampliada] = $casillas;
+        return $casillas;
     }
 
     /** El día reportado de un establecimiento, con quién lo registró y corrigió, o null. */
@@ -257,7 +260,7 @@ class EdaIraDiario
     {
         $pdo = Database::conexion();
         $se = semanaEpidemiologica($fecha);
-        $casillas = self::casillas(self::ampliada($establecimientoId));
+        $casillas = self::casillas();
         $pdo->beginTransaction();
         try {
             $existente = self::delDia($establecimientoId, $fecha);

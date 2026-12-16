@@ -405,9 +405,9 @@ class ConsolidadoPnp
                 || (!$ampliada && $columna === 'iras' && in_array($fila, EdaIraDiario::FILAS_5_MAS, true))
             );
             if ($sinCasillaNoti) {
-                // IRA, SOB y asma de 5 años a más: NOTI no tiene casilla
-                // (salvo en un establecimiento con NOTI ampliado; si se le
-                // quitó después de cargar, sus IRAS por grupo caen aquí).
+                // IRA, SOB y asma de 5 años a más: NOTI no tiene casilla,
+                // salvo en un establecimiento con NOTI ampliado (y la IRAS
+                // sin grupo de edad de antes del desglose, en ninguno).
                 $sinCasilla[['iras' => 'IRA', 'sob' => 'SOB', 'asma' => 'ASMA'][$columna]] += $n;
                 continue;
             }

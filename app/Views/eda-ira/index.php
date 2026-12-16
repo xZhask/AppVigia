@@ -65,7 +65,8 @@ $enlaceDia = fn(string $d): string => '/eda-ira?' . http_build_query(['estableci
   .ei-tabla th,.ei-tabla td{border:1px solid var(--line);padding:4px 6px;text-align:center}
   .ei-tabla thead th{background:var(--surface-2);font-size:10.5px;font-weight:600;color:var(--ink-2);text-transform:none;letter-spacing:0;white-space:normal}
   .ei-tabla tbody th{text-align:left;font-weight:600;white-space:nowrap;background:var(--surface-2)}
-  .ei-tabla tbody tr.solo-area th{font-style:italic}
+  .ei-tabla td.solo-area{background:var(--surface-2);box-shadow:inset 0 0 0 1px var(--line)}
+  .ei-tabla td.solo-area .ei-n{border-style:dashed}
   .ei-tabla td.sin-casilla{background:repeating-linear-gradient(135deg,transparent 0 6px,var(--surface-2) 6px 7px)}
   .ei-n{width:100%;min-width:44px;max-width:80px;padding:5px 6px;border:1px solid var(--line);border-radius:6px;font-family:"IBM Plex Mono",monospace;font-size:13px;text-align:center;background:var(--surface)}
   .ei-n:focus{outline:2px solid var(--accent);outline-offset:-1px}
@@ -176,10 +177,14 @@ $enlaceDia = fn(string $d): string => '/eda-ira?' . http_build_query(['estableci
               <tr><th>Neum. no grave</th><th>Neum. grave</th><th>Hosp.</th><th>Def. intrahospitalarias</th><th>Def. extrahospitalarias</th></tr>
             </thead>
             <tbody>
-              <?php foreach (EdaIraDiario::filasIra($iraAmpliada) as $fila => [$edad, $columnas]): if (!EdaIraDiario::filaAplica($clave, 'IRA', $fila)) continue; $soloArea = EdaIraDiario::filaSoloArea($fila, $iraAmpliada); ?>
-                <tr class="<?= $soloArea ? 'solo-area' : '' ?>"><th<?= $soloArea ? ' title="No va a NOTI: solo al consolidado del Área"' : '' ?>><?= e($edad) ?><?= $soloArea ? ' *' : '' ?></th>
-                  <?php foreach (array_keys(EdaIraDiario::IRA_COLUMNAS) as $columna): ?>
-                    <?php if (in_array($columna, $columnas, true)): ?><td><?= $casilla($clave, 'IRA', $fila, $columna) ?></td><?php else: ?><td class="sin-casilla"></td><?php endif; ?>
+              <?php foreach (EdaIraDiario::IRA_FILAS as $fila => [$edad, $columnas]): if (!EdaIraDiario::filaAplica($clave, 'IRA', $fila)) continue; ?>
+                <tr><th><?= e($edad) ?></th>
+                  <?php foreach (array_keys(EdaIraDiario::IRA_COLUMNAS) as $columna):
+                    // IRAS sin desglose (antes del 15/12): solo si el día ya la tiene.
+                    $anterior = [$fila, $columna] === EdaIraDiario::IRAS_5_MAS_ANTERIOR;
+                    $hay = in_array($columna, $columnas, true) && (!$anterior || $valor($clave, 'IRA', $fila, $columna) !== '');
+                    $soloArea = $hay && EdaIraDiario::casillaSoloArea($fila, $columna, $iraAmpliada); ?>
+                    <?php if ($hay): ?><td<?= $soloArea ? ' class="solo-area" title="' . ($anterior ? 'Dato anterior sin grupo de edad: pásalo a su grupo (05-09, 10-19, 20-59 o 60 a más)' : 'No va al NOTI de este establecimiento: solo al consolidado del Área') . '"' : '' ?>><?= $casilla($clave, 'IRA', $fila, $columna) ?></td><?php else: ?><td class="sin-casilla"></td><?php endif; ?>
                   <?php endforeach; ?>
                 </tr>
               <?php endforeach; ?>
@@ -193,8 +198,9 @@ $enlaceDia = fn(string $d): string => '/eda-ira?' . http_build_query(['estableci
       <?php if ($editable): ?><button type="submit" class="btn btn-primary">Guardar el día</button><?php endif; ?>
       <p class="ei-nota">
         Las casillas son las de NOTI. En NOTI, SOB y asma van sumados; aquí se separan porque el consolidado del Área los pide aparte.
-        <?php if ($iraAmpliada): ?>Este establecimiento tiene en NOTI IRAS de 5 años a más por grupo de edad y SOB/ASMA de 05 años a más (se cambia en Catálogos › Establecimientos).
-        <?php else: ?>* La fila «5 años a más» (IRA, SOB y asma) no va a NOTI, solo al consolidado del Área.<?php endif; ?>
+        IRAS de 5 años a más van por grupo de edad; el Área las recibe sumadas.
+        <?php if ($iraAmpliada): ?>Este establecimiento tiene en NOTI esas casillas y SOB/ASMA de 05 años a más.
+        <?php else: ?>Las casillas sombreadas (IRAS de 5 años a más y SOB y asma de 05 años a más) no están en el NOTI de este establecimiento: solo van al consolidado del Área.<?php endif; ?>
         Hosp. y defunciones son de las neumonías. En menores de 2 meses toda neumonía es grave. El cólera se notifica en su ficha.
       </p>
     </div>

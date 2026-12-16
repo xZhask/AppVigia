@@ -38,10 +38,14 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 >   No hay norma pública que diga de qué depende (la DS 061 define IRA y
 >   SOB/asma solo en menores de 5; el formato oficial no las trae). El ADMIN
 >   marca «En su NOTI tiene IRAS de 5 años a más por grupo de edad» en el
->   establecimiento (`establecimiento.noti_ira_ampliada`): su formulario
->   diario y su NOTI muestran esas casillas. El consolidado del Área y la
->   sábana las suman en «5 años a más». Si se desmarca con datos cargados,
->   NOTI los avisa como «sin casilla».
+>   establecimiento (`establecimiento.noti_ira_ampliada`): solo cambia su
+>   formato NOTI. El formulario diario es igual para todos (decisión del
+>   usuario): IRAS de 5 años a más siempre por grupo (05-09, 10-19, 20-59, 60
+>   a más) y SOB/asma en «05 años a más»; las casillas que no están en el NOTI
+>   de esa IPRESS salen sombreadas. El consolidado del Área y la sábana las
+>   suman en «5 años a más»; en NOTI sin marca van como «sin casilla». La
+>   IRAS sin grupo de los días 13-15/12 se conserva y solo se muestra si el
+>   día la tiene, para pasarla a su grupo.
 > - **Edad mínima de titulares y alumnos o cadetes en el formulario diario (15/12):** las pestañas
 >   de titular (actividad, retiro, disponibilidad) muestran solo los grupos
 >   con mayores de 18 (EDA 18-29, 30-59, >60; IRAs 10-19, 20-59, 60 a más y
