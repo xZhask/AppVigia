@@ -200,7 +200,7 @@ $enlaceDia = fn(string $d): string => '/eda-ira?' . http_build_query(['estableci
         Las casillas son las de NOTI. En NOTI, SOB y asma van sumados; aquí se separan porque el consolidado del Área los pide aparte.
         IRAS de 5 años a más van por grupo de edad; el Área las recibe sumadas.
         <?php if ($iraAmpliada): ?>Este establecimiento tiene en NOTI esas casillas y SOB/ASMA de 05 años a más.
-        <?php else: ?>Las casillas sombreadas (IRAS de 5 años a más y SOB y asma de 05 años a más) no están en el NOTI de este establecimiento: solo van al consolidado del Área.<?php endif; ?>
+        <?php else: ?>Las casillas sombreadas (IRAS de 5 años a más y SOB y asma de 05 años a más) no están en el NOTI de la mayoría de IPRESS: van al consolidado del Área y, si tienen casos, también aparecen en «Ver la semana para NOTI». Si su NOTI sí las tiene, pida al administrador marcar el establecimiento.<?php endif; ?>
         Hosp. y defunciones son de las neumonías. En menores de 2 meses toda neumonía es grave. El cólera se notifica en su ficha.
       </p>
     </div>

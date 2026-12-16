@@ -672,7 +672,7 @@ class ReportesController extends Controller
                 $columnasIra[] = ['titulo' => $titulo, 'grupo' => in_array($clave, ['iras', 'sob_asma'], true) ? null : 'Neumonías', 'tipo' => 'entero', 'ancho' => 13];
             }
             $filasIra = [];
-            foreach (ConsolidadoPnp::notiFilasIra(!empty($lugar['ampliada'])) as $clave => [$etiqueta, $columnas]) {
+            foreach (ConsolidadoPnp::notiFilasIra(!empty($lugar['ampliada']) || !empty($lugar['extra'])) as $clave => [$etiqueta, $columnas]) {
                 $fila = [$etiqueta];
                 foreach (array_keys(ConsolidadoPnp::NOTI_COLUMNAS_IRA) as $columna) {
                     $fila[] = in_array($columna, $columnas, true) ? $celda($lugar['ira'], $clave, $columna) : '';
@@ -680,6 +680,9 @@ class ReportesController extends Controller
                 $filasIra[] = $fila;
             }
             $libro->tabla($columnasIra, $filasIra);
+            if (!empty($lugar['extra']) && empty($lugar['ampliada'])) {
+                $libro->nota('IRAS de 5 años a más y SOB/ASMA de 05 años a más aparecen porque se registraron casos: si su NOTI tiene esas casillas, cópielas; si no, van solo en el consolidado del Área.');
+            }
         }
         $libro->nota('Etnia, grupo étnico y procedencia: completarlos en NOTI. Las fichas de cólera no van aquí: se notifican en la notificación individual.');
         if ($datos['sin_gravedad']) {

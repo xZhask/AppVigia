@@ -392,7 +392,7 @@ class ConsolidadoPnp
             $clave = 'diario:' . $r['distrito_id'];
             $lugares[$clave] ??= [
                 'nombre' => implode(' / ', array_filter(array_map('trim', [(string) $r['departamento'], (string) $r['provincia'], (string) $r['distrito']]))),
-                'eda' => [], 'ira' => [], 'total' => 0, 'diario' => true, 'ampliada' => false,
+                'eda' => [], 'ira' => [], 'total' => 0, 'diario' => true, 'ampliada' => false, 'extra' => false,
             ];
             $n = (int) $r['valor'];
             [$fila, $columna] = [$r['fila'], $r['columna']];
@@ -400,16 +400,16 @@ class ConsolidadoPnp
             if ($ampliada) {
                 $lugares[$clave]['ampliada'] = true;
             }
-            $sinCasillaNoti = $r['formulario'] === 'IRA' && (
-                (in_array($fila, EdaIraDiario::IRA_FILAS_SOLO_AREA, true) && (!$ampliada || $columna === 'iras'))
-                || (!$ampliada && $columna === 'iras' && in_array($fila, EdaIraDiario::FILAS_5_MAS, true))
-            );
-            if ($sinCasillaNoti) {
-                // IRA, SOB y asma de 5 años a más: NOTI no tiene casilla,
-                // salvo en un establecimiento con NOTI ampliado (y la IRAS
-                // sin grupo de edad de antes del desglose, en ninguno).
-                $sinCasilla[['iras' => 'IRA', 'sob' => 'SOB', 'asma' => 'ASMA'][$columna]] += $n;
+            if ($r['formulario'] === 'IRA' && [$fila, $columna] === EdaIraDiario::IRAS_5_MAS_ANTERIOR) {
+                // IRAS sin grupo de edad (antes del desglose): ningún NOTI la tiene.
+                $sinCasilla['IRA'] += $n;
                 continue;
+            }
+            if (!$ampliada && $r['formulario'] === 'IRA' && EdaIraDiario::casillaSoloArea($fila, $columna, false)) {
+                // IRAS de 5 años a más o SOB/asma de 05 años a más en un
+                // establecimiento sin la marca: se muestran igual (para que
+                // nadie deje de ver lo que registró), con un aviso en la vista.
+                $lugares[$clave]['extra'] = true;
             }
             $tabla = $r['formulario'] === 'EDA' ? 'eda' : 'ira';
             $columnaNoti = in_array($columna, ['sob', 'asma'], true) ? 'sob_asma' : $columna;

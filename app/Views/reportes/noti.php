@@ -152,6 +152,9 @@ $numero = function (array $tabla, string $fila, string $columna): string {
           <?php endforeach; ?>
         </div>
 
+        <?php if (!empty($lugar['extra']) && empty($lugar['ampliada'])): ?>
+          <p class="noti-nota" style="margin:0 0 8px"><b>IRAS de 5 años a más y SOB/ASMA de 05 años a más</b> aparecen porque se registraron casos. Si su NOTI tiene esas casillas, cópielas y pida al administrador marcar el establecimiento («En su NOTI tiene IRAS de 5 años a más»); si no las tiene, no se copian: van solo en el consolidado del Área.</p>
+        <?php endif; ?>
         <div style="overflow-x:auto">
           <table class="noti-tabla">
             <caption>IRAs</caption>
@@ -160,7 +163,7 @@ $numero = function (array $tabla, string $fila, string $columna): string {
               <tr><th>Neum. no grave</th><th>Neum. grave</th><th>Hosp.</th><th>Def. intrahospitalarias</th><th>Def. extrahospitalarias</th></tr>
             </thead>
             <tbody>
-              <?php foreach (ConsolidadoPnp::notiFilasIra(!empty($lugar['ampliada'])) as $clave => [$etiqueta, $columnas]): ?>
+              <?php foreach (ConsolidadoPnp::notiFilasIra(!empty($lugar['ampliada']) || !empty($lugar['extra'])) as $clave => [$etiqueta, $columnas]): ?>
                 <tr><th><?= e($etiqueta) ?></th>
                   <?php foreach (array_keys(ConsolidadoPnp::NOTI_COLUMNAS_IRA) as $columna): ?>
                     <?php if (in_array($columna, $columnas, true)): ?><td><?= $numero($lugar['ira'], $clave, $columna) ?></td><?php else: ?><td class="sin-casilla"></td><?php endif; ?>

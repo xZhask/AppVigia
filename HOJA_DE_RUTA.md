@@ -43,7 +43,8 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 >   usuario): IRAS de 5 años a más siempre por grupo (05-09, 10-19, 20-59, 60
 >   a más) y SOB/asma en «05 años a más»; las casillas que no están en el NOTI
 >   de esa IPRESS salen sombreadas. El consolidado del Área y la sábana las
->   suman en «5 años a más»; en NOTI sin marca van como «sin casilla». La
+>   suman en «5 años a más». En NOTI sin marca, si hay casos, esas filas
+>   aparecen igual con un aviso (nadie deja de ver lo que registró). La
 >   IRAS sin grupo de los días 13-15/12 se conserva y solo se muestra si el
 >   día la tiene, para pasarla a su grupo.
 > - **Edad mínima de titulares y alumnos o cadetes en el formulario diario (15/12):** las pestañas
