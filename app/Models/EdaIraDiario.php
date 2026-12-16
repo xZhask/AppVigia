@@ -133,11 +133,12 @@ class EdaIraDiario
 
     /**
      * Edades posibles por tipo de beneficiario (2026-12-15, pedido del
-     * usuario): titulares desde los 18; alumno o cadete de 17 a 30. Una fila
+     * usuario): titulares desde los 18; alumno o cadete de 17 a 29 (hasta la
+     * fila 18-29 de EDAs). Una fila
      * queda si su grupo de edad incluye alguna edad posible.
      */
     public const EDAD_MINIMA = ['TITULAR_ACT' => 18, 'TITULAR_RET' => 18, 'TITULAR_DISP' => 18, 'FORMACION' => 17];
-    public const EDAD_MAXIMA = ['FORMACION' => 30];
+    public const EDAD_MAXIMA = ['FORMACION' => 29];
 
     /** Edades (años cumplidos) de cada fila: [mínima, máxima]; null = sin tope. */
     private const EDADES_FILA = [

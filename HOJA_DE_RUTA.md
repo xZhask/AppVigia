@@ -45,7 +45,7 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > - **Edad mínima de titulares y alumnos o cadetes en el formulario diario (15/12):** las pestañas
 >   de titular (actividad, retiro, disponibilidad) muestran solo los grupos
 >   con mayores de 18 (EDA 18-29, 30-59, >60; IRAs 10-19, 20-59, 60 a más y
->   5 a más); alumno o cadete de 17 a 30 (EDA 12-17, 18-29, 30-59; IRAs
+>   5 a más); alumno o cadete de 17 a 29 (EDA 12-17 y 18-29; IRAs
 >   10-19, 20-59 y 5 a más). El servidor
 >   rechaza un menor en esas pestañas. En el detalle del establecimiento (catálogo) se ve si
 >   tiene IRAS de 5 años a más en NOTI.
