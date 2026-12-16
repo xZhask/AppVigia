@@ -42,6 +42,9 @@ class Consolidado
                            CONCAT('FICHA:', e.cie10))"],
             'red'             => ['etiqueta' => 'Macrorregión / red', 'sql' => "COALESCE(r.nombre, 'Sin macrorregión / red')", 'columna' => false],
             'establecimiento' => ['etiqueta' => 'Establecimiento', 'sql' => 'est.nombre', 'columna' => false],
+            // Mapa de Reportes (2026-12-15): el departamento donde está la IPRESS
+            // que notifica, no el de su red (hay redes con IPRESS en otro departamento).
+            'departamento'    => ['etiqueta' => 'Departamento de la IPRESS', 'sql' => "COALESCE(dep.nombre, 'Sin dato')", 'columna' => false],
             'distrito'        => ['etiqueta' => 'Distrito de residencia', 'sql' => "COALESCE(CONCAT(d.nombre, ' (', pr.nombre, ')'), 'Sin dato')", 'columna' => false],
             'etapa'           => ['etiqueta' => 'Etapa de vida', 'columna' => true,
                 'sql' => "CASE WHEN $edad IS NULL THEN 'SIN_DATO' WHEN $edad < 12 THEN 'NINO' WHEN $edad < 18 THEN 'ADOLESCENTE'
@@ -135,6 +138,8 @@ class Consolidado
              LEFT JOIN distrito d   ON d.id = p.distrito_id
              LEFT JOIN provincia pr ON pr.id = d.provincia_id
              LEFT JOIN grado_pnp g  ON g.id = p.grado_id
+             LEFT JOIN distrito de     ON de.id = est.distrito_id
+             LEFT JOIN departamento dep ON dep.id = de.departamento_id
                  WHERE ' . implode(' AND ', $condiciones) . ' GROUP BY f, k';
         $consulta = Database::conexion()->prepare($sql);
         $consulta->execute($parametros);

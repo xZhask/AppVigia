@@ -320,6 +320,28 @@
   .grafico-reporte svg text.val{fill:var(--ink-2);font-weight:600}
   .grafico-leyenda{padding:0 0 10px}
   .nota-grafico{font-size:12px;color:var(--muted);padding:0 18px 14px;margin:0}
+  /* Mapa de Reportes (2026-12-15): departamentos por casos de la IPRESS; tabla al costado. */
+  .mapa-reporte{display:grid;grid-template-columns:minmax(260px,420px) minmax(0,1fr);gap:24px;padding:16px 18px 8px;align-items:start}
+  .mapa-lienzo{position:relative}
+  .mapa-lienzo svg{display:block;width:100%;height:auto;max-height:640px}
+  .mapa-lienzo path{stroke:var(--surface);stroke-width:.8;transition:stroke .12s}
+  .mapa-lienzo path.activo{stroke:var(--ink);stroke-width:1.6}
+  .mapa-tip{position:absolute;z-index:5;pointer-events:none;min-width:180px;max-width:280px;padding:9px 12px;border-radius:8px;background:var(--surface);border:1px solid var(--line);box-shadow:0 6px 18px rgba(0,0,0,.12);font-size:12.5px;color:var(--ink-2)}
+  .mapa-tip b{display:block;color:var(--ink);font-size:13px}
+  .mapa-tip-n{display:block;color:var(--muted);margin-bottom:4px}
+  .mapa-tip ul{list-style:none;margin:6px 0 0;padding:6px 0 0;border-top:1px solid var(--line-2)}
+  .mapa-tip li{display:flex;justify-content:space-between;gap:12px;padding:1px 0}
+  .mapa-tip li span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mapa-tip small{display:block;color:var(--faint);margin-top:3px}
+  .mapa-leyenda{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:12px;color:var(--ink-2);margin-bottom:12px}
+  .mapa-leyenda-tit{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:600}
+  .mapa-leyenda span{display:inline-flex;align-items:center;gap:6px}
+  .mapa-leyenda i{width:14px;height:14px;border-radius:3px;border:1px solid var(--line)}
+  .mapa-tabla{max-height:560px}
+  .mapa-tabla tr.activo th,.mapa-tabla tr.activo td{background:var(--accent-soft)}
+  .mapa-sin-dato th{color:var(--muted);font-style:italic}
+  .mapa-reporte .nota-grafico{padding:10px 0 6px}
+  @media (max-width:860px){.mapa-reporte{grid-template-columns:1fr}}
   /* Dona (grafico-reporte.js): leyenda con casos y porcentaje a la derecha; abajo en pantallas angostas. */
   .grafico-dona{display:flex;align-items:center;gap:28px;flex-wrap:wrap;padding:6px 0 12px}
   .grafico-reporte svg text.dona-total{font-family:"IBM Plex Sans",sans-serif;font-size:26px;font-weight:600;fill:var(--ink)}

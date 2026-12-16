@@ -107,7 +107,7 @@ require __DIR__ . '/_inicio.php';
         <?php $captura('red-reportes.jpg', 'Reporte consolidado de una red, con sus filtros y el cuadro de casos por establecimiento y clasificación', 'El reporte indica la red a la que pertenecen los datos.'); ?>
         <ol class="guia-pasos">
           <li>Elija la <b>Enfermedad</b>, las <b>Filas</b>, las <b>Columnas</b> y el <b>Periodo</b> (4 SE, 12 SE, Año o Rango). El cuadro se actualiza solo.</li>
-          <li>Pulse <b>Tabla</b> o <b>Gráfico</b> para cambiar la vista.</li>
+          <li>Pulse <b>Tabla</b>, <b>Gráfico</b> o <b>Mapa</b> para cambiar la vista.</li>
           <li>Pulse <b>Excel</b> o <b>PDF</b> para descargar o imprimir. El archivo indica su red como ámbito.</li>
         </ol>
         <div class="guia-tabla-marco"><table class="guia-tabla">
@@ -119,6 +119,7 @@ require __DIR__ . '/_inicio.php';
             <tr><td><b>Barras</b></td><td>En las demás agrupaciones</td></tr>
           </tbody>
         </table></div>
+        <p><b>Mapa</b> colorea cada departamento según sus casos: más oscuro, más casos. Cada caso se ubica en el departamento donde está la IPRESS que lo notificó, no en el de su red. Al pasar el cursor sobre un departamento verá sus casos y las IPRESS que notificaron. En el mapa no se eligen filas ni columnas, y el botón <b>Excel</b> descarga la tabla por departamento.</p>
       </section>
 
       <section class="guia-seccion" id="otros-dx-red" data-bloque>

@@ -52,6 +52,9 @@ class ReportesController extends Controller
                 ? Consolidado::piramide($usuario, $f['enfermedad_id'], $f['desde'], $f['hasta']) : null,
             'titulo'       => $this->tituloReporte($f, $enfermedad),
             'esRegistrador' => $usuario['rol'] === 'REGISTRADOR',
+            // Mapa: casos por departamento y, dentro de cada uno, por IPRESS (para el detalle).
+            'mapaIpress'   => $f['modo'] === 'mapa'
+                ? Consolidado::cruzar($usuario, $f['enfermedad_id'], $f['desde'], $f['hasta'], 'departamento', 'establecimiento') : null,
             'registrosPnp' => Caso::registrosPnpExcluidos(['enfermedad_id' => $f['enfermedad_id'] ?: '', 'se_desde' => $f['desde'], 'se_hasta' => $f['hasta']], $usuario),
         ]);
     }
@@ -1089,6 +1092,13 @@ class ReportesController extends Controller
             $desde = [$inicio['anio'], $inicio['semana']];
             $hasta = [$actual['anio'], $actual['semana']];
         }
+        // Mapa (2026-12-15): siempre por departamento de la IPRESS y sin columnas;
+        // así la descarga en Excel del mapa es la misma tabla que se ve al costado.
+        $modo = in_array($texto('modo'), ['grafico', 'mapa'], true) ? $texto('modo') : 'tabla';
+        if ($modo === 'mapa') {
+            $filas = 'departamento';
+            $columnas = null;
+        }
         $etiquetaPeriodo = 'SE ' . $desde[1] . ($desde[0] !== $hasta[0] ? ' · ' . $desde[0] : '') . '–' . $hasta[1] . ' · ' . $hasta[0];
 
         return [
@@ -1099,7 +1109,7 @@ class ReportesController extends Controller
             'desde'           => $desde,
             'hasta'           => $hasta,
             'etiquetaPeriodo' => $etiquetaPeriodo,
-            'modo'            => $texto('modo') === 'grafico' ? 'grafico' : 'tabla',
+            'modo'            => $modo,
             // Tipo de gráfico pedido; la vista lo valida contra los que tienen
             // sentido para la agrupación (barras, líneas, dona, pirámide).
             'grafico'         => in_array($texto('grafico'), ['barras', 'lineas', 'dona', 'piramide'], true) ? $texto('grafico') : '',

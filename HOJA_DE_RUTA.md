@@ -11,6 +11,12 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > El siguiente parche se arma desde ahí:
 > `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only fe95f3c HEAD -- app public sql config)`.
 >
+> **Pendiente de subir (local, 15/12 noche):** vista **Mapa** en Reportes ›
+> Consolidado: departamentos coloreados por casos según la ubicación de la
+> IPRESS que notifica (`establecimiento.distrito_id`), con detalle por IPRESS
+> al pasar el cursor, tabla al costado y Excel; nueva dimensión «Departamento
+> de la IPRESS» en Filas. Dibujo en `public/img/mapa_peru.svg`. No requiere SQL.
+>
 > **Antes, servidor al día hasta `17ebfb6` (15/12/2026).** El usuario corrió en
 > phpMyAdmin los 4 SQL de abajo y subió `despliegue/parche_2026-12-15.zip`
 > (54 archivos desde `53e7987`, armado del árbol de trabajo). **Todo lo

@@ -19,7 +19,7 @@ $consulta = [
     'se_desde'      => $f['periodo'] === 'rango' ? $f['desde'][1] : '',
     'anio_hasta'    => $f['periodo'] === 'rango' ? $f['hasta'][0] : '',
     'se_hasta'      => $f['periodo'] === 'rango' ? $f['hasta'][1] : '',
-    'modo'          => $f['modo'] === 'grafico' ? 'grafico' : '',
+    'modo'          => $f['modo'] === 'tabla' ? '' : $f['modo'],
     'grafico'       => $f['grafico'],
 ];
 $url = fn(string $ruta, array $cambios = []) => $ruta . (($q = queryConPagina($consulta, $cambios)) !== '' ? '?' . $q : '');
@@ -147,7 +147,7 @@ $colorFila = function (string $k) use ($f): ?string {
   </div>
 <?php else: ?>
   <form method="get" action="/reportes" class="card reporte-filtros" id="filtrosReporte">
-    <?php if ($f['modo'] === 'grafico'): ?><input type="hidden" name="modo" value="grafico"><?php endif; ?>
+    <?php if ($f['modo'] !== 'tabla'): ?><input type="hidden" name="modo" value="<?= e($f['modo']) ?>"><?php endif; ?>
     <?php if ($f['grafico'] !== ''): ?><input type="hidden" name="grafico" value="<?= e($f['grafico']) ?>"><?php endif; ?>
     <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">Aplicar</button>
     <div class="rf">
@@ -159,6 +159,12 @@ $colorFila = function (string $k) use ($f): ?string {
         <?php endforeach; ?>
       </select></div>
     </div>
+    <?php if ($f['modo'] === 'mapa'): ?>
+    <div class="rf">
+      <span class="rf-label">Agrupado por</span>
+      <span class="periodo-txt">Departamento donde está la IPRESS</span>
+    </div>
+    <?php else: ?>
     <div class="rf rf-cruce">
       <div>
         <label for="rfFilas">Filas</label>
@@ -183,6 +189,7 @@ $colorFila = function (string $k) use ($f): ?string {
         </select></div>
       </div>
     </div>
+    <?php endif; ?>
     <div class="rf">
       <span class="rf-label">Periodo</span>
       <div class="rf-periodo">
@@ -228,6 +235,9 @@ $colorFila = function (string $k) use ($f): ?string {
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg>Tabla</a>
           <a href="<?= e($url('/reportes', ['modo' => 'grafico'])) ?>" class="<?= $f['modo'] === 'grafico' ? 'on' : '' ?>">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 20V10M11 20V4M17 20v-7"/></svg>Gráfico</a>
+          <?php // Mapa (2026-12-15): por departamento de la IPRESS; las filas quedan fijas. ?>
+          <a href="<?= e($url('/reportes', ['modo' => 'mapa', 'grafico' => ''])) ?>" class="<?= $f['modo'] === 'mapa' ? 'on' : '' ?>">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>Mapa</a>
         </nav>
         <?php if ($f['modo'] === 'grafico' && $c['total'] > 0 && count($tiposGrafico) > 1): ?>
           <nav class="seg-periodo vista-modo" aria-label="Tipo de gráfico">
@@ -246,6 +256,8 @@ $colorFila = function (string $k) use ($f): ?string {
 
     <?php if ($c['total'] === 0): ?>
       <div class="reporte-vacio"><b>No hay fichas para estos filtros</b>Prueba con otra enfermedad o amplía el rango de semanas.</div>
+    <?php elseif ($f['modo'] === 'mapa'): ?>
+      <?php require __DIR__ . '/mapa.php'; ?>
     <?php elseif ($f['modo'] === 'grafico'): ?>
       <?php
       $datosGrafico = [
