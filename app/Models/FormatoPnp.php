@@ -121,7 +121,10 @@ class FormatoPnp
                 // Nombre de la lista de vigilancia ("Dengue con señales de alarma"),
                 // no la descripción literal del catálogo CIE-10 del MINSA ("El dengue
                 // hemorrágico con señales de advertencia"), pedido de Epidemiología 14/12.
-                'diagnostico'     => (string) (Cie10Vigilancia::nombreDiagnostico($base['cie10']) ?? $fila['enfermedad']),
+                // Si la lista no tiene el código exacto (A92.8 cae en "Otras fiebres
+                // virales…"), el nombre de la opción de la ficha: "Mayaro" (2026-12-17).
+                'diagnostico'     => (string) (($base['diagnostico_opcion'] !== '' && !Cie10Vigilancia::tieneCodigo($base['cie10']) ? $base['diagnostico_opcion'] : null)
+                                        ?? Cie10Vigilancia::nombreDiagnostico($base['cie10']) ?? $fila['enfermedad']),
                 'anio'            => (int) $fila['anio_epi'],
                 'semana'          => (int) $fila['semana_epi'],
                 'mes'             => $meses[$semana],
@@ -327,10 +330,12 @@ class FormatoPnp
         $valor = fn(string $clave): string => (string) ($v[$clave]['valor'] ?? '');
 
         $cie10 = (string) ($fila['cie10_dx'] ?? '');
+        $nombreOpcion = '';
         if ($cie10 === '') {
             foreach ($v as $dato) {
-                if (preg_match('/\(CIE-10: ([A-Z0-9.]+)\)/', (string) $dato['etiqueta'], $m)) {
-                    $cie10 = $m[1];
+                if (preg_match('/^(.*?)\s*\(CIE-10: ([A-Z0-9.]+)\)/', (string) $dato['etiqueta'], $m)) {
+                    $cie10 = $m[2];
+                    $nombreOpcion = $m[1];
                 }
             }
         }
@@ -366,6 +371,8 @@ class FormatoPnp
             'lugar_localidad' => (string) $fila['lugar_contagio_localidad'],
             'direccion'     => trim(implode(' · ', array_filter([(string) $fila['direccion'], (string) $fila['distrito_residencia']]))),
             'cie10'         => $cie10,
+            // Nombre de la opción de la ficha ("Mayaro"), para la sábana.
+            'diagnostico_opcion' => $nombreOpcion,
             'tipo_dx'       => self::TIPO_DX[$fila['clasificacion']] ?? '',
             'protegido'     => $protegido,
             'inicio_sintomas' => (string) $fila['fecha_inicio_sintomas'],

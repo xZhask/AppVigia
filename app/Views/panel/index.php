@@ -23,7 +23,9 @@ $ambitoRed = $esJefeRed ? ' · ' . (\App\Core\Auth::usuario()['red_nombre'] ?? '
 <?php else:
   $m = $metricas;
   $actual = $periodo['actual'];
-  $consultaPanel = ['periodo' => $periodo['clave'] === '4' ? '' : $periodo['clave'], 'enfermedad' => $idElegida, 'red' => $redId ?? ''];
+  $consultaPanel = ['periodo' => $periodo['clave'] === '4' ? '' : $periodo['clave'], 'enfermedad' => $idElegida ?? '', 'red' => $redId ?? '',
+                    'cat' => \App\Models\Caso::parametroCategorias($categorias)];
+  $soloFichas = $categorias === ['FICHA'];
   $url = fn(array $cambios = []) => '/' . (($q = queryConPagina($consultaPanel, $cambios)) !== '' ? '?' . $q : '');
   $textoAnterior = $periodo['clave'] === 'anio' ? 'mismo periodo de ' . ($actual['anio'] - 1) : ($periodo['n'] === 1 ? 'SE anterior' : 'periodo anterior');
   $delta = function (int $hoy, int $antes): array {
@@ -60,24 +62,19 @@ $ambitoRed = $esJefeRed ? ' · ' . (\App\Core\Auth::usuario()['red_nombre'] ?? '
     </div>
   </div>
 
-  <?php if ($registrosPnp): ?>
-    <div class="panel-aviso">
-      <?php
-      // Los enlaces van a Reportes (el jefe de red no entra a Fichas), con el mismo periodo.
-      $periodoReporte = match ($periodo['clave']) {
-          'actual' => ['periodo' => 'rango', 'anio_desde' => $actual['anio'], 'se_desde' => $actual['semana'], 'anio_hasta' => $actual['anio'], 'se_hasta' => $actual['semana']],
-          'anio'   => [],
-          default  => ['periodo' => $periodo['clave']],
-      };
-      $registrosPnp = array_map(fn(array $r) => $r + ['href' => '/reportes?' . http_build_query(['enfermedad_id' => $r['id']] + $periodoReporte)], $registrosPnp);
-      require __DIR__ . '/../partials/aviso-registros-pnp.php';
-      ?>
-    </div>
-  <?php endif; ?>
+  <div class="panel-categorias">
+    <?php
+    // Badges (2026-12-17): qué cuentan el total, la tabla de enfermedades, la
+    // clasificación y la oportunidad. Investigación y validación son de fichas.
+    $categoriasElegidas = $categorias;
+    $urlCategorias = fn(string $cat): string => $url(['cat' => $cat, 'enfermedad' => '']);
+    require __DIR__ . '/../partials/categorias-conteo.php';
+    ?>
+  </div>
 
   <div class="grid metrics" style="margin-bottom:16px">
     <a class="card metric metric-enlace"<?= $urlFichasPeriodo ? ' href="' . e($urlFichasPeriodo) . '"' : '' ?>>
-      <div class="eyebrow">Fichas · <?= e($periodo['corta']) ?></div>
+      <div class="eyebrow"><?= $soloFichas ? 'Fichas' : 'Notificaciones' ?> · <?= e($periodo['corta']) ?></div>
       <div class="metric-val"><?= number_format($m['fichas'], 0, ',', ' ') ?></div>
       <div class="metric-meta"><span class="delta <?= $claseFichas ?>"><?= $textoFichas ?></span> vs. <?= e($textoAnterior) ?> (<?= $m['fichas_ant'] ?>)</div>
     </a>
@@ -156,6 +153,12 @@ $ambitoRed = $esJefeRed ? ' · ' . (\App\Core\Auth::usuario()['red_nombre'] ?? '
 
     <!-- Curva + inmediatas -->
     <div class="tb-c7 pila">
+      <?php if ($curva === null): ?>
+      <div class="card tarjeta" id="curva">
+        <div class="tarjeta-cab"><div><h3>Curva epidemiológica</h3></div></div>
+        <p class="vacio-tarjeta">No hay notificaciones de lo que marcan los badges en este periodo.</p>
+      </div>
+      <?php else: ?>
       <div class="card tarjeta" id="curva">
         <?php
         $c = $curva;
@@ -236,6 +239,7 @@ $ambitoRed = $esJefeRed ? ' · ' . (\App\Core\Auth::usuario()['red_nombre'] ?? '
           <?php endif; ?>
         </p>
       </div>
+      <?php endif; ?>
 
       <div class="card tarjeta">
         <div class="tarjeta-cab"><div><h3>Notificaciones inmediatas recientes</h3></div><div class="spacer"></div><?php if (!$esJefeRed): ?><a class="enlace-cab" href="/casos?pestana=TODAS&amp;periodo=todo">Ver fichas →</a><?php endif; ?></div>
@@ -277,7 +281,7 @@ $ambitoRed = $esJefeRed ? ' · ' . (\App\Core\Auth::usuario()['red_nombre'] ?? '
         <div class="spacer"></div>
         <?php if ($redes): ?>
           <form method="get" action="/#cumplimiento" class="filtro-red">
-            <?php foreach (['periodo' => $consultaPanel['periodo'], 'enfermedad' => $idElegida] as $k => $v): if ($v !== '' && $v !== null): ?><input type="hidden" name="<?= $k ?>" value="<?= e((string) $v) ?>"><?php endif; endforeach; ?>
+            <?php foreach (['periodo' => $consultaPanel['periodo'], 'enfermedad' => $idElegida, 'cat' => $consultaPanel['cat']] as $k => $v): if ($v !== '' && $v !== null): ?><input type="hidden" name="<?= $k ?>" value="<?= e((string) $v) ?>"><?php endif; endforeach; ?>
             <div class="filtro-caja"><select name="red" aria-label="Macrorregión / red" onchange="this.form.submit()">
               <option value="">Todas las macrorregiones / redes</option>
               <?php foreach ($redes as $red): ?><option value="<?= (int) $red['id'] ?>" <?= seleccionado((string) $redId, $red['id']) ?>><?= e($red['nombre']) ?></option><?php endforeach; ?>
@@ -336,7 +340,7 @@ $ambitoRed = $esJefeRed ? ' · ' . (\App\Core\Auth::usuario()['red_nombre'] ?? '
     <div class="tb-c4 pila">
       <div class="card tarjeta">
         <?php $totalClas = array_sum($clasificacion); ?>
-        <div class="tarjeta-cab"><div><h3>Clasificación de casos</h3><div class="sub"><?= $totalClas ?> ficha<?= $totalClas === 1 ? '' : 's' ?> · <?= e($periodo['etiqueta']) ?></div></div></div>
+        <div class="tarjeta-cab"><div><h3>Clasificación de casos</h3><div class="sub"><?= $totalClas ?> <?= $soloFichas ? 'ficha' . ($totalClas === 1 ? '' : 's') : 'notificaci' . ($totalClas === 1 ? 'ón' : 'ones') ?> · <?= e($periodo['etiqueta']) ?></div></div></div>
         <div class="barra-apilada" role="img" aria-label="Distribución por clasificación">
           <?php if ($totalClas === 0): ?><span style="flex:1;background:var(--line-2)"></span><?php endif; ?>
           <?php foreach ($clasificacion as $codigo => $total): if ($total > 0): $dc = datosClasificacion($codigo); ?>

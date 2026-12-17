@@ -161,10 +161,16 @@
                 "Dengue con signos de alarma (CIE-10: A97.1)",
                 "Dengue grave (CIE-10: A97.2)",
                 "Chikungunya (CIE-10: A92.0)",
-                "Chikungunya grave (CIE-10: A92.5)",
-                "Zika (CIE-10: U06.9)",
+                "Chikungunya grave (CIE-10: A92.G)",
+                "Zika (CIE-10: A92.5)",
+                "Zika en gestantes (CIE-10: U06.G)",
+                "Recién nacido expuesto a Zika (CIE-10: U06.E)",
+                "Síndrome congénito asociado a Zika (CIE-10: P35.4)",
+                "Mayaro (CIE-10: A92.8)",
+                "Oropouche (CIE-10: A93.0)",
                 "Otras arbovirosis"
               ],
+              "_nota_codigos_2026_12_17": "Códigos y opciones del Área de Epidemiología PNP (imagen del 17/12, decisión del usuario): Chikungunya grave pasa de A92.5 a A92.G y Zika de U06.9 a A92.5; se agregan Zika en gestantes, recién nacido expuesto a Zika, síndrome congénito asociado a Zika, Mayaro y Oropouche. Los casos ya registrados se pasan al valor nuevo con sql/migraciones/set_a97_arbovirus.php.",
               "_nota_fiebre_amarilla": "2026-10-30 (decisión del usuario: \"si tiene su ficha propia, esa es la que manda\"): se quitó la opción \"Fiebre amarilla (CIE-10: A95)\" y, con ella, a97_clasificacion_fiebre_amarilla y sus 4 reglas_campos. Fiebre amarilla se notifica solo en su ficha A95; tenerla en las dos hacía que un mismo caso pudiera sumar en dos filas de los reportes. En bases con casos lo aplica sql/migraciones/set_a97_sin_fiebre_amarilla.php.",
               "_nota_cie10": "2026-08-14 (pedido del usuario, mismo patrón que b05_enfermedad_notificada: \"Sarampión (CIE-10: B05)\"): códigos tomados del encabezado del propio PDF de A97 (pág. 49, \"CIE 10: dengue sin signos (A97.0) dengue con signos de alarma(A97.1) dengue grave(A97.2) Chikungunya(A92.0) Chikungunya Grave(A92.5) Zika (U06.9)\"). Fiebre amarilla no viene en ese encabezado -- se usó A95, el mismo CIE10 que ya tiene su propia ficha en este sistema (fila 6, \"Fiebre amarilla\"). \"Otras arbovirosis\" se dejó SIN código, igual que \"Otras febriles eruptivas\" en b05_enfermedad_notificada (catch-all sin CIE10 específico verificable). IMPORTANTE: cambiar estas etiquetas cambia el valor interno (slug) que dependen a97_clasificacion/_zika/_fiebre_amarilla/a97_otras_arbovirosis_especificar -- sus valor_activador se actualizaron en la misma pasada, ver esos campos más abajo."
             }
@@ -526,7 +532,7 @@
                 "Descartado"
               ],
               "depende_de": "Enfermedad / evento a notificar",
-              "valor_activador": "DENGUE_SIN_SIGNOS_DE_ALARMA_CIE_10_A97_0,DENGUE_CON_SIGNOS_DE_ALARMA_CIE_10_A97_1,DENGUE_GRAVE_CIE_10_A97_2,CHIKUNGUNYA_CIE_10_A92_0,CHIKUNGUNYA_GRAVE_CIE_10_A92_5"
+              "valor_activador": "DENGUE_SIN_SIGNOS_DE_ALARMA_CIE_10_A97_0,DENGUE_CON_SIGNOS_DE_ALARMA_CIE_10_A97_1,DENGUE_GRAVE_CIE_10_A97_2,CHIKUNGUNYA_CIE_10_A92_0,CHIKUNGUNYA_GRAVE_CIE_10_A92_G,MAYARO_CIE_10_A92_8,OROPOUCHE_CIE_10_A93_0"
             },
             {
               "clave": "a97_clasificacion_zika",
@@ -539,7 +545,7 @@
                 "Descartado"
               ],
               "depende_de": "Enfermedad / evento a notificar",
-              "valor_activador": "ZIKA_CIE_10_U06_9"
+              "valor_activador": "ZIKA_CIE_10_A92_5,ZIKA_EN_GESTANTES_CIE_10_U06_G,RECIEN_NACIDO_EXPUESTO_A_ZIKA_CIE_10_U06_E,SINDROME_CONGENITO_ASOCIADO_A_ZIKA_CIE_10_P35_4"
             },
             {
               "clave": "a97_otras_arbovirosis_especificar",

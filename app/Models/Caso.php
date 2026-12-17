@@ -80,9 +80,10 @@ class Caso extends Model
         if (!empty($filtros['enfermedad_id'])) {
             $condiciones[] = 'c.enfermedad_id = :enfermedad_id';
             $parametros['enfermedad_id'] = (int) $filtros['enfermedad_id'];
-        } elseif (!empty($filtros['solo_registros'])) {
-            // Para contar lo que se deja fuera (registrosPnpExcluidos).
-            $condiciones[] = "e.modalidad = 'REGISTRO'";
+        } elseif (!empty($filtros['categorias'])) {
+            // Panel y Reportes con «Todas» (2026-12-17): fichas, registro PNP
+            // y febriles juntos, cada uno con su badge (Caso::CATEGORIAS).
+            $condiciones[] = self::condicionCategorias($filtros['categorias']);
         } elseif (empty($filtros['incluir_registros'])) {
             // Registros PNP (2026-10-21): no son casos de una enfermedad con
             // ficha y no suman en el panel ni en el consolidado salvo que se
@@ -157,30 +158,96 @@ class Caso extends Model
     }
 
     /**
-     * Aviso de "Enfermedad: todas" (2026-11-24): los registros PNP que esa
-     * opción deja fuera, con los mismos filtros (búsqueda, red,
-     * establecimiento, periodo y alcance), sin anuladas. Con $usuario se
-     * aplica Caso::alcance (Panel, Reportes); sin él, los filtros ya traen la
-     * privacidad (listado de Fichas). Vacío si ya se eligió una enfermedad.
-     *
-     * @return list<array{id: int, nombre: string, n: int}>
+     * Qué cuentan el Panel y Reportes con «Todas las enfermedades»
+     * (2026-12-17; antes solo fichas, con un aviso de los registros que
+     * quedaban fuera). Cada una es un badge que se prende o apaga; por
+     * defecto, las tres. El formulario diario de EDAs e IRAs no entra: son
+     * cantidades por día, sin paciente. REG-NOV nunca (no es vigilancia).
      */
-    public static function registrosPnpExcluidos(array $filtros, ?array $usuario = null): array
+    public const CATEGORIAS = [
+        'FICHA'   => 'Fichas',
+        'REG-PNP' => 'Registro PNP',
+        'REG-FEB' => 'Febriles',
+    ];
+
+    /**
+     * Categorías elegidas a partir de ?cat=FICHA,REG-PNP. Sin el parámetro, o
+     * si no trae ninguna válida, todas.
+     *
+     * @return list<string>
+     */
+    public static function leerCategorias(mixed $valor): array
     {
-        if (!empty($filtros['enfermedad_id'])) {
-            return [];
+        $elegidas = is_string($valor) ? array_values(array_intersect(array_keys(self::CATEGORIAS), explode(',', $valor))) : [];
+
+        return $elegidas ?: array_keys(self::CATEGORIAS);
+    }
+
+    /** Valor de ?cat= para una lista de categorías ('' = todas, el de siempre). */
+    public static function parametroCategorias(array $categorias): string
+    {
+        $categorias = array_values(array_intersect(array_keys(self::CATEGORIAS), $categorias));
+
+        return count($categorias) === count(self::CATEGORIAS) ? '' : implode(',', $categorias);
+    }
+
+    /** "Fichas y febriles" para títulos y el Excel. */
+    public static function textoCategorias(array $categorias): string
+    {
+        $nombres = [];
+        foreach (self::CATEGORIAS as $clave => $nombre) {
+            if (in_array($clave, $categorias, true)) {
+                $nombres[] = $nombres ? mb_strtolower(mb_substr($nombre, 0, 1)) . mb_substr($nombre, 1) : $nombre;
+            }
         }
-        $filtros['solo_registros'] = true;
-        [$condiciones, $parametros] = $usuario !== null ? self::alcance($usuario, $filtros) : self::condicionesListado($filtros);
+        $ultimo = array_pop($nombres);
+
+        return $nombres ? implode(', ', $nombres) . ' y ' . $ultimo : (string) $ultimo;
+    }
+
+    /** Condición sobre el alias e; las claves salen de CATEGORIAS (sin marcadores). */
+    private static function condicionCategorias(array $categorias): string
+    {
+        $partes = [];
+        if (in_array('FICHA', $categorias, true)) {
+            $partes[] = "e.modalidad = 'FICHA'";
+        }
+        $registros = array_values(array_intersect(['REG-PNP', 'REG-FEB'], $categorias));
+        if ($registros) {
+            $partes[] = "e.cie10 IN ('" . implode("', '", $registros) . "')";
+        }
+
+        return $partes ? '(' . implode(' OR ', $partes) . ')' : '1 = 0';
+    }
+
+    /**
+     * Cuántos hay de cada categoría con los mismos filtros (periodo y alcance
+     * del usuario), sin anuladas: el número de cada badge.
+     *
+     * @return array<string, int> clave de CATEGORIAS => n
+     */
+    public static function conteoPorCategoria(array $usuario, array $filtros): array
+    {
+        $filtros['categorias'] = array_keys(self::CATEGORIAS);
+        unset($filtros['enfermedad_id']);
+        [$condiciones, $parametros] = self::alcance($usuario, $filtros);
         $condiciones[] = 'c.anulado = 0';
+        // Agrupado por las columnas (no por un alias: «categoria» choca con
+        // establecimiento.categoria, y MariaDB pide el GROUP BY completo).
         $consulta = Database::conexion()->prepare(
-            'SELECT e.id, e.nombre, COUNT(*) AS n ' . self::FROM_LISTADO . '
-              WHERE ' . implode(' AND ', $condiciones) . '
-           GROUP BY e.id, e.nombre ORDER BY n DESC, e.nombre'
+            'SELECT e.modalidad, e.cie10, COUNT(*) AS n ' . self::FROM_LISTADO . '
+              WHERE ' . implode(' AND ', $condiciones) . ' GROUP BY e.modalidad, e.cie10'
         );
         $consulta->execute($parametros);
+        $conteo = array_fill_keys(array_keys(self::CATEGORIAS), 0);
+        foreach ($consulta->fetchAll() as $fila) {
+            $clave = $fila['modalidad'] === 'FICHA' ? 'FICHA' : (string) $fila['cie10'];
+            if (isset($conteo[$clave])) {
+                $conteo[$clave] += (int) $fila['n'];
+            }
+        }
 
-        return array_map(fn(array $fila) => ['id' => (int) $fila['id'], 'nombre' => (string) $fila['nombre'], 'n' => (int) $fila['n']], $consulta->fetchAll());
+        return $conteo;
     }
 
     /**

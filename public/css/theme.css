@@ -153,7 +153,7 @@
   .chip{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:500;padding:3px 10px 3px 8px;border-radius:20px;border:1px solid var(--line);background:#fff;color:var(--ink-2);white-space:nowrap}
   .chip .dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
   .dot-sos{background:var(--s-sospechoso)} .dot-pro{background:var(--s-probable)}
-  .dot-con{background:var(--s-confirmado)} .dot-des{background:var(--s-descartado)}
+  .dot-con{background:var(--s-confirmado)} .dot-des{background:var(--s-descartado)} .dot-sin{background:var(--faint)}
   .state{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
   .state .dot{width:6px;height:6px;border-radius:50%}
   .st-open{background:var(--accent)} .st-val{background:var(--s-sospechoso)} .st-closed{background:var(--faint)}
@@ -278,6 +278,7 @@
   html[data-theme="dark"]{--cat1:#3987E5;--cat2:#D95926;--cat3:#199E70;--cat4:#C98500;--cat5:#D55181;--cat6:#2FA82F;--cat7:#9085E9;--cat8:#E66767}
   .reporte-pestanas{margin-bottom:16px}
   .reporte-filtros{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1.5fr);gap:12px 16px;align-items:end;padding:14px 16px;margin-bottom:16px;position:relative}
+  .reporte-filtros.con-dx{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr) minmax(0,1.5fr)}
   .rf label,.rf .rf-label{display:block;font-size:10.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--faint);font-weight:600;margin-bottom:6px}
   .rf-cruce{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px;align-items:end}
   .intercambiar{height:38px;width:36px;display:grid;place-items:center;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--muted)}
@@ -352,11 +353,16 @@
   .dona-leyenda em{font-style:normal;font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted);text-align:right}
   .formatos{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px}
   .formato{padding:20px}
+  .formatos-grupo + .formatos-grupo{margin-top:30px}
+  .formatos-grupo-cab{margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  .formatos-grupo-cab h2{margin:0;font-size:16px;color:var(--ink);display:flex;align-items:center;gap:8px}
+  .formatos-grupo-cab .cnt{font-size:11px;font-weight:500;color:var(--faint)}
+  .formatos-grupo-cab p{margin:3px 0 0;color:var(--ink-2);font-size:13px}
   .codigo-formato{font-size:11.5px;color:var(--accent-deep);background:var(--accent-soft);border-radius:5px;padding:2px 7px}
   .formato h3{margin:10px 0 6px;font-size:15.5px;line-height:1.35;color:var(--ink)}
   .formato p{margin:0 0 14px;color:var(--ink-2);font-size:13px}
-  @media (max-width:1100px){.reporte-filtros{grid-template-columns:1fr 1fr}.reporte-filtros .rf:last-child{grid-column:1/-1}}
-  @media (max-width:760px){.reporte-filtros,.rf-cruce{grid-template-columns:1fr}.intercambiar{display:none}.formatos{grid-template-columns:1fr}}
+  @media (max-width:1100px){.reporte-filtros,.reporte-filtros.con-dx{grid-template-columns:1fr 1fr}.reporte-filtros .rf:last-child{grid-column:1/-1}}
+  @media (max-width:760px){.reporte-filtros,.reporte-filtros.con-dx,.rf-cruce{grid-template-columns:1fr}.intercambiar{display:none}.formatos{grid-template-columns:1fr}}
   @media print{
     .sidebar,.topbar,.pestanas,.reporte-filtros,.reporte-acciones,.page-head .page-desc{display:none!important}
     .main,.view{margin:0!important;padding:0!important;max-width:none!important}
@@ -1943,8 +1949,14 @@ html[data-theme="dark"] #buscandoPacienteHint[data-estado=falta]{color:#F2A766}
 #buscandoPacienteHint[hidden]{display:none}
 
 /* Aviso de "Enfermedad: todas" (2026-11-24): registros PNP que quedan fuera de las cifras. */
-.aviso-registros{display:flex;gap:9px;align-items:flex-start;background:var(--surface-2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:9px 12px;font-size:12.5px;line-height:1.5;color:var(--ink-2)}
-.aviso-registros svg{flex:none;color:var(--accent);margin-top:2px}
-.aviso-registros a{color:var(--accent);font-weight:500;text-decoration:underline;text-underline-offset:2px}
-.panel-aviso{margin-bottom:16px}
-.reporte-aviso{margin-top:10px;max-width:760px}
+/* Badges de «Todas las enfermedades» (2026-12-17): qué se cuenta, combinables. */
+.categorias-conteo{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.categorias-label{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);margin-right:2px}
+.conteo.categoria{cursor:pointer}
+.conteo.categoria .caja{width:14px;height:14px;border-radius:4px;border:1.5px solid var(--line);display:inline-flex;align-items:center;justify-content:center;color:#fff;flex:none}
+.conteo.categoria.on .caja{background:var(--accent);border-color:var(--accent)}
+.conteo.categoria:not(.on){color:var(--faint)}
+.conteo.categoria:not(.on) b{color:var(--faint)}
+.conteo.categoria.fija{cursor:default}
+.panel-categorias{margin:-4px 0 16px}
+.panel-categorias .categorias-conteo{margin-top:0}

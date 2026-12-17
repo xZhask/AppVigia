@@ -12,6 +12,7 @@ use App\Models\FormatoPnp;
 $f = $filtros;
 $consulta = [
     'enfermedad_id' => $f['enfermedad_id'] ?? '',
+    'dx'            => $f['diagnostico'] ?? '',
     'filas'         => $f['filas'],
     'columnas'      => $f['columnas'] ?? 'ninguna',
     'periodo'       => $f['periodo'] === 'anio' ? '' : $f['periodo'],
@@ -21,6 +22,7 @@ $consulta = [
     'se_hasta'      => $f['periodo'] === 'rango' ? $f['hasta'][1] : '',
     'modo'          => $f['modo'] === 'tabla' ? '' : $f['modo'],
     'grafico'       => $f['grafico'],
+    'cat'           => \App\Models\Caso::parametroCategorias($f['categorias']),
 ];
 $url = fn(string $ruta, array $cambios = []) => $ruta . (($q = queryConPagina($consulta, $cambios)) !== '' ? '?' . $q : '');
 $variosAnios = $f['desde'][0] !== $f['hasta'][0];
@@ -32,6 +34,9 @@ foreach ($c['filas'] as $fila) {
 }
 $sombra = fn(int $v) => $v ? 'background-color:color-mix(in srgb,var(--accent) ' . round(6 + 30 * $v / $maxCelda) . '%,transparent)' : '';
 $colorColumna = function (string $k, int $i) use ($f): string {
+    if ($k === Consolidado::SIN_CLASIFICACION) {
+        return 'var(--faint)';
+    }
     if ($f['columnas'] === 'clasificacion') {
         return datosClasificacion($k)['color'];
     }
@@ -60,7 +65,7 @@ $iconoGrafico = [
 // Color propio de cada porción de la dona cuando la categoría lo tiene; el
 // resto lo reparte grafico-reporte.js por orden de tamaño.
 $colorFila = function (string $k) use ($f): ?string {
-    if ($k === 'SIN_DATO') {
+    if ($k === 'SIN_DATO' || $k === Consolidado::SIN_CLASIFICACION) {
         return 'var(--faint)';
     }
     if ($f['filas'] === 'clasificacion') {
@@ -85,77 +90,66 @@ $colorFila = function (string $k) use ($f): ?string {
 </nav>
 
 <?php if ($pestana === 'formatos'): ?>
-  <div class="formatos">
-    <div class="card formato">
-      <span class="codigo-formato mono">Z21 · Planilla</span>
-      <h3><?= e(RegistroBusquedaActivaVih::NOMBRE) ?></h3>
-      <p>Se arma con las fichas «Gestante con VIH y niño expuesto» del periodo.</p>
-      <a class="btn btn-primary" href="/reportes/busqueda-activa-vih">Abrir planilla</a>
-    </div>
-    <div class="card formato">
-      <span class="codigo-formato mono">P96 · Listado semanal</span>
-      <h3><?= e(ListadoMuerteFetalNeonatal::NOMBRE) ?></h3>
-      <p>Listado semanal de la ficha «Muerte fetal y neonatal», con la notificación de semana sin casos.</p>
-      <a class="btn btn-primary" href="/reportes/muerte-fetal-neonatal">Abrir listado</a>
-    </div>
-    <?php // Formatos del Área de Epidemiología PNP (2026-10-21). ?>
-    <div class="card formato">
-      <span class="codigo-formato mono">PNP · Registro semanal</span>
-      <h3><?= e(FormatoPnp::INDIVIDUAL) ?></h3>
-      <p>Fichas MINSA y registros de otras enfermedades de la semana, con el formato del Área de Epidemiología PNP.</p>
-      <a class="btn btn-primary" href="/reportes/registro-individual">Abrir registro</a>
-    </div>
-    <div class="card formato">
-      <span class="codigo-formato mono">PNP · VIH/SIDA</span>
-      <h3><?= e(FormatoPnp::VIH) ?></h3>
-      <p>El mismo registro para VIH/SIDA y gestante con VIH / niño expuesto, con las iniciales del paciente.</p>
-      <a class="btn btn-primary" href="/reportes/registro-individual-vih">Abrir registro</a>
-    </div>
-    <div class="card formato">
-      <span class="codigo-formato mono">PNP · Consolidado semanal</span>
-      <h3><?= e(App\Models\ConsolidadoPnp::NOMBRE) ?></h3>
-      <p>EDA, cólera, IRA, neumonía, SOB y asma de la semana: desde la SE 49, del formulario diario de EDAs e IRAs.</p>
-      <a class="btn btn-primary" href="/reportes/consolidado-pnp">Abrir consolidado</a>
-    </div>
-    <?php // EDAs e IRAs para NOTI (CDC-MINSA), 2026-11-26. ?>
-    <div class="card formato">
-      <span class="codigo-formato mono">NOTI · EDAs e IRAs</span>
-      <h3><?= e(App\Models\ConsolidadoPnp::NOTI) ?></h3>
-      <p>Las casillas de los formularios semanales de NOTI, sumadas de los días del formulario de EDAs e IRAs, para copiarlas.</p>
-      <a class="btn btn-primary" href="/reportes/noti">Abrir formato</a>
-    </div>
-    <div class="card formato">
-      <span class="codigo-formato mono">PNP · Registro diario</span>
-      <h3><?= e(FormatoPnp::FEBRILES) ?></h3>
-      <p>Pacientes febriles atendidos, por día o por semana.</p>
-      <a class="btn btn-primary" href="/reportes/febriles">Abrir registro</a>
-    </div>
-    <?php // Base de laboratorio (2026-12-17), como la del Hospital Central LNS. ?>
-    <div class="card formato">
-      <span class="codigo-formato mono">Laboratorio · Base</span>
-      <h3><?= e(App\Models\BaseLaboratorio::NOMBRE) ?></h3>
-      <p>Una fila por muestra, con su resultado, la hospitalización y la entrega del resultado. Incluye los descartados.</p>
-      <a class="btn btn-primary" href="/reportes/base-laboratorio">Abrir base</a>
-    </div>
-    <?php if (\App\Core\Auth::tieneRol('ADMIN')): ?>
-      <div class="card formato">
-        <span class="codigo-formato mono">DIRSAPOL · Sábana</span>
-        <h3>Sábana individual de notificación epidemiológica</h3>
-        <p>Un caso por fila, de todas las IPRESS, por año o rango de semanas, para Epidemiología DIRSAPOL.</p>
-        <a class="btn btn-primary" href="/reportes/sabana-individual">Abrir sábana</a>
+  <?php
+  // Formatos por grupo (2026-12-17, pedido del usuario: "que no se confunda
+  // entre enfermedades y consolidados o datas generales").
+  $esAdmin = \App\Core\Auth::tieneRol('ADMIN');
+  $gruposFormatos = [
+      [
+          'titulo' => 'De una enfermedad',
+          'desc'   => 'Formatos que se arman con las fichas de una sola enfermedad o evento.',
+          'tarjetas' => [
+              ['Z21 · Planilla', RegistroBusquedaActivaVih::NOMBRE, 'Se arma con las fichas «Gestante con VIH y niño expuesto» del periodo.', '/reportes/busqueda-activa-vih', 'Abrir planilla'],
+              ['PNP · VIH/SIDA', FormatoPnp::VIH, 'El registro semanal para VIH/SIDA y gestante con VIH / niño expuesto, con las iniciales del paciente.', '/reportes/registro-individual-vih', 'Abrir registro'],
+              ['P96 · Listado semanal', ListadoMuerteFetalNeonatal::NOMBRE, 'Listado semanal de la ficha «Muerte fetal y neonatal», con la notificación de semana sin casos.', '/reportes/muerte-fetal-neonatal', 'Abrir listado'],
+              ['PNP · Registro diario', FormatoPnp::FEBRILES, 'Pacientes febriles atendidos, por día o por semana.', '/reportes/febriles', 'Abrir registro'],
+          ],
+      ],
+      [
+          'titulo' => 'Notificación de la semana',
+          'desc'   => 'Lo que se envía cada semana: todas las enfermedades notificadas y los conteos de EDAs e IRAs.',
+          'tarjetas' => [
+              ['PNP · Registro semanal', FormatoPnp::INDIVIDUAL, 'Fichas MINSA y registros de otras enfermedades de la semana, con el formato del Área de Epidemiología PNP.', '/reportes/registro-individual', 'Abrir registro'],
+              ['PNP · Consolidado semanal', App\Models\ConsolidadoPnp::NOMBRE, 'EDA, cólera, IRA, neumonía, SOB y asma de la semana: desde la SE 49, del formulario diario de EDAs e IRAs.', '/reportes/consolidado-pnp', 'Abrir consolidado'],
+              ['NOTI · EDAs e IRAs', App\Models\ConsolidadoPnp::NOTI, 'Las casillas de los formularios semanales de NOTI, sumadas de los días del formulario de EDAs e IRAs, para copiarlas.', '/reportes/noti', 'Abrir formato'],
+          ],
+      ],
+      [
+          'titulo' => 'Bases de datos',
+          'desc'   => 'Datos generales en Excel, una fila por caso, muestra o conteo, para análisis.',
+          'tarjetas' => array_merge(
+              [['Laboratorio · Base', App\Models\BaseLaboratorio::NOMBRE, 'Una fila por muestra, con su resultado, la hospitalización y la entrega del resultado. Incluye los descartados.', '/reportes/base-laboratorio', 'Abrir base']],
+              $esAdmin ? [
+                  ['DIRSAPOL · Sábana', 'Sábana individual de notificación epidemiológica', 'Un caso por fila, de todas las IPRESS, por año o rango de semanas, para Epidemiología DIRSAPOL.', '/reportes/sabana-individual', 'Abrir sábana'],
+                  ['DIRSAPOL · Sábana', 'Sábana consolidada de EDA e IRA', 'EDA, IRA, neumonía, SOB y asma de todas las IPRESS, contados por semana, establecimiento, condición, diagnóstico y edad.', '/reportes/sabana-consolidada', 'Abrir sábana'],
+              ] : []
+          ),
+      ],
+  ];
+  ?>
+  <?php foreach ($gruposFormatos as $grupo): ?>
+    <section class="formatos-grupo">
+      <div class="formatos-grupo-cab">
+        <h2><?= e($grupo['titulo']) ?><span class="cnt mono"><?= count($grupo['tarjetas']) ?></span></h2>
+        <p><?= e($grupo['desc']) ?></p>
       </div>
-      <div class="card formato">
-        <span class="codigo-formato mono">DIRSAPOL · Sábana</span>
-        <h3>Sábana consolidada de EDA e IRA</h3>
-        <p>EDA, IRA, neumonía, SOB y asma de todas las IPRESS, contados por semana, establecimiento, condición, diagnóstico y edad.</p>
-        <a class="btn btn-primary" href="/reportes/sabana-consolidada">Abrir sábana</a>
+      <div class="formatos">
+        <?php foreach ($grupo['tarjetas'] as [$codigo, $nombre, $texto, $enlace, $boton]): ?>
+          <div class="card formato">
+            <span class="codigo-formato mono"><?= e($codigo) ?></span>
+            <h3><?= e($nombre) ?></h3>
+            <p><?= e($texto) ?></p>
+            <a class="btn btn-primary" href="<?= e($enlace) ?>"><?= e($boton) ?></a>
+          </div>
+        <?php endforeach; ?>
       </div>
-    <?php endif; ?>
-  </div>
+    </section>
+  <?php endforeach; ?>
 <?php else: ?>
-  <form method="get" action="/reportes" class="card reporte-filtros" id="filtrosReporte">
+  <form method="get" action="/reportes" class="card reporte-filtros<?= $opcionesDiagnostico ? ' con-dx' : '' ?>" id="filtrosReporte">
     <?php if ($f['modo'] !== 'tabla'): ?><input type="hidden" name="modo" value="<?= e($f['modo']) ?>"><?php endif; ?>
     <?php if ($f['grafico'] !== ''): ?><input type="hidden" name="grafico" value="<?= e($f['grafico']) ?>"><?php endif; ?>
+    <?php if ($consulta['cat'] !== ''): ?><input type="hidden" name="cat" value="<?= e($consulta['cat']) ?>"><?php endif; ?>
     <button type="submit" class="sr-only" tabindex="-1" aria-hidden="true">Aplicar</button>
     <div class="rf">
       <label for="rfEnf">Enfermedad</label>
@@ -166,6 +160,18 @@ $colorFila = function (string $k) use ($f): ?string {
         <?php endforeach; ?>
       </select></div>
     </div>
+    <?php // Diagnóstico (2026-12-17): las formas que separa la ficha (dengue, zika…), para el mapa y el resto. ?>
+    <?php if ($opcionesDiagnostico): ?>
+    <div class="rf">
+      <label for="rfDx">Diagnóstico</label>
+      <div class="filtro-caja"><select id="rfDx" name="dx" data-auto>
+        <option value="">Todos los diagnósticos</option>
+        <?php foreach ($opcionesDiagnostico as $op): ?>
+          <option value="<?= e($op['valor']) ?>" <?= seleccionado((string) ($f['diagnostico'] ?? ''), $op['valor']) ?>><?= $op['nivel'] ? '&nbsp;&nbsp;&nbsp;' : '' ?><?= e($op['etiqueta']) ?><?= count($op['codigos']) === 1 && !str_starts_with($op['valor'], 'FICHA:') ? ' · ' . e($op['valor']) : '' ?></option>
+        <?php endforeach; ?>
+      </select></div>
+    </div>
+    <?php endif; ?>
     <?php if ($f['modo'] === 'mapa'): ?>
     <div class="rf">
       <span class="rf-label">Agrupado por</span>
@@ -224,16 +230,17 @@ $colorFila = function (string $k) use ($f): ?string {
     <div class="reporte-cab">
       <div>
         <h2><?= e($titulo) ?></h2>
-        <p><?= number_format($c['total'], 0, ',', ' ') ?> ficha<?= $c['total'] === 1 ? '' : 's' ?> · excluye fichas anuladas<?= $esRegistrador ? ' · solo tu establecimiento' : e($ambitoRed) ?></p>
-        <?php if ($registrosPnp): ?>
-          <div class="reporte-aviso">
-            <?php
-            // Cada enlace elige ese registro como enfermedad, con el mismo periodo y cruce.
-            $registrosPnp = array_map(fn(array $r) => $r + ['href' => $url('/reportes', ['enfermedad_id' => $r['id']])], $registrosPnp);
-            require __DIR__ . '/../partials/aviso-registros-pnp.php';
-            ?>
-          </div>
-        <?php endif; ?>
+        <?php
+        // «Todas» cuenta fichas, registro PNP y febriles (2026-12-17); con una
+        // enfermedad elegida, lo que ella sea.
+        $unidad = $enfermedad && ($enfermedad['modalidad'] ?? 'FICHA') === 'FICHA' ? ['ficha', 'fichas'] : ['notificación', 'notificaciones'];
+        ?>
+        <p><?= number_format($c['total'], 0, ',', ' ') ?> <?= $c['total'] === 1 ? $unidad[0] : $unidad[1] ?> · excluye anuladas<?= $esRegistrador ? ' · solo tu establecimiento' : e($ambitoRed) ?></p>
+        <?php if ($conteoCategorias !== null):
+            $categoriasElegidas = $f['categorias'];
+            $urlCategorias = fn(string $cat): string => $url('/reportes', ['cat' => $cat]);
+            require __DIR__ . '/../partials/categorias-conteo.php';
+        endif; ?>
       </div>
       <div class="spacer"></div>
       <div class="reporte-acciones">
@@ -262,7 +269,7 @@ $colorFila = function (string $k) use ($f): ?string {
     </div>
 
     <?php if ($c['total'] === 0): ?>
-      <div class="reporte-vacio"><b>No hay fichas para estos filtros</b>Prueba con otra enfermedad o amplía el rango de semanas.</div>
+      <div class="reporte-vacio"><b>No hay <?= $unidad[1] ?> para estos filtros</b>Prueba con otra enfermedad o amplía el rango de semanas.</div>
     <?php elseif ($f['modo'] === 'mapa'): ?>
       <?php require __DIR__ . '/mapa.php'; ?>
     <?php elseif ($f['modo'] === 'grafico'): ?>

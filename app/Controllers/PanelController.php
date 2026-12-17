@@ -31,6 +31,8 @@ class PanelController extends Controller
         }
 
         $periodo = Tablero::periodo(is_string($_GET['periodo'] ?? null) ? $_GET['periodo'] : '4');
+        // Badges (2026-12-17): fichas, registro PNP y febriles, combinables.
+        $categorias = Caso::leerCategorias($_GET['cat'] ?? null);
         $actual = $periodo['actual'];
         $config = require __DIR__ . '/../../config/config.php';
         $minimoAnios = (int) ($config['reportes']['anios_minimos_corredor'] ?? 2);
@@ -42,7 +44,7 @@ class PanelController extends Controller
         usort($inicios, fn($a, $b) => $a <=> $b);
         $desdeSeries = $inicios[0];
         $semanasSeries = semanasEnRango($desdeSeries[0], $desdeSeries[1], $actual['anio'], $actual['semana']);
-        $series = Tablero::seriesPorEnfermedad($usuario, $desdeSeries, $periodo['hasta']);
+        $series = Tablero::seriesPorEnfermedad($usuario, $desdeSeries, $periodo['hasta'], $categorias);
 
         $clavesPeriodo = array_map(fn($s) => $s['anio'] . '-' . $s['semana'], $periodo['semanas']);
         $claves12 = array_slice(array_map(fn($s) => $s['anio'] . '-' . $s['semana'], $semanasSeries), -12);
@@ -86,9 +88,9 @@ class PanelController extends Controller
         $idElegida = is_string($_GET['enfermedad'] ?? null) ? $_GET['enfermedad'] : '';
         if (!isset($series[$idElegida])) {
             $mismaFicha = array_values(array_filter(array_keys($series), fn($clave) => $idElegida !== '' && str_starts_with((string) $clave, $idElegida . ':')));
-            $idElegida = $mismaFicha ? (string) $mismaFicha[0] : $enfermedades[0]['id'];
+            $idElegida = $mismaFicha ? (string) $mismaFicha[0] : ($enfermedades[0]['id'] ?? null);
         }
-        $curva = $this->curva($series[$idElegida], $semanasSeries, $periodo, $actual, $minimoAnios);
+        $curva = $idElegida !== null ? $this->curva($series[$idElegida], $semanasSeries, $periodo, $actual, $minimoAnios) : null;
 
         // Mapa de cumplimiento: las semanas del periodo (al menos 8, a lo más 26).
         $semanasMapa = array_slice($semanasSeries, -max(8, min(self::SEMANAS_MAX_MAPA, $periodo['n'])));
@@ -112,7 +114,9 @@ class PanelController extends Controller
             'vistaAncha'    => true,
             'totalFichas'   => 1,
             'periodo'       => $periodo,
-            'metricas'      => Tablero::metricas($usuario, $periodo),
+            'metricas'      => Tablero::metricas($usuario, $periodo, $categorias),
+            'categorias'    => $categorias,
+            'conteoCategorias' => Caso::conteoPorCategoria($usuario, ['se_desde' => $periodo['desde'], 'se_hasta' => $periodo['hasta']]),
             'enfermedades'  => $enfermedades,
             'idElegida'     => $idElegida,
             'curva'         => $curva,
@@ -122,11 +126,10 @@ class PanelController extends Controller
             'filasMapa'     => self::FILAS_MAPA,
             'redes'         => $usuario['rol'] === 'ADMIN' ? RedSalud::ordenadas() : [],
             'redId'         => $redId,
-            'clasificacion' => Tablero::clasificacion($usuario, $periodo),
-            'dias'          => Tablero::diasHastaNotificar($usuario, $periodo),
+            'clasificacion' => Tablero::clasificacion($usuario, $periodo, $categorias),
+            'dias'          => Tablero::diasHastaNotificar($usuario, $periodo, $categorias),
             'inmediatas'    => Tablero::inmediatasRecientes($usuario),
             'esRegistrador' => $usuario['rol'] === 'REGISTRADOR',
-            'registrosPnp'  => Caso::registrosPnpExcluidos(['se_desde' => $periodo['desde'], 'se_hasta' => $periodo['hasta']], $usuario),
         ]);
     }
 

@@ -72,10 +72,16 @@ class Tablero
              AND (c.anio_epi < :ah1$sufijo OR (c.anio_epi = :ah2$sufijo AND c.semana_epi <= :sh$sufijo)))";
     }
 
-    /** @return array{0: string, 1: array} WHERE con el alcance y sin anuladas. */
-    private static function base(array $usuario): array
+    /**
+     * WHERE con el alcance y sin anuladas. Sin $categorias, solo fichas (lo
+     * de siempre); con ellas, lo que marquen los badges del Panel
+     * (Caso::CATEGORIAS, 2026-12-17).
+     *
+     * @return array{0: string, 1: array}
+     */
+    private static function base(array $usuario, array $categorias = []): array
     {
-        [$condiciones, $parametros] = Caso::alcance($usuario);
+        [$condiciones, $parametros] = Caso::alcance($usuario, $categorias ? ['categorias' => $categorias] : []);
         $condiciones[] = 'c.anulado = 0';
         return [implode(' AND ', $condiciones), $parametros];
     }
@@ -87,10 +93,15 @@ class Tablero
         return $consulta->fetchAll();
     }
 
-    /** KPI del panel: los de siempre, pero sobre el periodo elegido y con su comparación. */
-    public static function metricas(array $usuario, array $periodo): array
+    /**
+     * KPI del panel: los de siempre, pero sobre el periodo elegido y con su
+     * comparación. El total ("fichas") sigue los badges; confirmados, en
+     * investigación y validación son solo de fichas (los registros no se
+     * clasifican ni se investigan).
+     */
+    public static function metricas(array $usuario, array $periodo, array $categorias = []): array
     {
-        [$where, $parametros] = self::base($usuario);
+        [$where, $parametros] = self::base($usuario, $categorias);
         $actual = self::rango($periodo['desde'], $periodo['hasta'], $parametros, 'a');
         $anterior = self::rango($periodo['anterior'][0], $periodo['anterior'][1], $parametros, 'p');
         $noFinales = "'" . implode("','", Caso::CLASIFICACIONES_NO_FINALES) . "'";
@@ -98,13 +109,13 @@ class Tablero
         // sentencias preparadas reales un marcador no se puede repetir.
         $fila = self::consultar(
             "SELECT COALESCE(SUM(t.en_act), 0) AS fichas, COALESCE(SUM(t.en_ant), 0) AS fichas_ant,
-                    COALESCE(SUM(t.en_act AND t.clasificacion = 'CONFIRMADO'), 0) AS confirmados,
-                    COALESCE(SUM(t.en_ant AND t.clasificacion = 'CONFIRMADO'), 0) AS confirmados_ant,
-                    COALESCE(SUM(t.estado = 'ABIERTA'), 0) AS abiertas,
-                    COALESCE(SUM(t.estado = 'ABIERTA' AND t.clasificacion IN ('', $noFinales)), 0) AS sin_final,
-                    COALESCE(SUM(t.estado = 'VALIDACION'), 0) AS en_validacion,
-                    COUNT(DISTINCT CASE WHEN t.estado = 'VALIDACION' THEN t.establecimiento_id END) AS en_validacion_est
-               FROM (SELECT c.estado, c.clasificacion, c.establecimiento_id, $actual AS en_act, $anterior AS en_ant
+                    COALESCE(SUM(t.ficha AND t.en_act AND t.clasificacion = 'CONFIRMADO'), 0) AS confirmados,
+                    COALESCE(SUM(t.ficha AND t.en_ant AND t.clasificacion = 'CONFIRMADO'), 0) AS confirmados_ant,
+                    COALESCE(SUM(t.ficha AND t.estado = 'ABIERTA'), 0) AS abiertas,
+                    COALESCE(SUM(t.ficha AND t.estado = 'ABIERTA' AND t.clasificacion IN ('', $noFinales)), 0) AS sin_final,
+                    COALESCE(SUM(t.ficha AND t.estado = 'VALIDACION'), 0) AS en_validacion,
+                    COUNT(DISTINCT CASE WHEN t.ficha AND t.estado = 'VALIDACION' THEN t.establecimiento_id END) AS en_validacion_est
+               FROM (SELECT c.estado, c.clasificacion, c.establecimiento_id, e.modalidad = 'FICHA' AS ficha, $actual AS en_act, $anterior AS en_ant
                        " . Caso::FROM_LISTADO . " WHERE $where) t",
             $parametros
         )[0] ?? [];
@@ -118,15 +129,18 @@ class Tablero
      *
      * @return array<string, array> "id" o "id:CIE-10" => [enfermedad, serie[clave "anio-se"] => n, historia[anio][se] => n]
      */
-    public static function seriesPorEnfermedad(array $usuario, array $desde, array $hasta): array
+    public static function seriesPorEnfermedad(array $usuario, array $desde, array $hasta, array $categorias = []): array
     {
         // Las fichas que eligen el diagnóstico en una opción (A97: dengue,
         // chikungunya, zika; B05: sarampión, rubéola) se separan por ese
         // CIE-10 (2026-11-25): clave "1:A97.1". Sin opción específica, o en
         // las demás fichas, la clave es el id de la ficha.
-        $dx = "SUBSTRING_INDEX(SUBSTRING_INDEX(" . Caso::SQL_OPCION_CIE10 . ", '(CIE-10: ', -1), ')', 1)";
+        // Registro PNP (2026-12-17): una fila por su diagnóstico (cie10_dx);
+        // febriles, una sola fila (FEBRILES_JUNTOS).
+        $dx = "CASE WHEN e.cie10 = 'REG-FEB' THEN NULL WHEN e.modalidad = 'REGISTRO' THEN NULLIF(c.cie10_dx, '')
+                    ELSE SUBSTRING_INDEX(SUBSTRING_INDEX(" . Caso::SQL_OPCION_CIE10 . ", '(CIE-10: ', -1), ')', 1) END";
         $datos = [];
-        [$where, $parametros] = self::base($usuario);
+        [$where, $parametros] = self::base($usuario, $categorias);
         $rango = self::rango($desde, $hasta, $parametros, 's');
         foreach (self::consultar(
             "SELECT c.enfermedad_id, $dx AS dx, c.anio_epi, c.semana_epi, COUNT(*) AS n " . Caso::FROM_LISTADO
@@ -135,7 +149,7 @@ class Tablero
         ) as $fila) {
             $datos[(int) $fila['enfermedad_id']][(string) $fila['dx']]['serie'][$fila['anio_epi'] . '-' . $fila['semana_epi']] = (int) $fila['n'];
         }
-        [$where, $parametros] = self::base($usuario);
+        [$where, $parametros] = self::base($usuario, $categorias);
         $parametros['anio_hist'] = $hasta[0];
         foreach (self::consultar(
             "SELECT c.enfermedad_id, $dx AS dx, c.anio_epi, c.semana_epi, COUNT(*) AS n " . Caso::FROM_LISTADO
@@ -148,10 +162,14 @@ class Tablero
         $opciones = self::opcionesCie10();
         $series = [];
         foreach (Enfermedad::todos('nombre') as $enfermedad) {
-            // Los registros PNP (2026-10-21) no tienen curva: no son casos.
-            if (!$enfermedad['activo'] || ($enfermedad['modalidad'] ?? 'FICHA') !== 'FICHA') {
+            // Los registros PNP (2026-10-21) entran desde el 2026-12-17 si su
+            // badge está marcado; REG-NOV nunca (no es vigilancia).
+            $modalidad = $enfermedad['modalidad'] ?? 'FICHA';
+            $categoria = $modalidad === 'FICHA' ? 'FICHA' : $enfermedad['cie10'];
+            if (!$enfermedad['activo'] || !in_array($categoria, $categorias ?: ['FICHA'], true)) {
                 continue;
             }
+            $esRegistro = $modalidad === 'REGISTRO';
             $id = (int) $enfermedad['id'];
             $porDx = $datos[$id] ?? [];
             $especificos = array_diff(array_keys($porDx), ['']);
@@ -159,8 +177,9 @@ class Tablero
             foreach ($especificos as $codigo) {
                 $series["$id:$codigo"] = [
                     'enfermedad' => array_merge($enfermedad, [
-                        'nombre'     => $opciones[$codigo] ?? $codigo,
-                        'cie10'      => $codigo,
+                        'nombre'     => $esRegistro ? (Cie10Vigilancia::nombreDiagnostico($codigo) ?? descripcionCie10($codigo) ?? $codigo) : ($opciones[$codigo] ?? $codigo),
+                        // Bajo el nombre: el código y, si es de un registro, cuál.
+                        'cie10'      => $codigo . ($esRegistro ? ' · ' . Caso::CATEGORIAS[$categoria] : ''),
                         'tipo_notif' => Cie10Vigilancia::notificacionDe($codigo) ?? $enfermedad['tipo_notif'],
                         'ficha'      => $enfermedad['nombre'],
                     ]),
@@ -170,9 +189,14 @@ class Tablero
             }
             // La ficha como tal: siempre si no se separó, y si se separó solo
             // cuando tiene casos sin código específico ("Otras arbovirosis").
-            if (!$especificos || isset($porDx[''])) {
+            // Un registro sin casos no ocupa fila (no es una enfermedad).
+            if ((!$especificos && (!$esRegistro || isset($porDx['']))) || ($especificos && isset($porDx['']))) {
+                $fila = $especificos ? array_merge($enfermedad, ['nombre' => ($enfermedad['nombre_corto'] ?: $enfermedad['nombre']) . ' · otros']) : $enfermedad;
+                if ($esRegistro) {
+                    $fila['cie10'] = Caso::CATEGORIAS[$categoria] . ($especificos ? ' · sin diagnóstico' : '');
+                }
                 $series[(string) $id] = [
-                    'enfermedad' => $especificos ? array_merge($enfermedad, ['nombre' => ($enfermedad['nombre_corto'] ?: $enfermedad['nombre']) . ' · otros']) : $enfermedad,
+                    'enfermedad' => $fila,
                     'serie'      => $porDx['']['serie'] ?? [],
                     'historia'   => $porDx['']['historia'] ?? [],
                 ];
@@ -182,11 +206,16 @@ class Tablero
         return $series;
     }
 
-    /** Nombre de cada CIE-10 que traen las opciones de las fichas: "A97.1" => "Dengue con signos de alarma". */
+    /**
+     * Nombre de cada CIE-10 que traen las opciones de las fichas: "A97.1" =>
+     * "Dengue con signos de alarma". Solo catálogos que usa algún campo: hay
+     * catálogos viejos sin uso con códigos que cambiaron (A92.5 era
+     * chikungunya grave hasta el 2026-12-17).
+     */
     private static function opcionesCie10(): array
     {
         $opciones = [];
-        foreach (Database::conexion()->query("SELECT DISTINCT etiqueta FROM catalogo_item WHERE etiqueta LIKE '%(CIE-10: %'")->fetchAll(\PDO::FETCH_COLUMN) as $etiqueta) {
+        foreach (Database::conexion()->query("SELECT DISTINCT ci.etiqueta FROM catalogo_item ci JOIN campo_def cd ON cd.catalogo_id = ci.catalogo_id WHERE ci.etiqueta LIKE '%(CIE-10: %'")->fetchAll(\PDO::FETCH_COLUMN) as $etiqueta) {
             if (preg_match('/^(.*?)\s*\(CIE-10: ([A-Z0-9.]+)\)/u', (string) $etiqueta, $m)) {
                 $opciones[$m[2]] ??= $m[1];
             }
@@ -222,28 +251,39 @@ class Tablero
         return $corredor;
     }
 
-    /** Clasificación de las fichas del periodo: las 4 genéricas siempre, más las que haya. */
-    public static function clasificacion(array $usuario, array $periodo): array
+    /**
+     * Clasificación del periodo: las 4 genéricas siempre, más las que haya, y
+     * al final «Sin clasificación» (registro PNP y febriles) si los hay.
+     */
+    public static function clasificacion(array $usuario, array $periodo, array $categorias = []): array
     {
-        [$where, $parametros] = self::base($usuario);
+        [$where, $parametros] = self::base($usuario, $categorias);
         $rango = self::rango($periodo['desde'], $periodo['hasta'], $parametros, 'k');
-        $totales = array_column(self::consultar(
-            "SELECT c.clasificacion, COUNT(*) AS n " . Caso::FROM_LISTADO . " WHERE $where AND $rango GROUP BY c.clasificacion",
+        $totales = [];
+        foreach (self::consultar(
+            "SELECT e.modalidad, c.clasificacion, COUNT(*) AS n " . Caso::FROM_LISTADO
+            . " WHERE $where AND $rango GROUP BY e.modalidad, c.clasificacion",
             $parametros
-        ), 'n', 'clasificacion');
+        ) as $fila) {
+            $codigo = $fila['modalidad'] === 'REGISTRO' ? Consolidado::SIN_CLASIFICACION : (string) $fila['clasificacion'];
+            $totales[$codigo] = ($totales[$codigo] ?? 0) + (int) $fila['n'];
+        }
         $resultado = [];
         foreach (array_keys(CATALOGO_CLASIFICACION) as $codigo) {
             if (in_array($codigo, ['SOSPECHOSO', 'PROBABLE', 'CONFIRMADO', 'DESCARTADO'], true) || !empty($totales[$codigo])) {
                 $resultado[$codigo] = (int) ($totales[$codigo] ?? 0);
             }
         }
+        if (!empty($totales[Consolidado::SIN_CLASIFICACION])) {
+            $resultado[Consolidado::SIN_CLASIFICACION] = (int) $totales[Consolidado::SIN_CLASIFICACION];
+        }
         return $resultado;
     }
 
     /** Días entre el inicio de síntomas y la notificación, de las fichas del periodo que tienen ambas fechas. */
-    public static function diasHastaNotificar(array $usuario, array $periodo): array
+    public static function diasHastaNotificar(array $usuario, array $periodo, array $categorias = []): array
     {
-        [$where, $parametros] = self::base($usuario);
+        [$where, $parametros] = self::base($usuario, $categorias);
         $rango = self::rango($periodo['desde'], $periodo['hasta'], $parametros, 'o');
         return array_map('intval', array_column(self::consultar(
             "SELECT GREATEST(0, DATEDIFF(c.fecha_notif, c.fecha_inicio_sintomas)) AS dias " . Caso::FROM_LISTADO

@@ -9,10 +9,78 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > (33 archivos desde `04012f2`): base de laboratorio del Hospital Central
 > LNS, fases 1 y 2, en un solo parche (detalle abajo). El siguiente parche
 > se arma desde ahí:
-> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only 06f94e4 HEAD -- app public sql config)`.
+> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d 06f94e4 HEAD -- app public sql config)`
+> (`--diff-filter=d` deja fuera los archivos borrados, que `git archive` no
+> encuentra; en el servidor quedan sin uso).
 > **Por hacer tras la subida:** revisar en NOTI / Consolidado de la SE 49 los
 > «Registros por paciente que no cuentan» y avisar a esas IPRESS; reabrir
 > la SE 49 a las que ya la cerraron.
+>
+> **Hecho el 17/12 y EN PRODUCCIÓN (subido el 17/12):** el usuario corrió en
+> phpMyAdmin `sql/migraciones/set_a97_arbovirus_servidor.sql` y subió
+> `despliegue/parche_2026-12-17.zip` (18 archivos, con `manifiesto_fichas.json`,
+> que está en la raíz y el comando del ZIP no toma: si un parche cambia el
+> manifiesto, agregarlo a mano). `aviso-registros-pnp.php` queda en el
+> servidor sin uso.
+> - **Sábana individual: «Inicio de síntomas» también en pantalla**
+>   (pedido del Área de Epidemiología; en el Excel ya estaba, antes de
+>   «Notificación»). Y el diagnóstico de las fichas toma el nombre de la
+>   opción cuando la lista del CDC no trae el código exacto: A92.8 sale
+>   «Mayaro» y no «Otras fiebres virales…» (`Cie10Vigilancia::tieneCodigo`).
+> - **Reportes › Formatos por grupos** (pedido del usuario: que no se
+>   confunda entre enfermedades, consolidados y datos generales): «De una
+>   enfermedad» (Z21, VIH/SIDA, P96, febriles), «Notificación de la semana»
+>   (registro semanal, consolidado EDA/IRA, NOTI) y «Bases de datos» (base de
+>   laboratorio; sábanas, solo administrador). Cada grupo con título, una
+>   línea de qué contiene y su cantidad. Solo vista y CSS.
+> - **Panel y Reportes cuentan todo junto con «Todas las enfermedades»**
+>   (pedido del usuario: muchos no leían el aviso «No incluye N atenciones
+>   de registros PNP»). Badges combinables bajo el título de Reportes y bajo
+>   el encabezado del Panel: **Fichas · Registro PNP · Febriles**, cada uno
+>   con su número; por defecto los tres; el último marcado no se puede
+>   quitar. En la URL, `?cat=FICHA,REG-PNP` (sin `cat` = los tres).
+>   `Caso::CATEGORIAS`, `leerCategorias`, `conteoPorCategoria`;
+>   `partials/categorias-conteo.php` reemplaza a `aviso-registros-pnp.php`
+>   (borrado).
+>   - Registro PNP y febriles no tienen clasificación (la base guarda
+>     SOSPECHOSO por defecto): en la columna Clasificación van en
+>     **«Sin clasificación»** (`Consolidado::SIN_CLASIFICACION`), también en
+>     la tarjeta de clasificación del Panel.
+>   - Panel: el total («Notificaciones», o «Fichas» si solo está ese badge),
+>     la tabla de enfermedades (registro PNP, una fila por diagnóstico;
+>     febriles, una fila), la curva, la clasificación y la oportunidad siguen
+>     los badges. En investigación, confirmados, validación e inmediatas
+>     siguen siendo solo de fichas.
+>   - Título y Excel dicen qué incluye («Fichas y febriles · casos por…»;
+>     fila «Incluye» en el Excel). El formulario diario de EDAs e IRAs no
+>     entra (cantidades por día, sin paciente); REG-NOV tampoco.
+>   - Probado en una copia local con casos de prueba de las tres
+>     categorías: totales de los badges = total de la tabla, combinaciones,
+>     una enfermedad elegida, gráfico, mapa, Excel, alcance del registrador.
+> - **Filtro «Diagnóstico» en Reportes** (pedido del usuario: «dengue en qué
+>   regiones, zika en qué regiones», y dengue con o sin signos de alarma).
+>   Aparece al elegir una ficha que separa diagnósticos con código CIE-10
+>   (A97 y B05). Grupos «Dengue / Chikungunya / Zika (todas las formas)»
+>   (`Consolidado::GRUPOS_DIAGNOSTICO`, porque Zika no comparte prefijo) y
+>   cada forma suelta. Vale para tabla, gráfico, pirámide, **mapa** y Excel;
+>   el título lleva el diagnóstico y el Excel una fila «Diagnóstico». En la
+>   URL `?dx=DENGUE`, `dx=A97.1`, `dx=A93.0`, `dx=FICHA:A97`; un valor que no
+>   sea de la ficha elegida se ignora. `Consolidado::opcionesDiagnostico`.
+> - **Códigos de arbovirosis del Área de Epidemiología PNP** (imagen de la
+>   Brig. del área, 17/12; el usuario eligió «los de la imagen»): en la ficha
+>   A97, Chikungunya grave A92.5 → **A92.G** y Zika U06.9 → **A92.5**; opciones
+>   nuevas Zika en gestantes (U06.G), recién nacido expuesto a Zika (U06.E),
+>   síndrome congénito asociado a Zika (P35.4), Mayaro (A92.8) y Oropouche
+>   (A93.0). Las de Zika muestran «Clasificación (Zika)»; Mayaro y Oropouche,
+>   la de dengue/chikungunya. Los casos ya registrados pasan al valor nuevo
+>   (misma enfermedad). `campo_def.valor_activador` pasa a varchar(500). En
+>   `cie10_vigilancia`, A92.5 = Zika (semanal) y A92.G = chikungunya grave
+>   (inmediata), también en la siembra `add_registro_pnp.php`. El Panel toma
+>   los nombres solo de catálogos en uso (había uno viejo de A97 sin uso).
+>   Migración local: `set_a97_arbovirus.php`.
+>   - **Pendiente de confirmar con el área:** tipo de notificación de Mayaro,
+>     Oropouche, U06.E y P35.4 (no están en la lista del CDC del sistema; hoy
+>     toman el de la ficha A97, inmediata).
 >
 > En el mismo parche: **el formulario diario de EDAs e IRAs empieza en la
 > SE 49** (06–12/12; antes SE 50), pedido del usuario el 16/12 para que las

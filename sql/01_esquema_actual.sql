@@ -1,5 +1,12 @@
 -- ============================================================================
 -- VIGIA -- Esquema consolidado de la base de datos "vigia"
+-- Editado el 2026-12-17 (sin regenerar), tercer cambio del dia:
+--   - campo_def.valor_activador pasa de varchar(191) a varchar(500) (la
+--     lista de a97_clasificacion pasa de 191). Los INSERT de catalogo_item,
+--     campo_def y cie10_vigilancia de este archivo NO llevan los codigos
+--     nuevos de arbovirosis (A92.G, Zika A92.5, U06.G, U06.E, P35.4, A92.8,
+--     A93.0): correr despues sql/migraciones/set_a97_arbovirus.php.
+--
 -- Editado el 2026-12-17 (sin regenerar), segundo cambio del dia:
 --   - Tablas eda_ira_dia y eda_ira_conteo (formulario diario de EDAs e IRAs,
 --     creadas el 2026-12-15 por migracion pero que faltaban en este
@@ -549,7 +556,7 @@ CREATE TABLE `campo_def` (
   `sensible` tinyint(1) NOT NULL DEFAULT '0',
   `catalogo_id` int DEFAULT NULL,
   `depende_de` int DEFAULT NULL,
-  `valor_activador` varchar(191) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `valor_activador` varchar(500) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `config` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin,
   `origen` enum('FICHA_MINSA','INTERNO') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'FICHA_MINSA',
   `orden` smallint NOT NULL DEFAULT '0',

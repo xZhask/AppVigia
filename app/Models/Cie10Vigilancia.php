@@ -153,6 +153,21 @@ class Cie10Vigilancia extends Model
         return $ficha && $ficha['activo'] && !empty($ficha['criterio']) ? $ficha : null;
     }
 
+    /** ¿La lista trae este código tal cual ("A92.G" sí; "A92.8" no, solo por catálogo)? */
+    public static function tieneCodigo(string $codigo): bool
+    {
+        static $claves = null;
+        if ($claves === null) {
+            $claves = [];
+            foreach (Database::conexion()->query('SELECT prefijos FROM cie10_vigilancia')->fetchAll(\PDO::FETCH_COLUMN) as $prefijos) {
+                foreach (explode(',', $prefijos) as $prefijo) {
+                    $claves[trim($prefijo)] = true;
+                }
+            }
+        }
+        return isset($claves[Cie10::clave($codigo)]);
+    }
+
     /**
      * Nombre de un diagnóstico para mostrarlo como título de su registro
      * (2026-10-21): el del listado PNP que lo contiene (A27.0 ->

@@ -243,6 +243,10 @@ function datosClasificacion(string $codigo): array
         'dot-sos' => 'var(--s-sospechoso)', 'dot-pro' => 'var(--s-probable)',
         'dot-con' => 'var(--s-confirmado)', 'dot-des' => 'var(--s-descartado)',
     ];
+    // Registro PNP y febriles en Panel y Reportes (Consolidado::SIN_CLASIFICACION).
+    if ($codigo === 'SIN_CLASIFICACION') {
+        return ['etiqueta' => 'Sin clasificación', 'dot' => 'dot-sin', 'color' => 'var(--faint)'];
+    }
     $datos = CATALOGO_CLASIFICACION[$codigo] ?? ['etiqueta' => $codigo, 'dot' => 'dot-sos'];
 
     return $datos + ['color' => $coloresPorDot[$datos['dot']] ?? 'var(--s-sospechoso)'];

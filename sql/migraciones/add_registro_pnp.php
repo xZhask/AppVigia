@@ -97,7 +97,8 @@ $filas = [
     ['A80.3', 'A803', 'Poliomielitis aguda (parálisis flácida aguda)', 'INMEDIATA', 'A80'],
     ['A82.0', 'A820', 'Rabia humana silvestre', 'INMEDIATA', null],
     ['A82.1', 'A821', 'Rabia humana urbana', 'INMEDIATA', null],
-    ['A92.5', 'A925', 'Fiebre de chikungunya grave', 'INMEDIATA', 'A97'],
+    // A92.G / A92.5: códigos del Área de Epidemiología PNP (2026-12-17); antes A92.5 era chikungunya grave.
+    ['A92.G', 'A92G', 'Fiebre de chikungunya grave', 'INMEDIATA', 'A97'],
     ['A95.0', 'A950', 'Fiebre amarilla selvática', 'INMEDIATA', 'A95'],
     ['A97.2', 'A972', 'Dengue grave', 'INMEDIATA', 'A97'],
     ['B03', 'B03', 'Viruela', 'INMEDIATA', null],
@@ -174,6 +175,7 @@ $filas = [
     ['T60.8', 'T608', 'Otros plaguicidas', 'SEMANAL', null],
     ['T60.9', 'T609', 'Plaguicida no especificado', 'SEMANAL', null],
     ['U06.9', 'U069', 'Zika', 'SEMANAL', 'A97'],
+    ['A92.5', 'A925', 'Zika', 'SEMANAL', 'A97'],
     ['U06.AG', 'U06AG', 'Zika asintomático en gestantes', 'SEMANAL', 'A97'],
     ['U06.AT', 'U06AT', 'Zika asintomático', 'SEMANAL', 'A97'],
     ['U06.G', 'U06G', 'Zika en gestantes', 'SEMANAL', 'A97'],

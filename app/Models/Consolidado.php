@@ -20,6 +20,13 @@ class Consolidado
     ];
 
     /**
+     * Registro PNP y febriles no tienen clasificación (el formulario no la
+     * pide y la base guarda SOSPECHOSO por defecto): van en su propia
+     * columna para no inflar Sospechoso (2026-12-17).
+     */
+    public const SIN_CLASIFICACION = 'SIN_CLASIFICACION';
+
+    /**
      * Dimensiones: etiqueta, expresión SQL del valor y, si tiene, la lista
      * fija de valores (que se muestran siempre, aunque estén en cero).
      * "columna" = se puede usar como columnas (pocos valores).
@@ -54,7 +61,7 @@ class Consolidado
                 'valores' => ['M' => 'Masculino', 'F' => 'Femenino']],
             'condicion'       => ['etiqueta' => 'Condición del paciente', 'sql' => 'p.condicion', 'columna' => true,
                 'valores' => ['EFECTIVO' => 'Efectivo PNP', 'EN_FORMACION' => 'Personal en formación', 'DERECHOHABIENTE' => 'Derechohabiente', 'PARTICULAR' => 'Particular']],
-            'clasificacion'   => ['etiqueta' => 'Clasificación', 'sql' => 'c.clasificacion', 'columna' => true,
+            'clasificacion'   => ['etiqueta' => 'Clasificación', 'sql' => "CASE WHEN e.modalidad = 'REGISTRO' THEN '" . self::SIN_CLASIFICACION . "' ELSE c.clasificacion END", 'columna' => true,
                 'valores' => ['SOSPECHOSO' => 'Sospechoso', 'PROBABLE' => 'Probable', 'CONFIRMADO' => 'Confirmado', 'DESCARTADO' => 'Descartado']],
             'categoria_pnp'   => ['etiqueta' => 'Categoría PNP', 'sql' => "COALESCE(p.categoria_pnp, 'SIN_DATO')", 'columna' => true,
                 'valores' => ['ARMAS' => 'Armas', 'SERVICIOS' => 'Servicios', 'ASIMILADO' => 'Asimilado']],
@@ -75,7 +82,7 @@ class Consolidado
             return 'SE ' . (int) $semana . ($variosAnios ? ' · ' . $anio : '');
         }
         if ($dimension === 'clasificacion') {
-            return datosClasificacion($valor)['etiqueta'];
+            return $valor === self::SIN_CLASIFICACION ? 'Sin clasificación' : datosClasificacion($valor)['etiqueta'];
         }
         if ($dimension === 'establecimiento') {
             return nombreEnOracion($valor);
@@ -95,7 +102,7 @@ class Consolidado
      */
     private static function etiquetaDiagnostico(string $valor): string
     {
-        static $opciones = null, $fichas = null, $conOpcion = null;
+        static $opciones = null, $fichas = null, $conOpcion = null, $idFicha = [];
         if ($opciones === null) {
             $opciones = $fichas = $conOpcion = [];
             $consulta = Database::conexion()->query(
@@ -111,28 +118,159 @@ class Consolidado
                     $conOpcion[$fila['cie10']] = true;
                 }
             }
-            foreach (Database::conexion()->query('SELECT cie10, nombre FROM enfermedad')->fetchAll() as $fila) {
+            foreach (Database::conexion()->query('SELECT id, cie10, nombre FROM enfermedad')->fetchAll() as $fila) {
                 $fichas[$fila['cie10']] = $fila['nombre'];
+                $idFicha[$fila['cie10']] = (int) $fila['id'];
             }
         }
 
         if (str_starts_with($valor, 'FICHA:')) {
             $cie10 = substr($valor, 6);
+            // En las que piden diagnóstico, el nombre de la opción sin código
+            // ("Otras arbovirosis (sin código específico)"), como en el filtro.
+            if (isset($conOpcion[$cie10], $idFicha[$cie10])) {
+                $sinCodigo = self::nombreDiagnostico($idFicha[$cie10], $valor);
+                if ($sinCodigo !== null) {
+                    return $cie10 . ' · ' . $sinCodigo;
+                }
+            }
             return $cie10 . ' · ' . ($fichas[$cie10] ?? $cie10) . (isset($conOpcion[$cie10]) ? ' (otro, sin código específico)' : '');
         }
-        return $valor . ' · ' . ($opciones[$valor] ?? descripcionCie10($valor) ?? $fichas[$valor] ?? 'Sin descripción');
+        // Cie10Vigilancia: los códigos de 3 caracteres del registro PNP (E11,
+        // A15) no están en el catálogo CIE-10, sí en la lista de vigilancia.
+        return $valor . ' · ' . ($opciones[$valor] ?? descripcionCie10($valor) ?? Cie10Vigilancia::nombreDiagnostico($valor) ?? $fichas[$valor] ?? 'Sin descripción');
     }
 
     /**
-     * Tabla cruzada. $columna null = solo totales por fila.
+     * Grupos del filtro «Diagnóstico»: formas de una misma enfermedad que no
+     * comparten el código de 3 caracteres (Zika: A92.5, U06.G, U06.E, P35.4;
+     * en A92 hay chikungunya, zika y Mayaro). Códigos del Área de
+     * Epidemiología PNP (2026-12-17). Un grupo se ofrece si la ficha tiene
+     * al menos dos de sus códigos.
+     */
+    private const GRUPOS_DIAGNOSTICO = [
+        'DENGUE'      => ['Dengue', ['A97.0', 'A97.1', 'A97.2']],
+        'CHIKUNGUNYA' => ['Chikungunya', ['A92.0', 'A92.G']],
+        'ZIKA'        => ['Zika', ['A92.5', 'U06.G', 'U06.E', 'P35.4']],
+    ];
+
+    /**
+     * Filtro «Diagnóstico» (2026-12-17): las opciones con código CIE-10 de la
+     * ficha (A97: dengue, chikungunya, zika, Mayaro, Oropouche; B05:
+     * sarampión, rubéola), para pedir «dengue por departamento» en el mapa,
+     * el gráfico o el Excel. Las de un grupo (GRUPOS_DIAGNOSTICO) van debajo
+     * de «Dengue (todas las formas)»; "FICHA:A97" = la opción sin código
+     * ("Otras arbovirosis"). Vacío si la ficha no las tiene.
+     *
+     * @return list<array{valor: string, etiqueta: string, nivel: int, codigos: string[]}>
+     */
+    public static function opcionesDiagnostico(int $enfermedadId): array
+    {
+        static $cache = [];
+        if (isset($cache[$enfermedadId])) {
+            return $cache[$enfermedadId];
+        }
+        $consulta = Database::conexion()->prepare(
+            "SELECT e.cie10 AS ficha, ci.etiqueta FROM catalogo_item ci
+               JOIN campo_def cd ON cd.catalogo_id = ci.catalogo_id
+               JOIN seccion_def s ON s.id = cd.seccion_id
+               JOIN enfermedad e ON e.id = s.enfermedad_id
+              WHERE e.id = ? AND cd.id = (SELECT cd2.id FROM campo_def cd2
+                                            JOIN catalogo_item ci2 ON ci2.catalogo_id = cd2.catalogo_id
+                                            JOIN seccion_def s2 ON s2.id = cd2.seccion_id
+                                           WHERE s2.enfermedad_id = e.id AND ci2.etiqueta LIKE '%(CIE-10: %'
+                                        ORDER BY cd2.orden, cd2.id LIMIT 1)
+           ORDER BY ci.orden, ci.id"
+        );
+        $consulta->execute([$enfermedadId]);
+        $formas = [];
+        $sinCodigo = null;
+        foreach ($consulta->fetchAll() as $fila) {
+            if (preg_match('/^(.*?)\s*\(CIE-10: ([A-Z0-9.]+)\)/', $fila['etiqueta'], $m)) {
+                $formas[$m[2]] = $m[1];
+            } else {
+                $sinCodigo ??= ['valor' => 'FICHA:' . $fila['ficha'], 'etiqueta' => $fila['etiqueta'] . ' (sin código específico)', 'nivel' => 0,
+                                'codigos' => ['FICHA:' . $fila['ficha']]];
+            }
+        }
+        if (!$formas) {
+            return $cache[$enfermedadId] = [];
+        }
+
+        $grupoDe = [];
+        foreach (self::GRUPOS_DIAGNOSTICO as $clave => [, $codigos]) {
+            $presentes = array_values(array_intersect($codigos, array_keys($formas)));
+            if (count($presentes) >= 2) {
+                foreach ($presentes as $codigo) {
+                    $grupoDe[$codigo] = $clave;
+                }
+            }
+        }
+
+        // En el orden de la ficha; el grupo, donde aparece su primera forma.
+        $opciones = [];
+        $puestos = [];
+        foreach ($formas as $codigo => $nombre) {
+            $grupo = $grupoDe[$codigo] ?? null;
+            if ($grupo === null) {
+                $opciones[] = ['valor' => $codigo, 'etiqueta' => $nombre, 'nivel' => 0, 'codigos' => [$codigo]];
+                continue;
+            }
+            if (!isset($puestos[$grupo])) {
+                $puestos[$grupo] = true;
+                $miembros = array_keys(array_filter($grupoDe, fn($g) => $g === $grupo));
+                $opciones[] = ['valor' => $grupo, 'etiqueta' => self::GRUPOS_DIAGNOSTICO[$grupo][0] . ' (todas las formas)', 'nivel' => 0, 'codigos' => $miembros];
+                foreach ($miembros as $miembro) {
+                    $opciones[] = ['valor' => $miembro, 'etiqueta' => $formas[$miembro], 'nivel' => 1, 'codigos' => [$miembro]];
+                }
+            }
+        }
+        if ($sinCodigo) {
+            $opciones[] = $sinCodigo;
+        }
+
+        return $cache[$enfermedadId] = $opciones;
+    }
+
+    /** Nombre de un valor de opcionesDiagnostico(), para el título y el Excel. */
+    public static function nombreDiagnostico(int $enfermedadId, string $valor): ?string
+    {
+        foreach (self::opcionesDiagnostico($enfermedadId) as $opcion) {
+            if ($opcion['valor'] === $valor) {
+                return $opcion['etiqueta'];
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Tabla cruzada. $columna null = solo totales por fila. $categorias:
+     * qué se cuenta con «Todas» (Caso::CATEGORIAS); con una enfermedad
+     * elegida no se usa. $diagnostico: un valor de opcionesDiagnostico()
+     * (un código, o un grupo = todos sus códigos); si no es de la ficha, no filtra.
      *
      * @return array{filas: string[], columnas: string[], celdas: array<string, array<string, int>>, totalFila: array, totalColumna: array, total: int}
      */
-    public static function cruzar(array $usuario, ?int $enfermedadId, array $desde, array $hasta, string $fila, ?string $columna): array
+    public static function cruzar(array $usuario, ?int $enfermedadId, array $desde, array $hasta, string $fila, ?string $columna, array $categorias = [], ?string $diagnostico = null): array
     {
         $dims = self::dimensiones();
-        [$condiciones, $parametros] = Caso::alcance($usuario, ['enfermedad_id' => $enfermedadId ?: '', 'se_desde' => $desde, 'se_hasta' => $hasta]);
+        [$condiciones, $parametros] = Caso::alcance($usuario, ['enfermedad_id' => $enfermedadId ?: '', 'se_desde' => $desde, 'se_hasta' => $hasta,
+            'categorias' => $enfermedadId ? [] : ($categorias ?: array_keys(Caso::CATEGORIAS))]);
         $condiciones[] = 'c.anulado = 0';
+        $codigos = [];
+        foreach ($enfermedadId && $diagnostico ? self::opcionesDiagnostico($enfermedadId) : [] as $opcion) {
+            if ($opcion['valor'] === $diagnostico) {
+                $codigos = $opcion['codigos'];
+            }
+        }
+        if ($codigos) {
+            $marcas = [];
+            foreach ($codigos as $indice => $codigo) {
+                $marcas[] = ':dx' . $indice;
+                $parametros['dx' . $indice] = $codigo;
+            }
+            $condiciones[] = $dims['diagnostico']['sql'] . ' IN (' . implode(', ', $marcas) . ')';
+        }
         $sqlColumna = $columna ? $dims[$columna]['sql'] : "''";
         $sql = 'SELECT ' . $dims[$fila]['sql'] . ' AS f, ' . $sqlColumna . ' AS k, COUNT(*) AS n ' . Caso::FROM_LISTADO . '
              LEFT JOIN distrito d   ON d.id = p.distrito_id
@@ -165,9 +303,10 @@ class Consolidado
             $columnas = array_keys($dims[$columna]['valores'] ?? []);
             $extra = array_diff(array_keys($totalColumna), $columnas);
             if ($columna === 'clasificacion') {
-                $extra = array_values(array_intersect(array_keys(CATALOGO_CLASIFICACION), $extra));
+                $extra = self::clasificacionesExtra($extra); // ya en su orden
+            } else {
+                sort($extra);
             }
-            sort($extra);
             $columnas = array_merge($columnas, array_values(array_diff($extra, ['SIN_DATO'])), in_array('SIN_DATO', $extra, true) ? ['SIN_DATO'] : []);
         }
 
@@ -179,7 +318,7 @@ class Consolidado
             $filas = array_keys($dims[$fila]['valores']);
             $extra = array_diff(array_keys($totalFila), $filas);
             if ($fila === 'clasificacion') {
-                $extra = array_values(array_intersect(array_keys(CATALOGO_CLASIFICACION), $extra));
+                $extra = self::clasificacionesExtra($extra);
             }
             $filas = array_merge($filas, array_values(array_diff($extra, ['SIN_DATO'])), in_array('SIN_DATO', $extra, true) ? ['SIN_DATO'] : []);
         } else {
@@ -190,10 +329,25 @@ class Consolidado
         return compact('filas', 'columnas', 'celdas', 'totalFila', 'totalColumna', 'total');
     }
 
-    /** Etapa de vida × sexo, para la pirámide del gráfico. */
-    public static function piramide(array $usuario, ?int $enfermedadId, array $desde, array $hasta): array
+    /**
+     * Clasificaciones con datos fuera de las 4 de siempre, en el orden del
+     * catálogo, y «Sin clasificación» (registros) al final. Lo que no esté en
+     * el catálogo (SIN_DATO) se descarta, como antes.
+     */
+    private static function clasificacionesExtra(array $extra): array
     {
-        $cruce = self::cruzar($usuario, $enfermedadId, $desde, $hasta, 'etapa', 'sexo');
+        $resultado = array_values(array_intersect(array_keys(CATALOGO_CLASIFICACION), $extra));
+        if (in_array(self::SIN_CLASIFICACION, $extra, true)) {
+            $resultado[] = self::SIN_CLASIFICACION;
+        }
+
+        return $resultado;
+    }
+
+    /** Etapa de vida × sexo, para la pirámide del gráfico. */
+    public static function piramide(array $usuario, ?int $enfermedadId, array $desde, array $hasta, array $categorias = [], ?string $diagnostico = null): array
+    {
+        $cruce = self::cruzar($usuario, $enfermedadId, $desde, $hasta, 'etapa', 'sexo', $categorias, $diagnostico);
         $resultado = [];
         foreach (array_keys(self::ETAPAS) as $etapa) {
             $resultado[] = ['etapa' => self::ETAPAS[$etapa], 'M' => $cruce['celdas'][$etapa]['M'] ?? 0, 'F' => $cruce['celdas'][$etapa]['F'] ?? 0];

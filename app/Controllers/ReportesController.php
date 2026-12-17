@@ -37,7 +37,7 @@ class ReportesController extends Controller
         $usuario = Auth::usuario();
         $f = $this->leerFiltros();
         $enfermedad = $f['enfermedad_id'] ? Enfermedad::buscar($f['enfermedad_id']) : null;
-        $cruce = Consolidado::cruzar($usuario, $f['enfermedad_id'], $f['desde'], $f['hasta'], $f['filas'], $f['columnas']);
+        $cruce = Consolidado::cruzar($usuario, $f['enfermedad_id'], $f['desde'], $f['hasta'], $f['filas'], $f['columnas'], $f['categorias'], $f['diagnostico']);
 
         $this->vista('reportes/index', [
             'tituloVista'  => 'Reportes',
@@ -46,17 +46,19 @@ class ReportesController extends Controller
             'pestana'      => ($_GET['vista'] ?? '') === 'formatos' && $usuario['rol'] !== 'JEFE_RED' ? 'formatos' : 'consolidado',
             'enfermedades' => Enfermedad::deVigilancia(),
             'enfermedad'   => $enfermedad,
+            'opcionesDiagnostico' => $f['enfermedad_id'] ? Consolidado::opcionesDiagnostico($f['enfermedad_id']) : [],
             'filtros'      => $f,
             'dimensiones'  => Consolidado::dimensiones(),
             'cruce'        => $cruce,
             'piramide'     => $f['filas'] === 'etapa' && in_array($f['columnas'], [null, 'sexo'], true)
-                ? Consolidado::piramide($usuario, $f['enfermedad_id'], $f['desde'], $f['hasta']) : null,
+                ? Consolidado::piramide($usuario, $f['enfermedad_id'], $f['desde'], $f['hasta'], $f['categorias'], $f['diagnostico']) : null,
             'titulo'       => $this->tituloReporte($f, $enfermedad),
             'esRegistrador' => $usuario['rol'] === 'REGISTRADOR',
             // Mapa: casos por departamento y, dentro de cada uno, por IPRESS (para el detalle).
             'mapaIpress'   => $f['modo'] === 'mapa'
-                ? Consolidado::cruzar($usuario, $f['enfermedad_id'], $f['desde'], $f['hasta'], 'departamento', 'establecimiento') : null,
-            'registrosPnp' => Caso::registrosPnpExcluidos(['enfermedad_id' => $f['enfermedad_id'] ?: '', 'se_desde' => $f['desde'], 'se_hasta' => $f['hasta']], $usuario),
+                ? Consolidado::cruzar($usuario, $f['enfermedad_id'], $f['desde'], $f['hasta'], 'departamento', 'establecimiento', $f['categorias'], $f['diagnostico']) : null,
+            // Badges de «Todas» (2026-12-17): cuántos hay de cada categoría.
+            'conteoCategorias' => $f['enfermedad_id'] ? null : Caso::conteoPorCategoria($usuario, ['se_desde' => $f['desde'], 'se_hasta' => $f['hasta']]),
         ]);
     }
 
@@ -69,7 +71,7 @@ class ReportesController extends Controller
         $usuario = Auth::usuario();
         $f = $this->leerFiltros();
         $enfermedad = $f['enfermedad_id'] ? Enfermedad::buscar($f['enfermedad_id']) : null;
-        $cruce = Consolidado::cruzar($usuario, $f['enfermedad_id'], $f['desde'], $f['hasta'], $f['filas'], $f['columnas']);
+        $cruce = Consolidado::cruzar($usuario, $f['enfermedad_id'], $f['desde'], $f['hasta'], $f['filas'], $f['columnas'], $f['categorias'], $f['diagnostico']);
         $dims = Consolidado::dimensiones();
         $variosAnios = $f['desde'][0] !== $f['hasta'][0];
         $total = (int) $cruce['total'];
@@ -100,13 +102,15 @@ class ReportesController extends Controller
             ->titulo($this->tituloReporte($f, $enfermedad))
             ->datos([
                 'Enfermedad' => $enfermedad ? $enfermedad['nombre'] : 'Todas',
+            ] + ($enfermedad ? [] : ['Incluye' => Caso::textoCategorias($f['categorias'])])
+              + ($f['diagnostico'] ? ['Diagnóstico' => Consolidado::nombreDiagnostico($f['enfermedad_id'], $f['diagnostico'])] : []) + [
                 'Periodo'    => $f['etiquetaPeriodo'],
                 'Ámbito'     => match ($usuario['rol']) {
                     'REGISTRADOR' => $usuario['establecimiento_nombre'] ?? '',
                     'JEFE_RED'    => $usuario['red_nombre'] ?? '',
                     default       => 'Nacional',
                 },
-                'Casos'      => $total,
+                'Total'      => $total,
             ], 4)
             ->tabla($columnas, $filas, ['totales' => array_merge($pie, [$total, $total ? 1 : 0]), 'congelar' => true, 'vacio' => 'Sin casos en el periodo'])
             ->descargar('reporte_' . $f['filas'] . ($f['columnas'] ? '_' . $f['columnas'] : '') . '_' . date('Y-m-d'));
@@ -119,7 +123,10 @@ class ReportesController extends Controller
         $dims = Consolidado::dimensiones();
         // Solo la inicial en minúscula: "Categoría PNP" -> "categoría PNP".
         $minuscula = fn(string $t): string => mb_strtolower(mb_substr($t, 0, 1)) . mb_substr($t, 1);
-        return ($enfermedad ? $enfermedad['nombre'] : 'Todas las enfermedades')
+        $todas = count($f['categorias']) === count(Caso::CATEGORIAS) ? 'Todas las enfermedades' : Caso::textoCategorias($f['categorias']);
+        // Con un diagnóstico elegido, ese es el título: "Dengue (todas las formas) · …".
+        $nombre = $f['diagnostico'] ? Consolidado::nombreDiagnostico($f['enfermedad_id'], $f['diagnostico']) : null;
+        return ($nombre ?? ($enfermedad ? $enfermedad['nombre'] : $todas))
             . ' · casos por ' . $minuscula($dims[$f['filas']]['etiqueta'])
             . ($f['columnas'] ? ' y ' . $minuscula($dims[$f['columnas']]['etiqueta']) : '')
             . ' · ' . $f['etiquetaPeriodo'];
@@ -1193,8 +1200,16 @@ class ReportesController extends Controller
         }
         $etiquetaPeriodo = 'SE ' . $desde[1] . ($desde[0] !== $hasta[0] ? ' · ' . $desde[0] : '') . '–' . $hasta[1] . ' · ' . $hasta[0];
 
+        $enfermedadId = ctype_digit($texto('enfermedad_id')) ? (int) $texto('enfermedad_id') : null;
+        // Diagnóstico (2026-12-17): solo si es una opción de la ficha elegida;
+        // al cambiar de enfermedad el valor viejo se descarta.
+        $diagnostico = $enfermedadId && $texto('dx') !== ''
+            && in_array($texto('dx'), array_column(Consolidado::opcionesDiagnostico($enfermedadId), 'valor'), true) ? $texto('dx') : null;
+
         return [
-            'enfermedad_id'   => ctype_digit($texto('enfermedad_id')) ? (int) $texto('enfermedad_id') : null,
+            'enfermedad_id'   => $enfermedadId,
+            'diagnostico'     => $diagnostico,
+            'categorias'      => Caso::leerCategorias($_GET['cat'] ?? null),
             'filas'           => $filas,
             'columnas'        => $columnas,
             'periodo'         => $periodo,

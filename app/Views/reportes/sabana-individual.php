@@ -59,11 +59,11 @@ $establecimientosConCasos = count(array_unique(array_column($casos, 'establecimi
     <table class="sab-tabla">
       <thead><tr>
         <th>N.°</th><th>SE</th><th>Establecimiento</th><th>Condición</th><th>Paciente</th><th>Edad · sexo</th>
-        <th>CIE-10</th><th>Diagnóstico</th><th>Tipo Dx</th><th>Notificación</th><th>Situación</th>
+        <th>CIE-10</th><th>Diagnóstico</th><th>Tipo Dx</th><th>Inicio de síntomas</th><th>Notificación</th><th>Situación</th>
       </tr></thead>
       <tbody>
         <?php if (!$casos): ?>
-          <tr><td colspan="11" style="text-align:center;color:var(--muted);padding:24px">No hay casos notificados en el periodo para este filtro.</td></tr>
+          <tr><td colspan="12" style="text-align:center;color:var(--muted);padding:24px">No hay casos notificados en el periodo para este filtro.</td></tr>
         <?php endif; ?>
         <?php foreach (array_slice($casos, 0, $limite) as $i => $c): ?>
           <tr>
@@ -76,6 +76,8 @@ $establecimientosConCasos = count(array_unique(array_column($casos, 'establecimi
             <td class="mono"><?= e($c['cie10']) ?></td>
             <td><?= e(mb_strimwidth($c['diagnostico'], 0, 48, '…')) ?></td>
             <td class="mono"><?= e($c['tipo_dx']) ?></td>
+            <?php // Inicio de síntomas (2026-12-17, pedido del Área de Epidemiología; en el Excel ya estaba). ?>
+            <td class="mono"><?= $c['inicio_sintomas'] !== '' ? e(fechaIsoADmy($c['inicio_sintomas'])) : '<span class="sab-sub">—</span>' ?></td>
             <td class="mono"><?= e(fechaIsoADmy($c['notificacion'])) ?></td>
             <td><?= e($c['situacion']) ?></td>
           </tr>
