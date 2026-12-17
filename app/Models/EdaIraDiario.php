@@ -24,8 +24,12 @@ use App\Core\Database;
  */
 class EdaIraDiario
 {
-    /** Primera SE con formulario diario: [año, SE]. */
-    public const VIGENTE_DESDE = [2026, 50];
+    /**
+     * Primera SE con formulario diario: [año, SE]. Era la 50; el 16/12 se
+     * adelantó a la 49 para que las IPRESS carguen sus conteos de esa semana
+     * (sus registros por paciente de EDA/IRA dejan de contar).
+     */
+    public const VIGENTE_DESDE = [2026, 49];
 
     /**
      * Tipos de beneficiario (decisión del Área, 2026-12-15: titulares y

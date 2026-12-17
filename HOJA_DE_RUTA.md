@@ -13,6 +13,13 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 >    repite (lo demás no repite nada).
 > 3. Subir el parche armado desde `04012f2`.
 >
+> Va en el mismo parche: **el formulario diario de EDAs e IRAs empieza en la
+> SE 49** (06–12/12; antes SE 50), pedido del usuario el 16/12 para que las
+> IPRESS carguen los conteos de esa semana. Solo cambia
+> `EdaIraDiario::VIGENTE_DESDE`, sin SQL. Sus registros por paciente de
+> EDA/IRA de la SE 49 dejan de contar (NOTI y consolidado los listan para
+> pasarlos); si una IPRESS ya cerró la SE 49, el administrador la reabre.
+>
 > Fase 1 (`6e0671e`):
 > - **Celular opcional en todas las fichas** (16 lo ocultaban). En O95 y P96 se
 >   llama «Teléfono de contacto (familiar o responsable)»
@@ -176,7 +183,8 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 >   ahí).
 > - **Formulario diario de EDAs e IRAs (15/12), EN PRODUCCIÓN.**
 >   Decisión del usuario con el Área de Epidemiología: desde la **SE 50 de
->   2026** (`EdaIraDiario::VIGENTE_DESDE`) EDA, disentería, IRA, neumonía,
+>   2026** (adelantada a la **SE 49** el 16/12, ver arriba;
+>   `EdaIraDiario::VIGENTE_DESDE`) EDA, disentería, IRA, neumonía,
 >   SOB y asma ya no se registran por paciente. Cada IPRESS reporta cada día
 >   cuántos hubo (menú «EDAs e IRAs», `/eda-ira`, ADMIN y REGISTRADOR).
 >   - **Casillas:** las de NOTI («Notificación EDAS» e «IRAS»; el Área

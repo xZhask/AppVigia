@@ -8,7 +8,7 @@ namespace App\Models;
  * en la ficha A00) y el consolidado los cuenta. Qué códigos van en cada grupo
  * lo dice cie10_vigilancia.consolidado.
  *
- * Desde EdaIraDiario::VIGENTE_DESDE (SE 50 de 2026) EDA, disentería, IRA,
+ * Desde EdaIraDiario::VIGENTE_DESDE (SE 49 de 2026) EDA, disentería, IRA,
  * neumonía, SOB y asma salen del formulario diario de conteos
  * (EdaIraDiario), y los registros por paciente de esos grupos ya no cuentan
  * (se listan en "no_cuentan" para avisar). El cólera sigue saliendo de sus

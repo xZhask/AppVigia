@@ -114,7 +114,7 @@ $colorFila = function (string $k) use ($f): ?string {
     <div class="card formato">
       <span class="codigo-formato mono">PNP · Consolidado semanal</span>
       <h3><?= e(App\Models\ConsolidadoPnp::NOMBRE) ?></h3>
-      <p>EDA, cólera, IRA, neumonía, SOB y asma de la semana: desde la SE 50, del formulario diario de EDAs e IRAs.</p>
+      <p>EDA, cólera, IRA, neumonía, SOB y asma de la semana: desde la SE 49, del formulario diario de EDAs e IRAs.</p>
       <a class="btn btn-primary" href="/reportes/consolidado-pnp">Abrir consolidado</a>
     </div>
     <?php // EDAs e IRAs para NOTI (CDC-MINSA), 2026-11-26. ?>
