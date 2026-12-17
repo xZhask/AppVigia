@@ -3,15 +3,13 @@
 Punto de partida para retomar desde cualquier estación. `PENDIENTES.md` es la
 bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 
-> **Servidor al día hasta `06f94e4` (17/12/2026).** El usuario corrió en
-> phpMyAdmin `set_hospitalizacion_servicio_cama_servidor.sql` y luego
-> `set_base_laboratorio_servidor.sql`, y subió `despliegue/parche_06f94e4.zip`
-> (33 archivos desde `04012f2`): base de laboratorio del Hospital Central
-> LNS, fases 1 y 2, en un solo parche (detalle abajo). El siguiente parche
-> se arma desde ahí:
-> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d 06f94e4 HEAD -- app public sql config)`
+> **Servidor al día hasta `eab61e9` (17/12/2026).** Antes, `06f94e4` (base de
+> laboratorio, subida el 17/12 desde la otra estación); después, el parche
+> del 17/12 detallado abajo. El siguiente parche se arma desde ahí:
+> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d eab61e9 HEAD -- app public sql config)`
 > (`--diff-filter=d` deja fuera los archivos borrados, que `git archive` no
-> encuentra; en el servidor quedan sin uso).
+> encuentra; en el servidor quedan sin uso). Si cambia `manifiesto_fichas.json`,
+> agregarlo a la lista.
 > **Por hacer tras la subida:** revisar en NOTI / Consolidado de la SE 49 los
 > «Registros por paciente que no cuentan» y avisar a esas IPRESS; reabrir
 > la SE 49 a las que ya la cerraron.
