@@ -1,5 +1,10 @@
 -- ============================================================================
 -- VIGIA -- Esquema consolidado de la base de datos "vigia"
+-- Editado el 2026-12-17 (sin regenerar), segundo cambio del dia:
+--   - Tablas eda_ira_dia y eda_ira_conteo (formulario diario de EDAs e IRAs,
+--     creadas el 2026-12-15 por migracion pero que faltaban en este
+--     archivo). Migracion: sql/migraciones/add_eda_ira_diario.php.
+--
 -- Editado el 2026-12-17 (sin regenerar):
 --   - caso.hosp_condicion_egreso (condicion de egreso comun del bloque de
 --     hospitalizacion), resultado_entrega y resultado_entrega_fecha
@@ -1107,6 +1112,53 @@ CREATE TABLE `distrito` (
   KEY `ix_dist_dep` (`departamento_id`),
   CONSTRAINT `fk_dist_dep` FOREIGN KEY (`departamento_id`) REFERENCES `departamento` (`id`),
   CONSTRAINT `fk_dist_prov` FOREIGN KEY (`provincia_id`) REFERENCES `provincia` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `eda_ira_conteo`
+--
+
+DROP TABLE IF EXISTS `eda_ira_conteo`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `eda_ira_conteo` (
+  `dia_id` int NOT NULL,
+  `beneficiario` enum('TITULAR_ACT','TITULAR_RET','TITULAR_DISP','FAMILIAR','FORMACION','PARTICULAR') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `formulario` enum('EDA','IRA') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `fila` varchar(12) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `columna` varchar(24) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `valor` smallint unsigned NOT NULL,
+  PRIMARY KEY (`dia_id`,`beneficiario`,`formulario`,`fila`,`columna`),
+  CONSTRAINT `fk_eda_ira_conteo_dia` FOREIGN KEY (`dia_id`) REFERENCES `eda_ira_dia` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Table structure for table `eda_ira_dia`
+--
+
+DROP TABLE IF EXISTS `eda_ira_dia`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!50503 SET character_set_client = utf8mb4 */;
+CREATE TABLE `eda_ira_dia` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `establecimiento_id` int NOT NULL,
+  `fecha` date NOT NULL,
+  `anio_epi` smallint NOT NULL,
+  `semana_epi` smallint NOT NULL,
+  `usuario_id` int NOT NULL,
+  `creado_en` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `actualizado_por` int DEFAULT NULL,
+  `actualizado_en` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_eda_ira_dia` (`establecimiento_id`,`fecha`),
+  KEY `ix_eda_ira_dia_se` (`anio_epi`,`semana_epi`),
+  KEY `fk_eda_ira_dia_usuario` (`usuario_id`),
+  KEY `fk_eda_ira_dia_actualizado_por` (`actualizado_por`),
+  CONSTRAINT `fk_eda_ira_dia_actualizado_por` FOREIGN KEY (`actualizado_por`) REFERENCES `usuario` (`id`),
+  CONSTRAINT `fk_eda_ira_dia_est` FOREIGN KEY (`establecimiento_id`) REFERENCES `establecimiento` (`id`),
+  CONSTRAINT `fk_eda_ira_dia_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuario` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
