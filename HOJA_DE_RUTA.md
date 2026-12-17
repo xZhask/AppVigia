@@ -3,17 +3,18 @@
 Punto de partida para retomar desde cualquier estación. `PENDIENTES.md` es la
 bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 
-> **Pendiente de subir (16-17/12/2026): base de laboratorio del Hospital
-> Central LNS, fases 1 y 2, en UN solo parche** (pedido del usuario: no subir
-> por partes). Orden en el servidor:
-> 1. phpMyAdmin: `sql/migraciones/set_hospitalizacion_servicio_cama_servidor.sql`
->    (fase 1).
-> 2. phpMyAdmin: `sql/migraciones/set_base_laboratorio_servidor.sql` (fase 2).
->    Los dos, una sola vez y en ese orden: el ALTER de cada uno falla si se
->    repite (lo demás no repite nada).
-> 3. Subir el parche armado desde `04012f2`.
+> **Servidor al día hasta `06f94e4` (17/12/2026).** El usuario corrió en
+> phpMyAdmin `set_hospitalizacion_servicio_cama_servidor.sql` y luego
+> `set_base_laboratorio_servidor.sql`, y subió `despliegue/parche_06f94e4.zip`
+> (33 archivos desde `04012f2`): base de laboratorio del Hospital Central
+> LNS, fases 1 y 2, en un solo parche (detalle abajo). El siguiente parche
+> se arma desde ahí:
+> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only 06f94e4 HEAD -- app public sql config)`.
+> **Por hacer tras la subida:** revisar en NOTI / Consolidado de la SE 49 los
+> «Registros por paciente que no cuentan» y avisar a esas IPRESS; reabrir
+> la SE 49 a las que ya la cerraron.
 >
-> Va en el mismo parche: **el formulario diario de EDAs e IRAs empieza en la
+> En el mismo parche: **el formulario diario de EDAs e IRAs empieza en la
 > SE 49** (06–12/12; antes SE 50), pedido del usuario el 16/12 para que las
 > IPRESS carguen los conteos de esa semana. Solo cambia
 > `EdaIraDiario::VIGENTE_DESDE`, sin SQL. Sus registros por paciente de
@@ -57,7 +58,7 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 >   O95, P35.0 (en la fase 2 solo metadatos de `nucleo_ajustes` y, en las que
 >   no traen condición de egreso propia, el selector nuevo).
 
-> **Servidor al día hasta `04012f2` (15/12/2026, noche).** El usuario subió
+> **Antes, servidor al día hasta `04012f2` (15/12/2026, noche).** El usuario subió
 > `despliegue/parche_04012f2.zip` (10 archivos desde `fe95f3c`, sin SQL):
 > vista **Mapa** en Reportes › Consolidado (departamentos coloreados por
 > casos según la ubicación de la IPRESS que notifica, detalle por IPRESS al
