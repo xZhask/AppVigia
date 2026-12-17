@@ -29,8 +29,9 @@ $abreviaturasUnidadEdad = ['ANIOS' => 'a', 'MESES' => 'm', 'SEMANAS' => 's', 'DI
 
 // Conteos por clasificación: las que tienen fichas en la pestaña, en el orden
 // del catálogo, más las elegidas aunque hoy no tengan ninguna.
+// «Sin clasificación» al final: registro PNP y febriles (2026-12-17).
 $codigosConteo = array_values(array_filter(
-    array_keys(CATALOGO_CLASIFICACION),
+    [...array_keys(CATALOGO_CLASIFICACION), 'SIN_CLASIFICACION'],
     fn(string $codigo) => isset($porClasificacion[$codigo]) || in_array($codigo, $filtros['clasificaciones'], true)
 ));
 $conClasificacion = function (string $codigo) use ($filtros): array {
@@ -251,9 +252,10 @@ $encabezadoOrden = function (string $clave, string $etiqueta) use ($filtros, $ur
           </td></tr>
         <?php endif; ?>
         <?php foreach ($fichas as $ficha):
-          $clasificacion = (string) $ficha['clasificacion'];
+          $clasificacion = (string) ($ficha['clasificacion_lista'] ?? $ficha['clasificacion']);
           $c = $clasificacion !== '' ? datosClasificacion($clasificacion) : null; // incluye O95/A00/Z21, no solo las 4 genéricas
-          $pendiente = !$ficha['anulado'] && $ficha['estado'] === 'ABIERTA'
+          // Los registros no se clasifican: no quedan «pendientes» (2026-12-17).
+          $pendiente = !$ficha['anulado'] && $ficha['estado'] === 'ABIERTA' && ($ficha['enfermedad_modalidad'] ?? 'FICHA') === 'FICHA'
               && ($clasificacion === '' || in_array($clasificacion, Caso::CLASIFICACIONES_NO_FINALES, true));
           $unidadesEdadDeclaradasFicha = [];
           if (!empty($ficha['enfermedad_unidades_edad'])) {

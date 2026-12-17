@@ -14,6 +14,28 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > «Registros por paciente que no cuentan» y avisar a esas IPRESS; reabrir
 > la SE 49 a las que ya la cerraron.
 >
+> **Hecho el 17/12 DESPUÉS de la subida, en GitHub pero SIN SUBIR al servidor
+> (sin SQL, sin manifiesto).** Para subirlo desde otra estación: `git pull` y
+> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d eab61e9 HEAD -- app public sql config)`
+> (hoy son 3 archivos: `app/Models/Caso.php`, `app/Controllers/CasosController.php`,
+> `app/Views/fichas/index.php`). Descomprimir en la raíz del subdominio.
+> - **Listado de Fichas: los registros van en «Sin clasificación»** (pregunta
+>   del usuario: los febriles no registran clasificación, ¿inflan algo?). La
+>   base les guarda SOSPECHOSO por defecto y quedan «Abiertos»; el Panel, el
+>   número del menú y Reportes ya no los contaban, pero el listado de Fichas
+>   con «Todas» sí: el contador «Sospechoso» sumaba los 43 registros de
+>   prueba (eran 5 fichas) y cada registro llevaba el punto de «Sin
+>   clasificación final». Ahora Registro PNP y febriles cuentan en un
+>   contador propio «Sin clasificación» (filtra igual que los demás; también
+>   el badge de la fila, el orden por clasificación y el Excel del listado) y
+>   no llevan punto de pendiente. `Caso::SQL_CLASIFICACION_LISTA`; la
+>   columna `caso.clasificacion` no se toca.
+>   - Probado con admin y registrador: Sospechoso 5, Sin clasificación 43,
+>     filtro, orden y Excel cuadran.
+>   - Pendiente de decidir con el área: en la sábana individual el Registro
+>     PNP sale con Tipo de Dx «P» por esa misma clasificación por defecto
+>     (el formato solo admite P, C o D). Se dejó así.
+>
 > **Hecho el 17/12 y EN PRODUCCIÓN (subido el 17/12):** el usuario corrió en
 > phpMyAdmin `sql/migraciones/set_a97_arbovirus_servidor.sql` y subió
 > `despliegue/parche_2026-12-17.zip` (18 archivos, con `manifiesto_fichas.json`,

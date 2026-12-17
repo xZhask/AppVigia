@@ -120,7 +120,7 @@ class CasosController extends Controller
                 $fila['fecha_notif'],
                 (int) $fila['anio_epi'],
                 (int) $fila['semana_epi'],
-                (string) $fila['clasificacion'] !== '' ? datosClasificacion((string) $fila['clasificacion'])['etiqueta'] : '',
+                (string) $fila['clasificacion_lista'] !== '' ? datosClasificacion((string) $fila['clasificacion_lista'])['etiqueta'] : '',
                 $fila['anulado'] ? 'Anulada' : ($estados[$fila['estado']] ?? $fila['estado']),
             ];
         }
@@ -184,7 +184,7 @@ class CasosController extends Controller
         // Compatibilidad: ?clasificacion=X (enlaces viejos) equivale a clas[]=X.
         $clasificaciones = array_values(array_unique(array_filter(
             array_merge((array) ($_GET['clas'] ?? []), [$texto('clasificacion')]),
-            fn($c) => is_string($c) && isset(CATALOGO_CLASIFICACION[$c])
+            fn($c) => is_string($c) && (isset(CATALOGO_CLASIFICACION[$c]) || $c === 'SIN_CLASIFICACION')
         )));
         $orden = in_array($texto('orden'), ['codigo', 'paciente', 'enfermedad', 'fecha', 'clasificacion'], true) ? $texto('orden') : 'fecha';
         $dir = $texto('dir') === 'asc' ? 'asc' : ($texto('dir') === 'desc' ? 'desc' : ($orden === 'fecha' || $orden === 'codigo' ? 'desc' : 'asc'));

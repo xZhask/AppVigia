@@ -126,6 +126,9 @@ class Caso extends Model
                  WHERE cv_dx.caso_id = c.id AND ci_dx.etiqueta LIKE '%(CIE-10: %'
               ORDER BY cd_dx.orden LIMIT 1)";
 
+    /** Clasificación que muestra el listado: los registros (sin clasificación propia) van en SIN_CLASIFICACION. */
+    public const SQL_CLASIFICACION_LISTA = "CASE WHEN e.modalidad = 'REGISTRO' THEN 'SIN_CLASIFICACION' ELSE c.clasificacion END";
+
     public const FROM_LISTADO = 'FROM caso c
                   JOIN persona p         ON p.id = c.persona_id
                   JOIN enfermedad e      ON e.id = c.enfermedad_id
@@ -300,7 +303,11 @@ class Caso extends Model
         $condiciones[] = self::condicionPestana($pestana);
         $whereTab = implode(' AND ', $condiciones);
 
-        $consulta = $pdo->prepare("SELECT c.clasificacion, COUNT(*) AS n $from WHERE $whereTab GROUP BY c.clasificacion");
+        // Registro PNP y febriles no tienen clasificación (la base guarda
+        // SOSPECHOSO por defecto): cuentan en «Sin clasificación», como en
+        // Reportes y el Panel, y no como sospechosos (2026-12-17).
+        $clasificacionLista = self::SQL_CLASIFICACION_LISTA;
+        $consulta = $pdo->prepare("SELECT $clasificacionLista AS clasificacion, COUNT(*) AS n $from WHERE $whereTab GROUP BY $clasificacionLista");
         $consulta->execute($parametros);
         $porClasificacion = [];
         foreach ($consulta->fetchAll() as $fila) {
@@ -316,7 +323,7 @@ class Caso extends Model
                 $marcadores[] = ':clas' . $i;
                 $parametros['clas' . $i] = $codigo;
             }
-            $condiciones[] = 'c.clasificacion IN (' . implode(', ', $marcadores) . ')';
+            $condiciones[] = $clasificacionLista . ' IN (' . implode(', ', $marcadores) . ')';
         }
         $where = implode(' AND ', $condiciones);
 
@@ -325,7 +332,7 @@ class Caso extends Model
         $total = (int) $consulta->fetchColumn();
 
         $direccion = ($filtros['dir'] ?? '') === 'asc' ? 'ASC' : 'DESC';
-        $ordenClasificacion = 'FIELD(c.clasificacion, ' . implode(', ', array_map(fn(string $c): string => "'" . $c . "'", array_keys(CATALOGO_CLASIFICACION))) . ')';
+        $ordenClasificacion = "FIELD($clasificacionLista, " . implode(', ', array_map(fn(string $c): string => "'" . $c . "'", [...array_keys(CATALOGO_CLASIFICACION), 'SIN_CLASIFICACION'])) . ')';
         $orden = match ($filtros['orden'] ?? '') {
             'codigo'        => "c.id $direccion",
             'paciente'      => "p.apellido_paterno $direccion, p.apellido_materno $direccion, p.nombres $direccion, c.id DESC",
@@ -347,6 +354,7 @@ class Caso extends Model
 
         $sql = "SELECT c.*, p.tipo_doc, p.num_doc, p.apellido_paterno, p.apellido_materno, p.nombres, p.sexo, p.fecha_nac,
                        e.nombre AS enfermedad_nombre, e.cie10, e.unidades_edad AS enfermedad_unidades_edad,
+                       e.modalidad AS enfermedad_modalidad, $clasificacionLista AS clasificacion_lista,
                        " . self::SQL_OPCION_CIE10 . " AS opcion_cie10,
                        -- nucleo_ajustes.edad_a_la_fecha (P96, 2026-10-16): la edad se cuenta hasta esa fecha.
                        (SELECT cv_edad.valor FROM caso_valor cv_edad JOIN campo_def cd_edad ON cd_edad.id = cv_edad.campo_def_id
