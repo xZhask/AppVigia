@@ -35,6 +35,57 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 >   - Pendiente de decidir con el área: en la sábana individual el Registro
 >     PNP sale con Tipo de Dx «P» por esa misma clasificación por defecto
 >     (el formato solo admite P, C o D). Se dejó así.
+>     *(Corrección: los registros PNP reales siempre traen Tipo de Dx, que es
+>     obligatorio, así que nunca quedan en el SOSPECHOSO por defecto. Ver la
+>     propuesta de abajo.)*
+>
+> **PROPUESTA del 17/12, NO aplicada (la presenté y el usuario pidió anotarla
+> para seguir desde la otra estación). Conviene resolverla ANTES de armar el ZIP
+> de arriba, porque corrige en parte ese mismo arreglo:**
+> - **Lo que se encontró:** el Registro PNP SÍ tiene clasificación.
+>   `reg_tipo_dx` (Probable/Confirmado/Descartado, obligatorio) la llena en
+>   `caso.clasificacion` mediante las `reglas_campos` «clasificar» de REG-PNP
+>   (`clasificacionDerivada()` en ayudantes.php; se recalcula al crear y al
+>   editar). REG-FEB no tiene esas reglas, así que queda en el SOSPECHOSO por
+>   defecto. Pero hoy los dos se muestran como «Sin clasificación», porque la
+>   condición es `e.modalidad = 'REGISTRO'`, y eso oculta el dato real del PNP en:
+>   - `Consolidado.php:64` (dimensión clasificación de Reportes y mapa) y
+>     `Tablero.php:268` (badges del Panel), los dos YA en producción (`eab61e9`);
+>   - `Caso::SQL_CLASIFICACION_LISTA` (listado de Fichas, `7383d32`, sin subir).
+>   Los `PRB-…` locales de REG-PNP no tienen `reg_tipo_dx` porque se insertaron
+>   directo en la base. Para probar esto, hay que crear registros con el
+>   formulario o ponerles el valor.
+> - **Propuesta 1:** «Sin clasificación» solo para los registros cuya
+>   enfermedad no tiene reglas «clasificar» (hoy solo REG-FEB). REG-PNP muestra
+>   y cuenta su clasificación real junto con las fichas en el listado, el Panel,
+>   Reportes y el mapa. Hacerlo con una sola expresión SQL compartida, por
+>   ejemplo `CASE WHEN e.modalidad='REGISTRO' AND (e.reglas_campos IS NULL OR
+>   e.reglas_campos NOT LIKE '%"clasificar"%') THEN 'SIN_CLASIFICACION' ELSE
+>   c.clasificacion END` como constante en Consolidado, reusada por Caso y
+>   Tablero. Así cualquier registro futuro con Tipo de Dx se clasifica solo.
+>   Solo toca archivos, sin SQL. Revisar el GROUP BY para MariaDB.
+> - **Propuesta 2:** el punto rojo de «sin clasificación final» sigue solo
+>   para las fichas (`enfermedad_modalidad === 'FICHA'`, como ya está). Un
+>   registro Probable es una notificación semanal, no un caso que espere cierre.
+> - **Propuesta 3:** poner un texto de ayuda en «Tipo de diagnóstico» del
+>   Registro PNP, porque las letras chocan con el HIS:
+>   - en el HIS, P = Presuntivo, D = Definitivo y R = Repetitivo;
+>   - en el formato PNP, P = Probable, C = Confirmado y **D = Descartado**.
+>
+>   Riesgo: quien viene del HIS marca «D» pensando en Definitivo y el caso queda
+>   Descartado. Texto sugerido: «Epidemiológico: Definitivo del HIS = Confirmado;
+>   Presuntivo = Probable». Repetitivo no tiene equivalente (es un control, no
+>   un caso nuevo). Validar con el área que Definitivo = Confirmado, porque un
+>   Dx clínico definitivo no siempre es un caso confirmado por laboratorio o
+>   nexo. Va en el `_nota`/ayuda del campo en el manifiesto, así que habría que
+>   subir el manifiesto y recargar las fichas.
+> - **Confirmar con el área:** un registro PNP que se pasa a ficha MINSA
+>   (`caso.caso_origen_id` en la ficha) hoy contaría dos veces, el registro y la
+>   ficha. ¿Se descuenta el registro vinculado y manda la clasificación de la
+>   ficha? Si dicen que sí, excluir en Consolidado y Tablero los registros que
+>   tengan una ficha no anulada con `caso_origen_id` igual a su id.
+> - Con la propuesta 1, la nota de la sábana («P» por defecto) deja de importar
+>   para REG-PNP.
 >
 > **Hecho el 17/12 y EN PRODUCCIÓN (subido el 17/12):** el usuario corrió en
 > phpMyAdmin `sql/migraciones/set_a97_arbovirus_servidor.sql` y subió
