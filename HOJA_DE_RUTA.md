@@ -86,6 +86,25 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > - Con la propuesta 1, la nota de la sábana («P» por defecto) deja de importar
 >   para REG-PNP.
 >
+> **Hecho el 18/12, SIN SUBIR (con 1 SQL): alumno y cadete por separado en el
+> formulario diario de EDAs e IRAs.** Pedido del Área: saber si es alumno o
+> cadete; en NOTI y en el consolidado del Área (columna A/C) sigue como está.
+> 1. phpMyAdmin: `sql/migraciones/set_eda_ira_alumno_cadete_servidor.sql`
+>    (ALTER del ENUM `eda_ira_conteo.beneficiario` + ALUMNO, CADETE; se puede
+>    repetir; la última consulta lista los días con «Alumno o cadete» sin
+>    separar, para avisar a esas IPRESS). Probado en MariaDB temporal.
+> 2. ZIP desde `e88d8f1`.
+> - Pestañas «Alumno» y «Cadete» (17 a 29 años) en vez de «Alumno o cadete».
+>   Lo ya guardado como FORMACION no se puede repartir solo: el formulario
+>   muestra esa pestaña solo en los días que la tienen, con un aviso para
+>   pasarlo a Alumno o Cadete (`EdaIraDiario::BENEFICIARIOS_ANTERIORES`,
+>   `beneficiariosDelDia()`).
+> - Sábana consolidada: condición ALUMNO / CADETE (como en la individual);
+>   FORMACION sigue como «ALUMNO O CADETE». Consolidado del Área: A/C para
+>   los tres. NOTI: sin cambios (suma todos los tipos).
+> - Probado: guardar alumno y cadete, sábana, consolidado y NOTI de la SE
+>   50, día con FORMACION (pestaña y aviso; al pasarlo, desaparece).
+>
 > **Hecho el 18/12 y EN PRODUCCIÓN (subido el 18/12): servidor al día hasta
 > `e88d8f1`.** El usuario corrió el SQL y subió `parche_3fe5fed.zip`; el Panel
 > falló en el servidor (E-00003…: MariaDB rechaza con 1055 un GROUP BY por la

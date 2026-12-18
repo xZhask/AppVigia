@@ -24,6 +24,7 @@ $casilla = function (string $beneficiario, string $formulario, string $fila, str
     return '<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" class="ei-n" name="' . e($nombre) . '" value="' . e($v) . '"'
         . ($esCasos ? ' data-casos' : '') . ($editable ? '' : ' readonly tabindex="-1"') . ' aria-label="' . e($columna) . '">';
 };
+$beneficiariosDelDia = EdaIraDiario::beneficiariosDelDia($conteos);
 $casosDe = function (string $beneficiario) use ($conteos): int {
     $total = 0;
     foreach ($conteos[$beneficiario] ?? [] as $formulario => $filas) {
@@ -146,13 +147,16 @@ $enlaceDia = fn(string $d): string => '/eda-ira?' . http_build_query(['estableci
         <div class="sub"><?= e(fechaIsoADmy($dia)) ?> · SE <?= (int) $semana['semana'] ?> · <?= e($encabezado['red']) ?></div></div>
     </div>
     <div class="ei-tabs" role="tablist">
-      <?php $primero = true; foreach (EdaIraDiario::BENEFICIARIOS_CORTO as $clave => $nombre): $n = $casosDe($clave); ?>
+      <?php $primero = true; foreach (array_keys($beneficiariosDelDia) as $clave): $nombre = EdaIraDiario::BENEFICIARIOS_CORTO[$clave] ?? $clave; $n = $casosDe($clave); ?>
         <button type="button" class="ei-tab" role="tab" id="tab-<?= e($clave) ?>" aria-controls="panel-<?= e($clave) ?>" aria-selected="<?= $primero ? 'true' : 'false' ?>" data-tab="<?= e($clave) ?>"><?= e($nombre) ?> <b class="<?= $n ? '' : 'cero' ?>" data-total><?= $n ?></b></button>
       <?php $primero = false; endforeach; ?>
     </div>
 
-    <?php $primero = true; foreach (EdaIraDiario::BENEFICIARIOS as $clave => $nombre): ?>
+    <?php $primero = true; foreach ($beneficiariosDelDia as $clave => $nombre): ?>
       <div class="ei-panel" role="tabpanel" id="panel-<?= e($clave) ?>" aria-labelledby="tab-<?= e($clave) ?>" data-panel="<?= e($clave) ?>"<?= $primero ? '' : ' hidden' ?>>
+        <?php if (isset(EdaIraDiario::BENEFICIARIOS_ANTERIORES[$clave])): ?>
+          <div class="card ei-aviso warn" style="margin:0 0 12px"><b>Alumno y cadete ahora van por separado.</b> Estos casos se guardaron juntos antes del cambio: pásalos a la pestaña <b>Alumno</b> o <b>Cadete</b> que corresponda y deja esta en blanco. Mientras tengan casos, se suman en los reportes como «Alumno o cadete».</div>
+        <?php endif; ?>
         <p class="ei-nota" style="margin:0 0 12px"><b><?= e($nombre) ?></b>. Deja en blanco las casillas sin casos.<?php if ($edades = EdaIraDiario::edadesPosibles($clave)): ?> Solo los grupos de edad <?= e($edades) ?>: los demás casos van en <b>Familiar</b> o <b>Particular</b>.<?php endif; ?></p>
         <div class="ei-edas">
           <?php foreach (EdaIraDiario::EDA_TIPOS as $tipo => $titulo): ?>

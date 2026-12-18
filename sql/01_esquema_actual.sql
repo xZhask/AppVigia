@@ -1,5 +1,10 @@
 -- ============================================================================
 -- VIGIA -- Esquema consolidado de la base de datos "vigia"
+-- Editado el 2026-12-18 (sin regenerar):
+--   - eda_ira_conteo.beneficiario suma ALUMNO y CADETE (el formulario
+--     diario los separa; FORMACION queda para lo ya guardado). Migracion:
+--     sql/migraciones/set_eda_ira_alumno_cadete.php.
+--
 -- Editado el 2026-12-17 (sin regenerar), tercer cambio del dia:
 --   - campo_def.valor_activador pasa de varchar(191) a varchar(500) (la
 --     lista de a97_clasificacion pasa de 191). Los INSERT de catalogo_item,
@@ -1131,7 +1136,7 @@ DROP TABLE IF EXISTS `eda_ira_conteo`;
 /*!50503 SET character_set_client = utf8mb4 */;
 CREATE TABLE `eda_ira_conteo` (
   `dia_id` int NOT NULL,
-  `beneficiario` enum('TITULAR_ACT','TITULAR_RET','TITULAR_DISP','FAMILIAR','FORMACION','PARTICULAR') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
+  `beneficiario` enum('TITULAR_ACT','TITULAR_RET','TITULAR_DISP','FAMILIAR','FORMACION','PARTICULAR','ALUMNO','CADETE') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `formulario` enum('EDA','IRA') CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `fila` varchar(12) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,
   `columna` varchar(24) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL,

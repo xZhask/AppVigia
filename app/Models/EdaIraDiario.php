@@ -34,38 +34,96 @@ class EdaIraDiario
     /**
      * Tipos de beneficiario (decisión del Área, 2026-12-15: titulares y
      * familiares, y del titular su situación: actividad, retiro o
-     * disponibilidad).
+     * disponibilidad). Alumno y cadete por separado desde el 18/12 (el Área
+     * quiere saber cuál es); antes iban juntos en FORMACION.
      */
     public const BENEFICIARIOS = [
         'TITULAR_ACT'  => 'Titular en actividad',
         'TITULAR_RET'  => 'Titular en retiro',
         'TITULAR_DISP' => 'Titular en disponibilidad',
         'FAMILIAR'     => 'Familiar',
-        'FORMACION'    => 'Alumno o cadete',
+        'ALUMNO'       => 'Alumno',
+        'CADETE'       => 'Cadete',
         'PARTICULAR'   => 'Particular',
+    ];
+
+    /**
+     * Tipos que ya no se ofrecen pero pueden estar guardados: «Alumno o
+     * cadete» juntos (15/12 al 18/12). El formulario solo los muestra en los
+     * días que los tienen, para pasarlos a Alumno o a Cadete.
+     */
+    public const BENEFICIARIOS_ANTERIORES = [
+        'FORMACION' => 'Alumno o cadete (sin separar)',
     ];
 
     /** Nombre corto (pestañas del formulario). */
     public const BENEFICIARIOS_CORTO = [
         'TITULAR_ACT' => 'Titular · actividad', 'TITULAR_RET' => 'Titular · retiro', 'TITULAR_DISP' => 'Titular · disponibilidad',
-        'FAMILIAR' => 'Familiar', 'FORMACION' => 'Alumno o cadete', 'PARTICULAR' => 'Particular',
+        'FAMILIAR' => 'Familiar', 'ALUMNO' => 'Alumno', 'CADETE' => 'Cadete', 'FORMACION' => 'Alumno o cadete', 'PARTICULAR' => 'Particular',
     ];
 
     /** Condición y situación PNP en la sábana consolidada, como en la individual. */
     public const CONDICION_SABANA = [
         'TITULAR_ACT' => 'TITULAR', 'TITULAR_RET' => 'TITULAR', 'TITULAR_DISP' => 'TITULAR',
-        'FAMILIAR' => 'FAMILIAR', 'FORMACION' => 'ALUMNO O CADETE', 'PARTICULAR' => 'PARTICULAR',
+        'FAMILIAR' => 'FAMILIAR', 'ALUMNO' => 'ALUMNO', 'CADETE' => 'CADETE', 'FORMACION' => 'ALUMNO O CADETE', 'PARTICULAR' => 'PARTICULAR',
     ];
     public const SITUACION_SABANA = [
         'TITULAR_ACT' => 'ACTIVIDAD', 'TITULAR_RET' => 'RETIRO', 'TITULAR_DISP' => 'DISPONIBILIDAD',
-        'FAMILIAR' => 'NO APLICA', 'FORMACION' => 'NO APLICA', 'PARTICULAR' => 'NO APLICA',
+        'FAMILIAR' => 'NO APLICA', 'ALUMNO' => 'NO APLICA', 'CADETE' => 'NO APLICA', 'FORMACION' => 'NO APLICA', 'PARTICULAR' => 'NO APLICA',
     ];
 
-    /** Situación en el consolidado semanal del Área: T:<ACT|RET|DISP>, F, AC (alumno o cadete), P. */
+    /**
+     * Situación en el consolidado semanal del Área: T:<ACT|RET|DISP>, F, AC
+     * (alumno o cadete: el formato del Área tiene una sola columna A/C), P.
+     */
     public const SITUACION = [
         'TITULAR_ACT' => 'T:ACT', 'TITULAR_RET' => 'T:RET', 'TITULAR_DISP' => 'T:DISP',
-        'FAMILIAR' => 'F', 'FORMACION' => 'AC', 'PARTICULAR' => 'P',
+        'FAMILIAR' => 'F', 'ALUMNO' => 'AC', 'CADETE' => 'AC', 'FORMACION' => 'AC', 'PARTICULAR' => 'P',
     ];
+
+    /** Todos los tipos que se pueden guardar o leer (los vigentes y los anteriores). */
+    public static function todosLosBeneficiarios(): array
+    {
+        return self::BENEFICIARIOS + self::BENEFICIARIOS_ANTERIORES;
+    }
+
+    /**
+     * Tipos que muestra el formulario de un día: los vigentes y, si ese día
+     * tiene casos en uno anterior (FORMACION), también ese, después de Cadete.
+     *
+     * @return array<string, string>
+     */
+    public static function beneficiariosDelDia(array $conteos): array
+    {
+        $lista = [];
+        foreach (self::BENEFICIARIOS as $clave => $nombre) {
+            $lista[$clave] = $nombre;
+            if ($clave === 'CADETE') {
+                foreach (self::BENEFICIARIOS_ANTERIORES as $anterior => $nombreAnterior) {
+                    if (self::hayCasos($conteos[$anterior] ?? [])) {
+                        $lista[$anterior] = $nombreAnterior;
+                    }
+                }
+            }
+        }
+
+        return $lista;
+    }
+
+    private static function hayCasos(array $formularios): bool
+    {
+        foreach ($formularios as $filas) {
+            foreach ((array) $filas as $columnas) {
+                foreach ((array) $columnas as $valor) {
+                    if ((int) $valor > 0) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
 
     /** EDAs: los dos cuadros de NOTI; filas = ConsolidadoPnp::NOTI_EDADES_EDA. */
     public const EDA_TIPOS = ['acuosa' => 'Diarrea acuosa', 'disenterica' => 'Diarrea disentérica'];
@@ -150,8 +208,8 @@ class EdaIraDiario
      * fila 18-29 de EDAs). Una fila
      * queda si su grupo de edad incluye alguna edad posible.
      */
-    public const EDAD_MINIMA = ['TITULAR_ACT' => 18, 'TITULAR_RET' => 18, 'TITULAR_DISP' => 18, 'FORMACION' => 17];
-    public const EDAD_MAXIMA = ['FORMACION' => 29];
+    public const EDAD_MINIMA = ['TITULAR_ACT' => 18, 'TITULAR_RET' => 18, 'TITULAR_DISP' => 18, 'ALUMNO' => 17, 'CADETE' => 17, 'FORMACION' => 17];
+    public const EDAD_MAXIMA = ['ALUMNO' => 29, 'CADETE' => 29, 'FORMACION' => 29];
 
     /** Edades (años cumplidos) de cada fila: [mínima, máxima]; null = sin tope. */
     private const EDADES_FILA = [
@@ -280,7 +338,7 @@ class EdaIraDiario
             }
             $insertar = $pdo->prepare('INSERT INTO eda_ira_conteo (dia_id, beneficiario, formulario, fila, columna, valor) VALUES (:d, :b, :fo, :fi, :c, :v)');
             foreach ($conteos as $beneficiario => $formularios) {
-                if (!isset(self::BENEFICIARIOS[$beneficiario])) {
+                if (!isset(self::todosLosBeneficiarios()[$beneficiario])) {
                     continue;
                 }
                 foreach ($formularios as $formulario => $filas) {
@@ -310,7 +368,7 @@ class EdaIraDiario
     {
         $errores = [];
         foreach ($conteos as $beneficiario => $formularios) {
-            $quien = self::BENEFICIARIOS[$beneficiario] ?? $beneficiario;
+            $quien = self::todosLosBeneficiarios()[$beneficiario] ?? $beneficiario;
             foreach (ConsolidadoPnp::NOTI_EDADES_EDA as $fila => $edad) {
                 foreach (self::EDA_TIPOS as $tipo => $titulo) {
                     $n = fn(string $medida): int => (int) ($formularios['EDA'][$fila]["$tipo.$medida"] ?? 0);
