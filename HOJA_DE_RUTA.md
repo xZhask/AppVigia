@@ -86,7 +86,13 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > - Con la propuesta 1, la nota de la sábana («P» por defecto) deja de importar
 >   para REG-PNP.
 >
-> **Hecho el 18/12, SIN SUBIR (con 1 SQL y el manifiesto).** Para subirlo:
+> **Hecho el 18/12 y EN PRODUCCIÓN (subido el 18/12): servidor al día hasta
+> `e88d8f1`.** El usuario corrió el SQL y subió `parche_3fe5fed.zip`; el Panel
+> falló en el servidor (E-00003…: MariaDB rechaza con 1055 un GROUP BY por la
+> expresión de clasificación, MySQL 8 lo acepta) y se corrigió con
+> `parche_e88d8f1.zip` (`Caso.php`, `Tablero.php`: GROUP BY e.modalidad,
+> c.clasificacion), probado en una instancia MariaDB temporal. El siguiente
+> parche se arma desde `e88d8f1`. Pasos que se siguieron:
 > 1. phpMyAdmin: `sql/migraciones/set_reg_tipo_dx_ayuda_servidor.sql` (se
 >    puede repetir).
 > 2. ZIP desde `eab61e9` (incluye el arreglo del listado de arriba) más
