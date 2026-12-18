@@ -86,8 +86,9 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > - Con la propuesta 1, la nota de la sábana («P» por defecto) deja de importar
 >   para REG-PNP.
 >
-> **Hecho el 18/12, SIN SUBIR (con 1 SQL): alumno y cadete por separado en el
-> formulario diario de EDAs e IRAs.** Pedido del Área: saber si es alumno o
+> **Hecho el 18/12 y EN PRODUCCIÓN (subido el 18/12, `parche_742f926.zip`):
+> servidor al día hasta `742f926`; el siguiente parche se arma desde ahí.
+> Alumno y cadete por separado en el formulario diario de EDAs e IRAs.** Pedido del Área: saber si es alumno o
 > cadete; en NOTI y en el consolidado del Área (columna A/C) sigue como está.
 > 1. phpMyAdmin: `sql/migraciones/set_eda_ira_alumno_cadete_servidor.sql`
 >    (ALTER del ENUM `eda_ira_conteo.beneficiario` + ALUMNO, CADETE; se puede
