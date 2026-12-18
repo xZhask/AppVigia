@@ -320,12 +320,14 @@ class Caso extends Model
         // SOSPECHOSO por defecto): cuentan en «Sin clasificación», como en
         // Reportes y el Panel, y no como sospechosos (2026-12-17).
         $clasificacionLista = self::SQL_CLASIFICACION_LISTA;
-        $consulta = $pdo->prepare("SELECT $clasificacionLista AS clasificacion, COUNT(*) AS n $from WHERE $whereTab GROUP BY $clasificacionLista");
+        // GROUP BY por las columnas y no por la expresión: MariaDB (servidor)
+        // la rechaza con 1055 aunque sea la misma del SELECT (2026-12-18).
+        $consulta = $pdo->prepare("SELECT $clasificacionLista AS clasificacion, COUNT(*) AS n $from WHERE $whereTab GROUP BY e.modalidad, c.clasificacion");
         $consulta->execute($parametros);
         $porClasificacion = [];
         foreach ($consulta->fetchAll() as $fila) {
             if ((string) $fila['clasificacion'] !== '') {
-                $porClasificacion[$fila['clasificacion']] = (int) $fila['n'];
+                $porClasificacion[$fila['clasificacion']] = ($porClasificacion[$fila['clasificacion']] ?? 0) + (int) $fila['n'];
             }
         }
 

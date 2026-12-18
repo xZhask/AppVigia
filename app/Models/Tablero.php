@@ -264,7 +264,7 @@ class Tablero
         $totales = [];
         foreach (self::consultar(
             "SELECT " . Caso::SQL_CLASIFICACION_LISTA . " AS clasificacion, COUNT(*) AS n " . Caso::FROM_LISTADO
-            . " WHERE $where AND $rango GROUP BY " . Caso::SQL_CLASIFICACION_LISTA,
+            . " WHERE $where AND $rango GROUP BY e.modalidad, c.clasificacion", // no por la expresión: MariaDB da 1055
             $parametros
         ) as $fila) {
             $codigo = (string) $fila['clasificacion'];
