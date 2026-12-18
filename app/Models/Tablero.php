@@ -83,6 +83,7 @@ class Tablero
     {
         [$condiciones, $parametros] = Caso::alcance($usuario, $categorias ? ['categorias' => $categorias] : []);
         $condiciones[] = 'c.anulado = 0';
+        $condiciones[] = Caso::SQL_SIN_REGISTRO_PASADO_A_FICHA;
         return [implode(' AND ', $condiciones), $parametros];
     }
 
@@ -253,7 +254,8 @@ class Tablero
 
     /**
      * Clasificación del periodo: las 4 genéricas siempre, más las que haya, y
-     * al final «Sin clasificación» (registro PNP y febriles) si los hay.
+     * al final «Sin clasificación» (febriles y registros sin Tipo de Dx) si
+     * los hay. El registro PNP cuenta con su Tipo de Dx (2026-12-18).
      */
     public static function clasificacion(array $usuario, array $periodo, array $categorias = []): array
     {
@@ -261,11 +263,11 @@ class Tablero
         $rango = self::rango($periodo['desde'], $periodo['hasta'], $parametros, 'k');
         $totales = [];
         foreach (self::consultar(
-            "SELECT e.modalidad, c.clasificacion, COUNT(*) AS n " . Caso::FROM_LISTADO
-            . " WHERE $where AND $rango GROUP BY e.modalidad, c.clasificacion",
+            "SELECT " . Caso::SQL_CLASIFICACION_LISTA . " AS clasificacion, COUNT(*) AS n " . Caso::FROM_LISTADO
+            . " WHERE $where AND $rango GROUP BY " . Caso::SQL_CLASIFICACION_LISTA,
             $parametros
         ) as $fila) {
-            $codigo = $fila['modalidad'] === 'REGISTRO' ? Consolidado::SIN_CLASIFICACION : (string) $fila['clasificacion'];
+            $codigo = (string) $fila['clasificacion'];
             $totales[$codigo] = ($totales[$codigo] ?? 0) + (int) $fila['n'];
         }
         $resultado = [];

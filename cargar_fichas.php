@@ -1878,6 +1878,16 @@ function insertarCampo(PDO $pdo, int $seccionId, string $cie10, array $campo, in
         );
     }
 
+    // "ayuda" (2026-12-18, Tipo de diagnóstico del Registro PNP): texto
+    // corto que va debajo del campo (span.hint). Mismo criterio: se suma al
+    // config, solo si se declara. Hoy lo pinta partials/campos/select.php.
+    if (array_key_exists('ayuda', $campo)) {
+        $config = json_encode(
+            (json_decode((string) $config, true) ?: []) + ['ayuda' => $campo['ayuda']],
+            JSON_UNESCAPED_UNICODE
+        );
+    }
+
     // "calculado" (B24, 2026-09-14): mismo criterio, se suma al config.
     if (array_key_exists('calculado', $campo)) {
         $config = json_encode(

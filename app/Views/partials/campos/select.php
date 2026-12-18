@@ -70,6 +70,6 @@ $esSegmentado2Botones = (
       <?php endforeach; ?>
     </select>
   </div>
-  <?php if ($error): ?><span class="hint err"><?= e($error) ?></span><?php endif; ?>
+  <?php if ($error): ?><span class="hint err"><?= e($error) ?></span><?php elseif (is_string($ayudaCampo = (json_decode((string) ($campo['config'] ?? ''), true) ?: [])['ayuda'] ?? null)): ?><span class="hint"><?= e($ayudaCampo) ?></span><?php endif; ?>
 </div>
 <?php endif; ?>

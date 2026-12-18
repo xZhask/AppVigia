@@ -1,4 +1,4 @@
-# Hoja de ruta — estado al 2026-12-17
+# Hoja de ruta — estado al 2026-12-18
 
 Punto de partida para retomar desde cualquier estación. `PENDIENTES.md` es la
 bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
@@ -39,9 +39,8 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 >     obligatorio, así que nunca quedan en el SOSPECHOSO por defecto. Ver la
 >     propuesta de abajo.)*
 >
-> **PROPUESTA del 17/12, NO aplicada (la presenté y el usuario pidió anotarla
-> para seguir desde la otra estación). Conviene resolverla ANTES de armar el ZIP
-> de arriba, porque corrige en parte ese mismo arreglo:**
+> **PROPUESTA del 17/12, APLICADA el 18/12 (propuestas 1 y 2 y la exclusión;
+> la 3 cambió a solo una leyenda, ver el bloque siguiente). Análisis original:**
 > - **Lo que se encontró:** el Registro PNP SÍ tiene clasificación.
 >   `reg_tipo_dx` (Probable/Confirmado/Descartado, obligatorio) la llena en
 >   `caso.clasificacion` mediante las `reglas_campos` «clasificar» de REG-PNP
@@ -86,6 +85,41 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 >   tengan una ficha no anulada con `caso_origen_id` igual a su id.
 > - Con la propuesta 1, la nota de la sábana («P» por defecto) deja de importar
 >   para REG-PNP.
+>
+> **Hecho el 18/12, SIN SUBIR (con 1 SQL y el manifiesto).** Para subirlo:
+> 1. phpMyAdmin: `sql/migraciones/set_reg_tipo_dx_ayuda_servidor.sql` (se
+>    puede repetir).
+> 2. ZIP desde `eab61e9` (incluye el arreglo del listado de arriba) más
+>    `manifiesto_fichas.json` a mano:
+>    `git archive -o despliegue/parche_<commit>.zip HEAD manifiesto_fichas.json $(git diff --name-only --diff-filter=d eab61e9 HEAD -- app public sql config)`.
+> - **Clasificación de los registros** (`Caso::SQL_CLASIFICACION_LISTA`, una
+>   sola expresión para el listado, el Panel y Reportes/mapa): un registro
+>   muestra su clasificación si es Probable, Confirmado o Descartado (el
+>   Tipo de Dx de REG-PNP); si no (REG-FEB, o un REG-PNP sin Tipo de Dx, en
+>   el SOSPECHOSO por defecto), «Sin clasificación». Se eligió por valor y no
+>   por buscar «clasificar» en reglas_campos: cubre los registros sin Tipo de
+>   Dx y no lee JSON por fila. El punto de «sin clasificación final» sigue
+>   solo en fichas (propuesta 2, ya estaba).
+> - **Registro pasado a ficha no suma** en el Panel ni en Reportes
+>   (`Caso::SQL_SIN_REGISTRO_PASADO_A_FICHA` en `Tablero::base()` y
+>   `Consolidado::cruzar()`): cuenta la ficha con su clasificación; si la
+>   ficha se anula, el registro vuelve a contar. El listado de Fichas lo
+>   sigue mostrando. La grilla de cumplimiento por IPRESS no cambia (mide
+>   actividad).
+> - **Leyenda bajo «Tipo de diagnóstico»** del Registro PNP: «En el formato
+>   PNP: P = Probable · C = Confirmado · D = Descartado.» Sin equivalencias
+>   con el HIS (decisión del usuario: no ponerlas hasta que el área las
+>   valide). Clave nueva `"ayuda"` del manifiesto → `campo_def.config.ayuda`
+>   (cargar_fichas.php), pintada como `span.hint` por `campos/select.php`.
+> - Guía del registrador: los registros suman en Panel y Reportes con su
+>   Tipo de Dx (el párrafo decía que no sumaban con «Todas», ya no era así).
+> - Probado con casos de prueba en una transacción deshecha: Panel y Reportes
+>   dan Probable 2 (registro + ficha), Confirmado 1 (el pasado a ficha no
+>   suma), Descartado 1, Sin clasificación 2 (febril y REG-PNP sin Tipo de
+>   Dx); con la ficha anulada, Confirmado 2. **Efecto esperado en
+>   producción:** los registros por paciente (EDA/IRA antes de la SE 49 y
+>   demás) pasan de «Sin clasificación» a Probable/Confirmado/Descartado en
+>   el Panel y Reportes: los números suben, no es un error.
 >
 > **Hecho el 17/12 y EN PRODUCCIÓN (subido el 17/12):** el usuario corrió en
 > phpMyAdmin `sql/migraciones/set_a97_arbovirus_servidor.sql` y subió

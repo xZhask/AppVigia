@@ -61,7 +61,7 @@ class Consolidado
                 'valores' => ['M' => 'Masculino', 'F' => 'Femenino']],
             'condicion'       => ['etiqueta' => 'Condición del paciente', 'sql' => 'p.condicion', 'columna' => true,
                 'valores' => ['EFECTIVO' => 'Efectivo PNP', 'EN_FORMACION' => 'Personal en formación', 'DERECHOHABIENTE' => 'Derechohabiente', 'PARTICULAR' => 'Particular']],
-            'clasificacion'   => ['etiqueta' => 'Clasificación', 'sql' => "CASE WHEN e.modalidad = 'REGISTRO' THEN '" . self::SIN_CLASIFICACION . "' ELSE c.clasificacion END", 'columna' => true,
+            'clasificacion'   => ['etiqueta' => 'Clasificación', 'sql' => Caso::SQL_CLASIFICACION_LISTA, 'columna' => true,
                 'valores' => ['SOSPECHOSO' => 'Sospechoso', 'PROBABLE' => 'Probable', 'CONFIRMADO' => 'Confirmado', 'DESCARTADO' => 'Descartado']],
             'categoria_pnp'   => ['etiqueta' => 'Categoría PNP', 'sql' => "COALESCE(p.categoria_pnp, 'SIN_DATO')", 'columna' => true,
                 'valores' => ['ARMAS' => 'Armas', 'SERVICIOS' => 'Servicios', 'ASIMILADO' => 'Asimilado']],
@@ -257,6 +257,7 @@ class Consolidado
         [$condiciones, $parametros] = Caso::alcance($usuario, ['enfermedad_id' => $enfermedadId ?: '', 'se_desde' => $desde, 'se_hasta' => $hasta,
             'categorias' => $enfermedadId ? [] : ($categorias ?: array_keys(Caso::CATEGORIAS))]);
         $condiciones[] = 'c.anulado = 0';
+        $condiciones[] = Caso::SQL_SIN_REGISTRO_PASADO_A_FICHA;
         $codigos = [];
         foreach ($enfermedadId && $diagnostico ? self::opcionesDiagnostico($enfermedadId) : [] as $opcion) {
             if ($opcion['valor'] === $diagnostico) {

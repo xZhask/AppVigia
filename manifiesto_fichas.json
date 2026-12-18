@@ -16376,6 +16376,8 @@
               "tipo": "SELECT",
               "orden": 2,
               "obligatorio": true,
+              "ayuda": "En el formato PNP: P = Probable · C = Confirmado · D = Descartado.",
+              "_nota_ayuda": "2026-12-18 (pedido del usuario): leyenda de las letras del formato, porque en el HIS P, D y R significan otra cosa (presuntivo, definitivo, repetitivo). Sin equivalencias con el HIS hasta que el área las valide.",
               "opciones": [
                 "Probable",
                 "Confirmado",

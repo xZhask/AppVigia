@@ -29,7 +29,7 @@ $abreviaturasUnidadEdad = ['ANIOS' => 'a', 'MESES' => 'm', 'SEMANAS' => 's', 'DI
 
 // Conteos por clasificación: las que tienen fichas en la pestaña, en el orden
 // del catálogo, más las elegidas aunque hoy no tengan ninguna.
-// «Sin clasificación» al final: registro PNP y febriles (2026-12-17).
+// «Sin clasificación» al final: febriles y registros sin Tipo de Dx (2026-12-17; 18/12: el registro PNP usa su Tipo de Dx).
 $codigosConteo = array_values(array_filter(
     [...array_keys(CATALOGO_CLASIFICACION), 'SIN_CLASIFICACION'],
     fn(string $codigo) => isset($porClasificacion[$codigo]) || in_array($codigo, $filtros['clasificaciones'], true)

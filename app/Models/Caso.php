@@ -126,8 +126,21 @@ class Caso extends Model
                  WHERE cv_dx.caso_id = c.id AND ci_dx.etiqueta LIKE '%(CIE-10: %'
               ORDER BY cd_dx.orden LIMIT 1)";
 
-    /** Clasificación que muestra el listado: los registros (sin clasificación propia) van en SIN_CLASIFICACION. */
-    public const SQL_CLASIFICACION_LISTA = "CASE WHEN e.modalidad = 'REGISTRO' THEN 'SIN_CLASIFICACION' ELSE c.clasificacion END";
+    /**
+     * Clasificación que muestran el listado, el Panel y Reportes (2026-12-18).
+     * Un registro muestra la suya solo si su Tipo de Dx la dio (REG-PNP:
+     * reglas «clasificar» a Probable, Confirmado o Descartado); si no (REG-FEB,
+     * o un registro PNP sin Tipo de Dx, que queda en el SOSPECHOSO por
+     * defecto) va en SIN_CLASIFICACION.
+     */
+    public const SQL_CLASIFICACION_LISTA = "CASE WHEN e.modalidad = 'REGISTRO' AND c.clasificacion NOT IN ('PROBABLE', 'CONFIRMADO', 'DESCARTADO') THEN 'SIN_CLASIFICACION' ELSE c.clasificacion END";
+
+    /**
+     * Conteos del Panel y Reportes (2026-12-18): un registro que se pasó a
+     * ficha MINSA (ficha no anulada con caso_origen_id = su id) no se cuenta;
+     * cuenta la ficha, con su clasificación. El listado sí lo muestra.
+     */
+    public const SQL_SIN_REGISTRO_PASADO_A_FICHA = 'NOT EXISTS (SELECT 1 FROM caso cf WHERE cf.caso_origen_id = c.id AND cf.anulado = 0)';
 
     public const FROM_LISTADO = 'FROM caso c
                   JOIN persona p         ON p.id = c.persona_id
