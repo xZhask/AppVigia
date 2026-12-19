@@ -26,7 +26,9 @@ class EdaIraController extends Controller
         Auth::exigirRol('ADMIN', 'REGISTRADOR');
         [$establecimientoId, $dia] = $this->leerEstablecimientoYDia($_GET);
         $dia ??= date('Y-m-d');
-        $dia = max($dia, EdaIraDiario::primerDia());
+        // Desde la semana de transición; si la IPRESS no la reporta con el
+        // formulario, bloqueo() lo explica.
+        $dia = max($dia, EdaIraDiario::primerDiaPosible());
         $registro = $establecimientoId ? EdaIraDiario::delDia($establecimientoId, $dia) : null;
 
         $this->mostrar($establecimientoId, $dia, $registro ? EdaIraDiario::conteos((int) $registro['id']) : [], [], $registro);
@@ -78,7 +80,12 @@ class EdaIraController extends Controller
         if ($dia > date('Y-m-d')) {
             return 'No se reporta un día futuro.';
         }
-        if (!EdaIraDiario::vigenteEnFecha($dia)) {
+        if (!EdaIraDiario::diarioParaFecha($establecimientoId, $dia)) {
+            $se = semanaEpidemiologica($dia);
+            if (EdaIraDiario::esTransicion($se['anio'], $se['semana'])) {
+                return 'La SE ' . $se['semana'] . ' de este establecimiento ya tiene EDAs o IRAs registradas por paciente: esa semana se cuenta con esos registros. '
+                    . 'El formulario diario de la SE ' . $se['semana'] . ' es solo para las IPRESS que no las registraron.';
+            }
             return 'El formulario diario rige desde el ' . fechaIsoADmy(EdaIraDiario::primerDia()) . ' (SE ' . EdaIraDiario::VIGENTE_DESDE[1] . '). Las semanas anteriores se registraron por paciente.';
         }
         $se = semanaEpidemiologica($dia);

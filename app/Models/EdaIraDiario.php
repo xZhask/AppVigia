@@ -32,6 +32,17 @@ class EdaIraDiario
     public const VIGENTE_DESDE = [2026, 49];
 
     /**
+     * Semana de transición (2026-12-19, pedido del usuario): la SE 48 se
+     * decide por IPRESS. La que no tiene registros por paciente de EDA/IRA
+     * en esa semana puede cargar el formulario diario. La que sí los tiene
+     * sigue contando esos registros y no puede usar el formulario esa semana.
+     * Si una IPRESS ya cargó días de la SE 48, esa semana va por el
+     * formulario: sus registros por paciente de esa SE dejan de contar, y
+     * ya no se aceptan registros nuevos de EDA/IRA en esa semana.
+     */
+    public const TRANSICION = [2026, 48];
+
+    /**
      * Tipos de beneficiario (decisión del Área, 2026-12-15: titulares y
      * familiares, y del titular su situación: actividad, retiro o
      * disponibilidad). Alumno y cadete por separado desde el 18/12 (el Área
@@ -261,6 +272,80 @@ class EdaIraDiario
         return inicioSemanaEpidemiologica(...self::VIGENTE_DESDE)->format('Y-m-d');
     }
 
+    /** Primer día que el formulario puede abrir: el domingo de la semana de transición. */
+    public static function primerDiaPosible(): string
+    {
+        return inicioSemanaEpidemiologica(...self::TRANSICION)->format('Y-m-d');
+    }
+
+    public static function esTransicion(int $anio, int $semana): bool
+    {
+        return [$anio, $semana] === self::TRANSICION;
+    }
+
+    /**
+     * ¿Ese establecimiento reporta esa SE con el formulario diario? Desde
+     * VIGENTE_DESDE, siempre. En la semana de transición, si ya cargó días o
+     * si no tiene registros por paciente de EDA/IRA que cuenten.
+     */
+    public static function diarioPara(int $establecimientoId, int $anio, int $semana): bool
+    {
+        if (self::vigente($anio, $semana)) {
+            return true;
+        }
+        if (!self::esTransicion($anio, $semana)) {
+            return false;
+        }
+
+        return self::tieneDias($establecimientoId, $anio, $semana)
+            || !self::tieneRegistrosPorPaciente($establecimientoId, $anio, $semana);
+    }
+
+    public static function diarioParaFecha(int $establecimientoId, string $fecha): bool
+    {
+        $se = semanaEpidemiologica($fecha);
+
+        return self::diarioPara($establecimientoId, $se['anio'], $se['semana']);
+    }
+
+    /** ¿Ya guardó algún día del formulario en esa SE? */
+    public static function tieneDias(int $establecimientoId, int $anio, int $semana): bool
+    {
+        static $cache = [];
+        $clave = "$establecimientoId-$anio-$semana";
+        if (!isset($cache[$clave])) {
+            $consulta = Database::conexion()->prepare(
+                'SELECT 1 FROM eda_ira_dia WHERE establecimiento_id = :e AND anio_epi = :a AND semana_epi = :s LIMIT 1'
+            );
+            $consulta->execute(['e' => $establecimientoId, 'a' => $anio, 's' => $semana]);
+            $cache[$clave] = (bool) $consulta->fetchColumn();
+        }
+
+        return $cache[$clave];
+    }
+
+    /**
+     * ¿Tiene en esa SE registros por paciente de EDA/IRA que cuentan en el
+     * consolidado (registro PNP, sin anular ni descartar; el cólera no)?
+     */
+    public static function tieneRegistrosPorPaciente(int $establecimientoId, int $anio, int $semana): bool
+    {
+        $consulta = Database::conexion()->prepare(
+            "SELECT DISTINCT c.cie10_dx FROM caso c JOIN enfermedad e ON e.id = c.enfermedad_id
+              WHERE e.cie10 = :otras AND c.cie10_dx IS NOT NULL AND c.anulado = 0 AND c.clasificacion <> 'DESCARTADO'
+                AND c.establecimiento_id = :e AND c.anio_epi = :a AND c.semana_epi = :s"
+        );
+        $consulta->execute(['otras' => Cie10Vigilancia::REGISTRO_OTRAS, 'e' => $establecimientoId, 'a' => $anio, 's' => $semana]);
+        foreach ($consulta->fetchAll(\PDO::FETCH_COLUMN) as $dx) {
+            $grupo = Cie10Vigilancia::grupoConsolidado((string) $dx);
+            if ($grupo !== null && $grupo !== 'COLERA') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** Casillas válidas: ["EDA|m1|acuosa.casos" => true, ...]. */
     public static function casillas(): array
     {
@@ -408,7 +493,9 @@ class EdaIraDiario
         $reportados = array_map('intval', array_column($consulta->fetchAll(), 'casos', 'fecha'));
 
         $hoy = date('Y-m-d');
-        $primerDia = self::primerDia();
+        // Semana de transición: sus días se abren solo si la IPRESS la reporta
+        // con el formulario (diarioPara).
+        $primerDia = self::diarioPara($establecimientoId, ...self::TRANSICION) ? self::primerDiaPosible() : self::primerDia();
         $estados = [];
         for ($d = new \DateTimeImmutable($desde); $d->format('Y-m-d') <= $hasta; $d = $d->modify('+1 day')) {
             $f = $d->format('Y-m-d');

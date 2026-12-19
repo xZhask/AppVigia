@@ -662,7 +662,7 @@ class CasosController extends Controller
         $erroresCampos = $this->errorDiagnosticoSinVigilancia($enfermedad, $valoresCampos, $erroresCampos);
         $erroresCampos = $this->errorNeumoniaGraveSinDato($enfermedad, $valoresCampos, $erroresCampos, $fechaNacIso, $fechaNotifIso ?: null, $valoresFijos);
         // Solo al crear (2026-12-15): EDA e IRA van al formulario diario.
-        $erroresCampos = $this->errorEdaIraPorPaciente($enfermedad, $valoresCampos, $erroresCampos, $fechaNotifIso ?: null);
+        $erroresCampos = $this->errorEdaIraPorPaciente($enfermedad, $valoresCampos, $erroresCampos, $fechaNotifIso ?: null, $establecimiento ? (int) $establecimiento['id'] : null);
         $erroresFijos += $this->errorSinEdad($enfermedad, $fechaNacIso, $valoresFijos);
         if ($fechaInicioSintomasEsDerivada) {
             $fechaInicioSintomasIso = $this->fechaInicioSintomasCalculada($enfermedad, $valoresCampos);
@@ -2523,7 +2523,7 @@ class CasosController extends Controller
      * disentería, IRA, neumonía, SOB ni asma. Solo al crear: los registros
      * que ya existen se pueden seguir corrigiendo.
      */
-    private function errorEdaIraPorPaciente(array $enfermedad, array $valoresCampos, array $erroresCampos, ?string $fechaNotifIso): array
+    private function errorEdaIraPorPaciente(array $enfermedad, array $valoresCampos, array $erroresCampos, ?string $fechaNotifIso, ?int $establecimientoId = null): array
     {
         $campoDx = $this->campoCie10Dx($enfermedad);
         if (!$campoDx || ($enfermedad['cie10'] ?? '') !== Cie10Vigilancia::REGISTRO_OTRAS || isset($erroresCampos[(int) $campoDx['id']])) {
@@ -2534,6 +2534,16 @@ class CasosController extends Controller
         if ($grupo !== null && $grupo !== 'COLERA' && \App\Models\EdaIraDiario::vigenteEnFecha($fechaNotifIso ?? date('Y-m-d'))) {
             $erroresCampos[(int) $campoDx['id']] = 'Desde la SE ' . \App\Models\EdaIraDiario::VIGENTE_DESDE[1] . ' las EDAs e IRAs no se registran por paciente: '
                 . 'se reportan los conteos del día en el menú «EDAs e IRAs».';
+        }
+        // Semana de transición (EdaIraDiario::TRANSICION, 2026-12-19): si la
+        // IPRESS ya la reporta con el formulario diario, un registro por
+        // paciente de esa SE no contaría.
+        if ($grupo !== null && $grupo !== 'COLERA' && $establecimientoId !== null && !isset($erroresCampos[(int) $campoDx['id']])) {
+            $se = semanaEpidemiologica($fechaNotifIso ?? date('Y-m-d'));
+            if (\App\Models\EdaIraDiario::esTransicion($se['anio'], $se['semana']) && \App\Models\EdaIraDiario::tieneDias($establecimientoId, $se['anio'], $se['semana'])) {
+                $erroresCampos[(int) $campoDx['id']] = 'La SE ' . $se['semana'] . ' de este establecimiento ya se reporta con el formulario diario: '
+                    . 'agrega estos casos al día que corresponde en el menú «EDAs e IRAs».';
+            }
         }
 
         return $erroresCampos;

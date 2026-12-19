@@ -3,9 +3,44 @@
 Punto de partida para retomar desde cualquier estación. `PENDIENTES.md` es la
 bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 
-> **PRODUCCIÓN AL DÍA HASTA `742f926` (subido el 18/12/2026).** El siguiente
-> parche se arma desde ahí:
+> **PRODUCCIÓN AL DÍA HASTA `742f926` (subido el 18/12/2026) MÁS EL PARCHE DE LA
+> SE 48 (subido el 19/12, ver abajo), PERO SIN LA ESTADÍSTICA DE DENGUE.** El
+> siguiente parche se sigue armando desde `742f926`: trae la SE 48 otra vez
+> (no hace daño) y lo de dengue:
 > `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d 742f926 HEAD -- app public sql config)`
+>
+> **Hecho el 19/12 y EN PRODUCCIÓN (subido el 19/12): EDAs e IRAs de la SE 48
+> con el formulario diario, por IPRESS** (pedido del usuario: que las IPRESS
+> SIN registros de la SE 48 puedan cargar los conteos de esa semana).
+> - Sin SQL. Se subió `despliegue/parche_se48_742f926.zip`: 6 archivos
+>   armados sobre `742f926` con solo este cambio, sin dengue, porque
+>   `CasosController.php` de HEAD ya llama a `DengueSinCasos`, cuya tabla no
+>   existe en producción. Archivos: CasosController, EdaIraController,
+>   ConsolidadoPnp, EdaIraDiario, FormatoPnp, `eda-ira/index.php`.
+> - `EdaIraDiario::TRANSICION = [2026, 48]`; `VIGENTE_DESDE` sigue en la 49.
+>   En la SE 48, `diarioPara()` decide por IPRESS:
+>   - si ya cargó días, usa el formulario;
+>   - si no tiene registros PNP de EDA/IRA que cuenten (sin anular ni
+>     descartar, sin cólera), puede cargarlo;
+>   - si tiene esos registros, cuenta con ellos: días deshabilitados y un aviso
+>     en `bloqueo()`.
+> - Contra el doble conteo:
+>   - `ConsolidadoPnp::reemplazadoPorDiario()` deja de contar los registros
+>     de la SE 48 solo si esa IPRESS ya tiene días cargados (para eso
+>     `FormatoPnp::casos()` ahora trae `c.establecimiento_id`);
+>   - `errorEdaIraPorPaciente()` rechaza un registro nuevo de EDA/IRA en la
+>     SE 48 si la IPRESS ya cargó días.
+> - Una SE 48 cerrada en Notificación semanal hay que reabrirla para cargar.
+> - Consulta de solo lectura para phpMyAdmin:
+>   `sql/migraciones/consulta_eda_ira_se48_servidor.sql`. Por IPRESS muestra
+>   registros, días cargados, cierre y situación («Puede cargar», «REABRIR la
+>   semana», «Cuenta con sus registros», «Usa el formulario»).
+> - Probado en local (datos PRB temporales, revertidos) y sobre `742f926`.
+> - Los textos de ayuda siguen diciendo «desde la SE 49» (es la regla
+>   general). Si el Área lo pide, agregar la nota de la SE 48 en
+>   `ayuda/registrador.php`; ese archivo ya trae cambios de dengue.
+> - Pendiente: correr la consulta, reabrir la SE 48 a las IPRESS que salgan
+>   con «REABRIR» y avisarles que pueden cargar.
 >
 > **EN GITHUB, SIN SUBIR, ESPERANDO APROBACIÓN DE ESTADÍSTICA:**
 > - `8fe09b6` (19/12) — **Estadística de dengue** para Estadística DIRSAPOL:

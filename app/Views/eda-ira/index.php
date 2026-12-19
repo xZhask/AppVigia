@@ -103,7 +103,7 @@ $enlaceDia = fn(string $d): string => '/eda-ira?' . http_build_query(['estableci
       </div>
       <div class="rc">
         <label>Día</label>
-        <div class="control mono"><input type="date" name="dia" data-auto value="<?= e($dia) ?>" min="<?= e(EdaIraDiario::primerDia()) ?>" max="<?= e(date('Y-m-d')) ?>"></div>
+        <div class="control mono"><input type="date" name="dia" data-auto value="<?= e($dia) ?>" min="<?= e(EdaIraDiario::primerDiaPosible()) ?>" max="<?= e(date('Y-m-d')) ?>"></div>
       </div>
     </div>
     <div style="padding:0 18px 18px">
@@ -112,7 +112,7 @@ $enlaceDia = fn(string $d): string => '/eda-ira?' . http_build_query(['estableci
   </form>
   <nav class="ei-dias" aria-label="Días de la SE <?= (int) $semana['semana'] ?>">
     <?php for ($d = new DateTimeImmutable($rangoSemana[0]); $d->format('Y-m-d') <= $rangoSemana[1]; $d = $d->modify('+1 day')): $f = $d->format('Y-m-d'); $info = $estadoDias[$f] ?? null; $estado = $info['estado'] ?? null; $texto = $nombresDia[(int) $d->format('w')] . ' ' . $d->format('d/m'); ?>
-      <?php if ($f > date('Y-m-d') || $f < EdaIraDiario::primerDia()): ?>
+      <?php if ($f > date('Y-m-d') || $f < EdaIraDiario::primerDiaPosible() || $estado === 'ANTES'): ?>
         <span title="<?= e($estadosTexto[$estado ?? 'FUT']) ?>"><?= e($texto) ?></span>
       <?php else: ?>
         <a class="<?= $f === $dia ? 'on' : '' ?>" href="<?= e($enlaceDia($f)) ?>"<?= $info ? ' title="' . e($estadosTexto[$estado]) . '"' : '' ?>><?php if ($estado): ?><i class="ei-punto <?= e($estado) ?>" aria-hidden="true"></i><?php endif; ?><?= e($texto) ?></a>

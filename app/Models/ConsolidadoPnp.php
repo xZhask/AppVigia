@@ -175,8 +175,15 @@ class ConsolidadoPnp
      */
     private static function reemplazadoPorDiario(array $fila, ?string $grupo): bool
     {
-        return $grupo !== null && $grupo !== 'COLERA'
-            && EdaIraDiario::vigente((int) $fila['anio_epi'], (int) $fila['semana_epi']);
+        if ($grupo === null || $grupo === 'COLERA') {
+            return false;
+        }
+        [$anio, $semana] = [(int) $fila['anio_epi'], (int) $fila['semana_epi']];
+
+        // Semana de transición (EdaIraDiario::TRANSICION): solo si esa IPRESS
+        // ya cargó días del formulario en esa SE.
+        return EdaIraDiario::vigente($anio, $semana)
+            || (EdaIraDiario::esTransicion($anio, $semana) && EdaIraDiario::tieneDias((int) $fila['establecimiento_id'], $anio, $semana));
     }
 
     /** Columnas <5 años del formulario diario de IRAs (las demás son de 5 años a más). */

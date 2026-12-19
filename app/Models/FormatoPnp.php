@@ -266,7 +266,7 @@ class FormatoPnp
         $consulta = Database::conexion()->prepare(
             'SELECT c.id, c.codigo, c.cie10_dx, c.clasificacion, c.fecha_notif, c.fecha_inicio_sintomas, c.hospitalizado, c.fallecido,
                     c.tipo_captacion, c.edad_valor, c.edad_unidad, c.lugar_contagio_localidad,
-                    c.descanso1_inicio, c.descanso1_fin, c.descanso2_inicio, c.descanso2_fin, c.fecha_alta, c.anio_epi, c.semana_epi,
+                    c.descanso1_inicio, c.descanso1_fin, c.descanso2_inicio, c.descanso2_fin, c.fecha_alta, c.anio_epi, c.semana_epi, c.establecimiento_id,
                     e.cie10 AS enfermedad_cie10, e.modalidad, e.nombre AS enfermedad,
                     p.tipo_doc, p.num_doc, p.apellido_paterno, p.apellido_materno, p.nombres, p.sexo, p.fecha_nac,
                     p.condicion, p.cip, p.situacion_pnp, p.direccion, p.localidad, p.n_historia_clinica,
