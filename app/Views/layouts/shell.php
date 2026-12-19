@@ -12,13 +12,15 @@ $usuarioActual = Auth::usuario();
 // Badge de Fichas (2026-10-17): las abiertas sin clasificación final, no el
 // total, para que el número indique algo pendiente.
 $esJefeRed = ($usuarioActual['rol'] ?? '') === 'JEFE_RED';
-$fichasPendientes = $usuarioActual && !$esJefeRed ? \App\Models\Caso::contarPendientes($usuarioActual) : 0;
+// Estadística DIRSAPOL (2026-12-19): solo ve la estadística de dengue.
+$esEstadistica = ($usuarioActual['rol'] ?? '') === 'ESTADISTICA';
+$fichasPendientes = $usuarioActual && !$esJefeRed && !$esEstadistica ? \App\Models\Caso::contarPendientes($usuarioActual) : 0;
 
 // Notificación semanal (2026-10-17): estado de la SE que toca cerrar. El
 // REGISTRADOR ve si la suya está pendiente o cerrada; el ADMIN, cuántos
 // establecimientos faltan.
 $notifSemanal = null;
-if ($usuarioActual && !$usuarioActual['perfil_incompleto']) {
+if ($usuarioActual && !$usuarioActual['perfil_incompleto'] && !$esEstadistica) {
     $objetivoSe = NotificacionSemanal::semanaObjetivo();
     if ($usuarioActual['rol'] === 'REGISTRADOR') {
         $cierreSe = NotificacionSemanal::deSemana((int) $usuarioActual['establecimiento_id'], $objetivoSe['anio'], $objetivoSe['semana']);
@@ -40,6 +42,7 @@ $rolesEtiqueta = [
     'ADMIN'       => 'Administrador',
     'REGISTRADOR' => 'Registrador/a',
     'JEFE_RED'    => 'Jefe/a de red',
+    'ESTADISTICA' => 'Estadística DIRSAPOL',
 ];
 
 // Registro diario de febriles (registro PNP, 2026-10-21): acceso directo, se
@@ -64,6 +67,7 @@ $navItems = [
     ['ruta' => 'otros-diagnosticos', 'etiqueta' => 'Otros diagnósticos', 'crumb' => 'Diagnósticos no sujetos a vigilancia'],
     ['ruta' => 'notificacion-semanal', 'etiqueta' => 'Notificación semanal', 'crumb' => 'Notificación semanal'],
     ['ruta' => 'reportes',    'etiqueta' => 'Reportes',    'crumb' => 'Reportes'],
+    ['ruta' => 'estadistica-dengue', 'etiqueta' => 'Estadística de dengue', 'crumb' => 'Estadística de dengue'],
     ['ruta' => 'iaas/ronda',       'etiqueta' => 'Ronda diaria',       'crumb' => 'IAAS · Ronda diaria'],
     ['ruta' => 'iaas/servicios',   'etiqueta' => 'Servicios vigilados', 'crumb' => 'IAAS · Servicios vigilados'],
     ['ruta' => 'iaas/casos',       'etiqueta' => 'Casos IAAS',         'crumb' => 'IAAS · Casos'],
@@ -116,7 +120,7 @@ if ($puedeVerCatalogos) {
 // indicadores. Si las tablas aún no existen (migración sin correr), el grupo
 // se muestra sin insignias en vez de romper todas las páginas.
 $iaasMenu = ['sin_hosp' => false, 'ronda' => 0, 'casos' => 0, 'mes' => 0];
-if ($usuarioActual && !$usuarioActual['perfil_incompleto']) {
+if ($usuarioActual && !$usuarioActual['perfil_incompleto'] && !$esEstadistica) {
     $iaasEst = $usuarioActual['rol'] === 'ADMIN' ? ($_SESSION['iaas_est'] ?? null) : $usuarioActual['establecimiento_id'];
     if ($iaasEst) {
         try {
@@ -177,7 +181,17 @@ $enIaas = fn(string $seccion) => $rutaActual === 'iaas/' . $seccion || str_start
     </div>
 
     <nav class="nav">
-      <?php if (!$usuarioActual['perfil_incompleto']): ?>
+      <?php if (!$usuarioActual['perfil_incompleto'] && $esEstadistica): ?>
+      <div class="nav-label">Estadística</div>
+      <a class="nav-item<?= $rutaActual === 'estadistica-dengue' ? ' active' : '' ?>" href="/estadistica-dengue">
+        <svg width="17" height="17" viewBox="0 0 17 17" fill="none"><path d="M3 14V7M6.5 14V4M10 14v-5M13.5 14V3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        Estadística de dengue
+      </a>
+      <a class="nav-item<?= $rutaActual === 'ayuda' ? ' active' : '' ?>" href="/ayuda/estadistica">
+        <svg width="17" height="17" viewBox="0 0 17 17" fill="none" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" stroke="currentColor" stroke-width="1.4"/><path d="M6.7 6.8a1.9 1.9 0 1 1 2.9 1.6c-.7.4-1.1.9-1.1 1.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M8.5 12.2h.01" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        Ayuda
+      </a>
+      <?php elseif (!$usuarioActual['perfil_incompleto']): ?>
       <div class="nav-label">Operación</div>
       <a class="nav-item<?= $rutaActual === '' ? ' active' : '' ?>" href="/">
         <svg width="17" height="17" viewBox="0 0 17 17" fill="none"><path d="M2 9.5 5 9.5 7 5 9.5 13 12 3 14 8.5 15.5 8.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -224,6 +238,12 @@ $enIaas = fn(string $seccion) => $rutaActual === 'iaas/' . $seccion || str_start
         <svg width="17" height="17" viewBox="0 0 17 17" fill="none"><path d="M3 14V7M6.5 14V4M10 14v-5M13.5 14V3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
         Reportes
       </a>
+      <?php if ($puedeVerCatalogos): ?>
+      <a class="nav-item<?= $rutaActual === 'estadistica-dengue' ? ' active' : '' ?>" href="/estadistica-dengue" title="Estadística diaria de dengue (vista de Estadística DIRSAPOL)">
+        <svg width="17" height="17" viewBox="0 0 17 17" fill="none"><path d="M2.5 14.5h12M4.5 11.5l3-3.5 2.5 2 4-5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Estadística de dengue
+      </a>
+      <?php endif; ?>
 
       <a class="nav-item<?= $rutaActual === 'ayuda' ? ' active' : '' ?>" href="<?= $esJefeRed ? '/ayuda/jefe-red' : ($puedeVerCatalogos ? '/ayuda/administrador' : '/ayuda') ?>">
         <svg width="17" height="17" viewBox="0 0 17 17" fill="none" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" stroke="currentColor" stroke-width="1.4"/><path d="M6.7 6.8a1.9 1.9 0 1 1 2.9 1.6c-.7.4-1.1.9-1.1 1.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M8.5 12.2h.01" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>

@@ -11,7 +11,7 @@ use App\Models\Usuario;
 
 class UsuariosController extends Controller
 {
-    private const ROLES = ['ADMIN', 'REGISTRADOR', 'JEFE_RED'];
+    private const ROLES = ['ADMIN', 'REGISTRADOR', 'JEFE_RED', 'ESTADISTICA'];
     private const RUTA = 'catalogos/usuarios';
 
     public function index(): void
@@ -317,6 +317,11 @@ class UsuariosController extends Controller
 
         if ($datos['rol'] === 'REGISTRADOR' && $datos['establecimiento_id'] === null) {
             $errores['establecimiento_id'] = 'El rol Registrador debe tener un establecimiento asignado.';
+        }
+
+        // Estadística DIRSAPOL (2026-12-19): alcance nacional, sin establecimiento ni red.
+        if ($datos['rol'] === 'ESTADISTICA') {
+            $datos['establecimiento_id'] = null;
         }
 
         // El jefe de red responde por una red, no por un establecimiento.

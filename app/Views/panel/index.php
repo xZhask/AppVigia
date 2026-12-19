@@ -13,6 +13,7 @@ $ambitoRed = $esJefeRed ? ' · ' . (\App\Core\Auth::usuario()['red_nombre'] ?? '
       <div class="page-desc">Consolidado de notificaciones de las IPRESS PNP</div>
     </div>
   </div>
+  <?php if (!empty($recuadroDengue)) { require __DIR__ . '/../partials/dengue-dia.php'; } ?>
   <?php
   $icono = '<svg width="19" height="19" viewBox="0 0 19 19" fill="none"><path d="M2 9.5 5 9.5 7 5 9.5 13 12 3 14 8.5 15.5 8.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   $mensaje = 'Aún no hay fichas registradas. En cuanto se notifique el primer caso, aquí verás la curva epidemiológica y los indicadores del área.';
@@ -61,6 +62,8 @@ $ambitoRed = $esJefeRed ? ' · ' . (\App\Core\Auth::usuario()['red_nombre'] ?? '
       <span class="periodo-txt mono"><?= e($periodo['etiqueta']) ?></span>
     </div>
   </div>
+
+  <?php if (!empty($recuadroDengue)) { require __DIR__ . '/../partials/dengue-dia.php'; } ?>
 
   <div class="panel-categorias">
     <?php

@@ -2,7 +2,7 @@
 // Guía del administrador (2026-11-04). Sin datos reales.
 $guiaTitulo = 'Guía del administrador';
 $guiaDescripcion = 'Cómo gestionar usuarios, supervisar la notificación y validar fichas';
-$guiaFecha = '04/11/2026';
+$guiaFecha = '19/12/2026';
 $indice = [
     'alcance'      => ['Qué puede hacer', ['roles' => 'Roles del sistema']],
     'usuarios'     => ['Usuarios', ['usuario-nuevo' => 'Crear un usuario', 'clave-usuario' => 'Contraseña olvidada', 'cambios-usuario' => 'Cambiar o dar de baja']],
@@ -27,6 +27,7 @@ require __DIR__ . '/_inicio.php';
             <tbody>
               <tr><td><b>Registrador/a</b></td><td>Su establecimiento</td><td>Registrar y editar fichas abiertas, enviarlas a validación, cerrar la semana e importar</td><td>Ver otros establecimientos ni las fichas privadas que registraron otros</td></tr>
               <tr><td><b>Jefe/a de red</b></td><td>Su red</td><td>Ver Panel, el consolidado de Reportes y el seguimiento semanal, y enviar recordatorios a sus IPRESS</td><td>Abrir fichas, usar los formatos con datos individuales, registrar o reabrir semanas</td></tr>
+              <tr><td><b>Estadística DIRSAPOL</b></td><td>Nacional, solo dengue</td><td>Ver la estadística diaria de dengue por IPRESS y descargar sus cifras y la base nominal (cada descarga queda registrada)</td><td>Abrir fichas, ver otras enfermedades, usar el Panel, Reportes o la notificación semanal</td></tr>
               <tr><td><b>Administrador</b></td><td>Nacional</td><td>Todo lo anterior, además de validar, cerrar y anular fichas, reabrir semanas y gestionar catálogos y usuarios</td><td>Desactivar su propia cuenta</td></tr>
             </tbody>
           </table></div>
@@ -165,6 +166,7 @@ require __DIR__ . '/_inicio.php';
           <li><b>Reportes:</b> funciona como se explica en la <a href="/ayuda#reportes">Guía del registrador</a>, con datos de todo el país. En los <b>Formatos</b> puede elegir el establecimiento.</li>
           <li><b>Base de laboratorio:</b> en <b>Reportes › Formatos</b>. Una fila por muestra, con su resultado, la hospitalización y la entrega del resultado, incluidos los descartados. El administrador puede filtrar por red o establecimiento; el registrador ve solo su establecimiento.</li>
           <li><b>Sábana individual DIRSAPOL:</b> en <b>Reportes › Formatos</b>, solo para administradores. Reúne en un Excel todos los casos de todas las IPRESS de un año o de un rango de semanas, uno por fila, para Epidemiología DIRSAPOL. Puede filtrar por red o por establecimiento. EDA, IRA, neumonía, SOB y asma no aparecen ahí porque se cuentan en la sábana consolidada.</li>
+          <li><b>Estadística de dengue:</b> en el menú, debajo de Reportes. Es la pantalla de Estadística DIRSAPOL: casos y personas con dengue por IPRESS y día, por tipo (A97.0, A97.1, A97.2), con los descartados aparte, y si cada IPRESS reportó o marcó «sin casos» desde el recuadro de su Panel. Al pie verá quién descargó la base nominal. Las cuentas de Estadística se crean en Usuarios con el rol <b>Estadística DIRSAPOL</b>, sin establecimiento.</li>
           <li><b>Sábana consolidada de EDA e IRA:</b> en el mismo lugar y con los mismos filtros. Cuenta EDA, IRA, neumonía, SOB, asma y cólera de las IPRESS por semana, establecimiento, condición, situación del titular (actividad, retiro o disponibilidad), diagnóstico y grupo de edad, con hospitalizados, defunciones y la fecha en que cada IPRESS cerró la semana. Desde la SE 49 de 2026 sale del formulario diario <b>EDAs e IRAs</b>, que cada IPRESS llena por día y tipo de beneficiario; antes, de los registros por paciente. El cólera sale de sus fichas.</li>
         </ul>
       </section>

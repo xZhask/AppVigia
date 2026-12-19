@@ -850,6 +850,7 @@ class CasosController extends Controller
         $avisoSinCasos = $this->avisoSemanaSinCasos($enfermedadId, (int) $establecimiento['id'], $semana['anio'], $semana['semana']);
         $sufijoSinCasos = $avisoSinCasos ? ' — Aviso: ' . $avisoSinCasos['texto'] : '';
         $sufijoSinCasos .= $this->anularDiaSinFebriles($enfermedad, (int) $establecimiento['id'], $fechaNotifIso, (int) Auth::usuario()['id']);
+        $sufijoSinCasos .= $this->anularDiaSinDengue($enfermedad, (int) $establecimiento['id'], $fechaNotifIso, (int) Auth::usuario()['id']);
 
         // vinculo_caso.encadenar (pedido del usuario, 2026-09-11): al guardar
         // la ficha de una gestante que declara nacidos vivos, se abre su
@@ -1643,7 +1644,8 @@ class CasosController extends Controller
             exit;
         }
 
-        Flash::set('Ficha actualizada: ' . $caso['codigo'] . $this->anularDiaSinFebriles($enfermedad, (int) $caso['establecimiento_id'], $fechaNotifIso, (int) $usuario['id']));
+        Flash::set('Ficha actualizada: ' . $caso['codigo'] . $this->anularDiaSinFebriles($enfermedad, (int) $caso['establecimiento_id'], $fechaNotifIso, (int) $usuario['id'])
+            . $this->anularDiaSinDengue($enfermedad, (int) $caso['establecimiento_id'], $fechaNotifIso, (int) $usuario['id']));
         header('Location: /casos/' . $id);
         exit;
     }
@@ -5038,6 +5040,20 @@ class CasosController extends Controller
         }
 
         return ' — El día ' . fechaIsoADmy($fecha) . ' estaba notificado ' . \App\Models\FebrilesSinCasos::TIPOS[$tipo] . ': esa notificación quedó anulada.';
+    }
+
+    /**
+     * Día marcado «sin casos de dengue» (2026-12-19): una ficha de dengue
+     * (A97.0, A97.1 o A97.2) registrada o movida a esa fecha lo contradice, y
+     * la marca se anula sola. La ficha ya está guardada: se vuelve a contar.
+     */
+    private function anularDiaSinDengue(?array $enfermedad, int $establecimientoId, string $fecha, int $usuarioId): string
+    {
+        if (($enfermedad['cie10'] ?? '') !== 'A97' || !\App\Models\DengueSinCasos::anularSiHayFichas($establecimientoId, $fecha, $usuarioId)) {
+            return '';
+        }
+
+        return ' — El día ' . fechaIsoADmy($fecha) . ' estaba marcado sin casos de dengue: esa marca quedó anulada.';
     }
 
     /**

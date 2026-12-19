@@ -2,7 +2,7 @@
 // Guía del registrador (2026-11-04). Sin datos reales.
 $guiaTitulo = 'Guía del registrador';
 $guiaDescripcion = 'Cómo registrar y notificar casos en VIGÍA SPNP';
-$guiaFecha = '14/12/2026';
+$guiaFecha = '19/12/2026';
 $indice = [
     'empezar'        => ['Antes de empezar', []],
     'ingresar'       => ['Ingresar al sistema', ['contrasena' => 'Contraseña']],
@@ -108,6 +108,7 @@ require __DIR__ . '/_inicio.php';
           <h3>Dengue y arbovirosis</h3>
           <p>Elija primero <b>Enfermedad / evento a notificar</b>, en la franja de color de la sección Notificación. Es obligatorio y de él depende la clasificación de la ficha.</p>
           <?php $captura('dengue.png', 'Sección Notificación de la ficha de dengue, con el campo Enfermedad / evento a notificar resaltado en una franja de color', 'La franja de color desaparece al elegir la enfermedad.'); ?>
+          <p><b>Reporte del día.</b> En el <b>Panel</b>, el recuadro <b>Dengue · reporte del día</b> muestra hoy y ayer. Si ese día su establecimiento no tuvo casos de dengue, pulse <b>Hoy no hubo casos de dengue</b> (o <b>Ayer…</b>, hasta el día siguiente). Si los tuvo, registre la ficha de dengue: el botón desaparece solo y, si ya había marcado «sin casos», la marca se anula sola. No es obligatorio ni bloquea el cierre de la semana; sirve para que Estadística DIRSAPOL distinga «sin casos» de «sin reporte».</p>
         </div>
       </section>
 

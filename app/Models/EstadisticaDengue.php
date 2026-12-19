@@ -1,0 +1,437 @@
+<?php
+namespace App\Models;
+
+use App\Core\Database;
+
+/**
+ * Estadística de dengue (2026-12-19) para Estadística DIRSAPOL, la central:
+ * qué IPRESS reportan dengue cada día y cuántos casos y personas, con lo
+ * que las IPRESS ya registran en la ficha A97. No les pide nada nuevo,
+ * salvo el botón voluntario «sin casos» (DengueSinCasos).
+ *
+ * Decisiones del usuario (19/12):
+ * - El día es la fecha de notificación.
+ * - Solo dengue, por tipo: A97.0, A97.1 y A97.2 (la A97 también notifica
+ *   chikungunya, zika y otras arbovirosis: esas no entran).
+ * - Casos = fichas A97 no anuladas; personas = pacientes distintos. Los
+ *   descartados se muestran aparte y no suman a casos ni personas.
+ * - Los febriles con diagnóstico de dengue que aún no pasaron a ficha se
+ *   muestran como alerta, sin sumar.
+ *
+ * Todo se lee fila por fila y se cuenta en PHP: no hay GROUP BY sobre la
+ * expresión del diagnóstico (MariaDB 10.11 lo rechaza con 1055).
+ */
+class EstadisticaDengue
+{
+    public const TIPOS = [
+        'A97.0' => 'Sin signos de alarma',
+        'A97.1' => 'Con signos de alarma',
+        'A97.2' => 'Dengue grave',
+    ];
+
+    /** Rango máximo en días del cuadro IPRESS × día (con más, se muestran los últimos). */
+    public const DIAS_GRILLA = 31;
+
+    /** Hasta este largo, la tendencia va por día; más largo, por semana epidemiológica. */
+    public const DIAS_TENDENCIA_DIARIA = 62;
+
+    /** Código CIE-10 del diagnóstico elegido en la ficha ("A97.1"), o NULL. */
+    private static function sqlDx(): string
+    {
+        return "SUBSTRING_INDEX(SUBSTRING_INDEX(" . Caso::SQL_OPCION_CIE10 . ", '(CIE-10: ', -1), ')', 1)";
+    }
+
+    /** Valor de un campo de la ficha por su clave. */
+    private static function sqlCampo(string $clave): string
+    {
+        return "(SELECT cv_$clave.valor FROM caso_valor cv_$clave JOIN campo_def cd_$clave ON cd_$clave.id = cv_$clave.campo_def_id
+                  WHERE cv_$clave.caso_id = c.id AND cd_$clave.clave = '$clave' LIMIT 1)";
+    }
+
+    /**
+     * Fichas de dengue (A97.0, A97.1, A97.2) no anuladas, con fecha de
+     * notificación entre $desde y $hasta. Incluye las descartadas.
+     *
+     * @param array{red_id?: ?int, establecimiento_id?: ?int, establecimientos?: int[]} $filtros
+     * @return list<array{id: int, codigo: string, establecimiento_id: int, persona_id: int, fecha: string, dx: string,
+     *                    clasificacion: string, descartado: bool, hospitalizado: bool, referido: bool, fallecido: bool}>
+     */
+    public static function casos(string $desde, string $hasta, array $filtros = []): array
+    {
+        $condiciones = ["e.cie10 = 'A97'", "e.modalidad = 'FICHA'", 'c.anulado = 0', 'c.fecha_notif BETWEEN :desde AND :hasta'];
+        $parametros = ['desde' => $desde, 'hasta' => $hasta];
+        if (!empty($filtros['red_id'])) {
+            $condiciones[] = 'est.red_id = :red';
+            $parametros['red'] = (int) $filtros['red_id'];
+        }
+        if (!empty($filtros['establecimiento_id'])) {
+            $condiciones[] = 'c.establecimiento_id = :est';
+            $parametros['est'] = (int) $filtros['establecimiento_id'];
+        }
+        if (isset($filtros['establecimientos'])) {
+            $ids = array_values(array_unique(array_map('intval', $filtros['establecimientos'])));
+            $condiciones[] = $ids ? 'c.establecimiento_id IN (' . implode(',', $ids) . ')' : '1 = 0';
+        }
+        $consulta = Database::conexion()->prepare(
+            'SELECT c.id, c.codigo, c.establecimiento_id, c.persona_id, c.fecha_notif, c.clasificacion, c.hospitalizado, c.fallecido,
+                    ' . self::sqlDx() . ' AS dx,
+                    ' . self::sqlCampo('a97_hospitalizado') . ' AS hosp_campo,
+                    ' . self::sqlCampo('a97_fue_referido') . ' AS referido,
+                    ' . self::sqlCampo('a97_fallecio') . ' AS fallecio
+               FROM caso c
+               JOIN enfermedad e        ON e.id = c.enfermedad_id
+               JOIN establecimiento est ON est.id = c.establecimiento_id
+              WHERE ' . implode(' AND ', $condiciones) . '
+           ORDER BY c.fecha_notif, c.id'
+        );
+        $consulta->execute($parametros);
+
+        $casos = [];
+        foreach ($consulta as $fila) {
+            $dx = (string) $fila['dx'];
+            if (!isset(self::TIPOS[$dx])) {
+                continue;
+            }
+            $casos[] = [
+                'id'                 => (int) $fila['id'],
+                'codigo'             => (string) $fila['codigo'],
+                'establecimiento_id' => (int) $fila['establecimiento_id'],
+                'persona_id'         => (int) $fila['persona_id'],
+                'fecha'              => (string) $fila['fecha_notif'],
+                'dx'                 => $dx,
+                'clasificacion'      => (string) $fila['clasificacion'],
+                'descartado'         => $fila['clasificacion'] === 'DESCARTADO',
+                'hospitalizado'      => (int) $fila['hospitalizado'] === 1 || $fila['hosp_campo'] === '1',
+                'referido'           => $fila['referido'] === '1',
+                'fallecido'          => (int) $fila['fallecido'] === 1 || $fila['fallecio'] === '1',
+            ];
+        }
+
+        return $casos;
+    }
+
+    /** Fichas de dengue de un establecimiento en un día (cualquier clasificación). */
+    public static function fichasDelDia(int $establecimientoId, string $fecha): int
+    {
+        return count(self::casos($fecha, $fecha, ['establecimiento_id' => $establecimientoId]));
+    }
+
+    /**
+     * Fichas de dengue por establecimiento y día (cualquier clasificación).
+     *
+     * @param int[] $establecimientoIds
+     * @return array<int, array<string, int>>
+     */
+    public static function fichasPorDia(array $establecimientoIds, string $desde, string $hasta): array
+    {
+        $resultado = [];
+        foreach (self::casos($desde, $hasta, ['establecimientos' => $establecimientoIds]) as $caso) {
+            $resultado[$caso['establecimiento_id']][$caso['fecha']] = ($resultado[$caso['establecimiento_id']][$caso['fecha']] ?? 0) + 1;
+        }
+
+        return $resultado;
+    }
+
+    /**
+     * Todo lo de la pantalla para un rango de fechas y un alcance.
+     *
+     * @param array{red_id: ?int, establecimiento_id: ?int} $filtros
+     */
+    public static function resumen(string $desde, string $hasta, array $filtros, string $agrupar = ''): array
+    {
+        $establecimientos = NotificacionSemanal::establecimientos($filtros['red_id'] ?? null);
+        if (!empty($filtros['establecimiento_id'])) {
+            $establecimientos = array_values(array_filter($establecimientos, fn($e) => (int) $e['id'] === (int) $filtros['establecimiento_id']));
+        }
+        $casos = self::casos($desde, $hasta, $filtros);
+        $validos = array_values(array_filter($casos, fn($c) => !$c['descartado']));
+
+        // Indicadores.
+        $hoy = date('Y-m-d');
+        $porTipo = array_fill_keys(array_keys(self::TIPOS), 0);
+        $clasificacion = ['PROBABLE' => 0, 'CONFIRMADO' => 0, 'OTRA' => 0];
+        $hospitalizados = $referidos = $fallecidos = $deHoy = 0;
+        foreach ($validos as $c) {
+            $porTipo[$c['dx']]++;
+            $clasificacion[isset($clasificacion[$c['clasificacion']]) ? $c['clasificacion'] : 'OTRA']++;
+            $hospitalizados += (int) $c['hospitalizado'];
+            $referidos += (int) $c['referido'];
+            $fallecidos += (int) $c['fallecido'];
+            $deHoy += (int) ($c['fecha'] === $hoy);
+        }
+        $indicadores = [
+            'casos'          => count($validos),
+            'personas'       => count(array_unique(array_column($validos, 'persona_id'))),
+            'por_tipo'       => $porTipo,
+            'probables'      => $clasificacion['PROBABLE'],
+            'confirmados'    => $clasificacion['CONFIRMADO'],
+            'sin_clasificar' => $clasificacion['OTRA'],
+            'descartados'    => count($casos) - count($validos),
+            'hospitalizados' => $hospitalizados,
+            'referidos'      => $referidos,
+            'fallecidos'     => $fallecidos,
+            'letalidad'      => $validos ? $fallecidos / count($validos) : null,
+            'hoy'            => $deHoy,
+            'hoy_en_rango'   => $hoy >= $desde && $hoy <= $hasta,
+            'ipress_con_casos' => count(array_unique(array_column($validos, 'establecimiento_id'))),
+        ];
+
+        // Por IPRESS: las que tuvieron alguna ficha de dengue en el periodo.
+        $porIpress = [];
+        $nombres = array_column($establecimientos, null, 'id');
+        foreach ($casos as $c) {
+            $id = $c['establecimiento_id'];
+            $porIpress[$id] ??= ['id' => $id, 'casos' => 0, 'personas' => [], 'por_tipo' => array_fill_keys(array_keys(self::TIPOS), 0),
+                'probables' => 0, 'confirmados' => 0, 'descartados' => 0, 'hospitalizados' => 0, 'referidos' => 0, 'fallecidos' => 0];
+            $fila = &$porIpress[$id];
+            if ($c['descartado']) {
+                $fila['descartados']++;
+            } else {
+                $fila['casos']++;
+                $fila['personas'][$c['persona_id']] = true;
+                $fila['por_tipo'][$c['dx']]++;
+                $fila['probables'] += (int) ($c['clasificacion'] === 'PROBABLE');
+                $fila['confirmados'] += (int) ($c['clasificacion'] === 'CONFIRMADO');
+                $fila['hospitalizados'] += (int) $c['hospitalizado'];
+                $fila['referidos'] += (int) $c['referido'];
+                $fila['fallecidos'] += (int) $c['fallecido'];
+            }
+            unset($fila);
+        }
+        $ultima = self::ultimaFicha(array_keys($porIpress));
+        $nombresTodos = $porIpress ? self::nombresEstablecimientos(array_keys($porIpress)) : [];
+        foreach ($porIpress as $id => &$fila) {
+            $fila['personas'] = count($fila['personas']);
+            $fila['nombre'] = $nombresTodos[$id]['nombre'] ?? '';
+            $fila['red_nombre'] = $nombresTodos[$id]['red_nombre'] ?? null;
+            $fila['ultima'] = $ultima[$id] ?? null;
+        }
+        unset($fila);
+        $porIpress = array_values($porIpress);
+        usort($porIpress, fn($a, $b) => [-$a['casos'], -$a['descartados'], $a['nombre']] <=> [-$b['casos'], -$b['descartados'], $b['nombre']]);
+
+        return [
+            'casos'       => $casos,
+            'indicadores' => $indicadores,
+            'porIpress'   => $porIpress,
+            'grilla'      => self::grilla($establecimientos, $casos, $desde, $hasta),
+            'tendencia'   => self::tendencia($validos, $desde, $hasta, $agrupar),
+            'febrilesSinFicha' => self::febrilesSinFicha($desde, $hasta, $filtros),
+            'totalEstablecimientos' => count($establecimientos),
+        ];
+    }
+
+    /** Nombre y red de cada establecimiento (también los inactivos que tengan fichas). */
+    private static function nombresEstablecimientos(array $ids): array
+    {
+        $ids = array_map('intval', $ids);
+
+        return Database::conexion()->query(
+            'SELECT es.id, es.nombre, r.nombre AS red_nombre FROM establecimiento es LEFT JOIN red_salud r ON r.id = es.red_id
+              WHERE es.id IN (' . implode(',', $ids) . ')'
+        )->fetchAll(\PDO::FETCH_UNIQUE);
+    }
+
+    /**
+     * Fecha de la última ficha de dengue de cada establecimiento, sin límite
+     * de fechas. Agrupa por la columna, no por la expresión (MariaDB).
+     *
+     * @return array<int, string>
+     */
+    public static function ultimaFicha(array $establecimientoIds): array
+    {
+        $ids = array_values(array_unique(array_map('intval', $establecimientoIds)));
+        if (!$ids) {
+            return [];
+        }
+        $tipos = "'" . implode("', '", array_keys(self::TIPOS)) . "'";
+
+        return Database::conexion()->query(
+            "SELECT c.establecimiento_id, MAX(c.fecha_notif) AS ultima
+               FROM caso c JOIN enfermedad e ON e.id = c.enfermedad_id
+              WHERE e.cie10 = 'A97' AND e.modalidad = 'FICHA' AND c.anulado = 0
+                AND c.establecimiento_id IN (" . implode(',', $ids) . ')
+                AND ' . self::sqlDx() . " IN ($tipos)
+           GROUP BY c.establecimiento_id"
+        )->fetchAll(\PDO::FETCH_KEY_PAIR);
+    }
+
+    /**
+     * IPRESS × día: 'CON' (fichas de dengue, cualquier clasificación), 'SIN'
+     * (marcó sin casos; 'tardia' si fue después del día siguiente), 'NR'
+     * (sin reporte) o 'FUT'. Con un rango largo, los últimos DIAS_GRILLA días.
+     */
+    private static function grilla(array $establecimientos, array $casos, string $desde, string $hasta): array
+    {
+        $inicio = max($desde, (new \DateTimeImmutable($hasta))->modify('-' . (self::DIAS_GRILLA - 1) . ' days')->format('Y-m-d'));
+        $dias = [];
+        for ($d = new \DateTimeImmutable($inicio); $d->format('Y-m-d') <= $hasta; $d = $d->modify('+1 day')) {
+            $dias[] = $d->format('Y-m-d');
+        }
+        $ids = array_map(fn($e) => (int) $e['id'], $establecimientos);
+        $fichas = [];
+        foreach ($casos as $c) {
+            if ($c['fecha'] >= $inicio) {
+                $fichas[$c['establecimiento_id']][$c['fecha']] = ($fichas[$c['establecimiento_id']][$c['fecha']] ?? 0) + 1;
+            }
+        }
+        $marcas = $ids ? DengueSinCasos::activas($ids, $inicio, $hasta) : [];
+        $hoy = date('Y-m-d');
+        $filas = [];
+        $conteo = ['CON' => 0, 'SIN' => 0, 'NR' => 0];
+        foreach ($establecimientos as $e) {
+            $id = (int) $e['id'];
+            $celdas = [];
+            $resumen = ['CON' => 0, 'SIN' => 0, 'NR' => 0];
+            foreach ($dias as $f) {
+                $n = $fichas[$id][$f] ?? 0;
+                $marca = $marcas[$id][$f] ?? null;
+                if ($n > 0) {
+                    $estado = 'CON';
+                } elseif ($marca) {
+                    $estado = 'SIN';
+                } else {
+                    $estado = $f > $hoy ? 'FUT' : 'NR';
+                }
+                if ($estado !== 'FUT') {
+                    $resumen[$estado]++;
+                }
+                $celdas[$f] = [
+                    'estado' => $estado,
+                    'n'      => $n,
+                    'tardia' => $estado === 'SIN' && substr((string) $marca['creado_en'], 0, 10) > (new \DateTimeImmutable($f))->modify('+' . DengueSinCasos::PLAZO_DIAS . ' days')->format('Y-m-d'),
+                ];
+            }
+            $filas[] = $e + ['celdas' => $celdas, 'resumen' => $resumen];
+        }
+        // Hoy (o el último día del rango): cuántas IPRESS en cada estado.
+        $ultimoDia = min($hasta, $hoy);
+        foreach ($filas as $fila) {
+            if (isset($fila['celdas'][$ultimoDia]) && isset($conteo[$fila['celdas'][$ultimoDia]['estado']])) {
+                $conteo[$fila['celdas'][$ultimoDia]['estado']]++;
+            }
+        }
+        // Las que reportan casos arriba; luego las que marcaron; al final las sin reporte.
+        usort($filas, fn($a, $b) => [-$a['resumen']['CON'], -$a['resumen']['SIN'], $a['nombre']] <=> [-$b['resumen']['CON'], -$b['resumen']['SIN'], $b['nombre']]);
+
+        return ['dias' => $dias, 'filas' => $filas, 'recortada' => $inicio > $desde, 'ultimoDia' => $ultimoDia, 'conteo' => $conteo];
+    }
+
+    /**
+     * Casos (sin descartados) por día o por SE y tipo de dengue. $agrupar:
+     * 'dia', 'se' o '' (según el largo del rango).
+     */
+    private static function tendencia(array $validos, string $desde, string $hasta, string $agrupar): array
+    {
+        $dias = (int) (new \DateTimeImmutable($desde))->diff(new \DateTimeImmutable($hasta))->days + 1;
+        $agrupar = in_array($agrupar, ['dia', 'se'], true) ? $agrupar : ($dias <= self::DIAS_TENDENCIA_DIARIA ? 'dia' : 'se');
+        $claves = [];
+        if ($agrupar === 'dia') {
+            for ($d = new \DateTimeImmutable($desde); $d->format('Y-m-d') <= $hasta; $d = $d->modify('+1 day')) {
+                $claves[$d->format('Y-m-d')] = $d->format('d/m');
+            }
+        } else {
+            $a = semanaEpidemiologica($desde);
+            $b = semanaEpidemiologica($hasta);
+            foreach (semanasEnRango($a['anio'], $a['semana'], $b['anio'], $b['semana']) as $s) {
+                $claves[$s['anio'] . '-' . $s['semana']] = 'SE ' . $s['semana'] . ($a['anio'] !== $b['anio'] ? '·' . substr((string) $s['anio'], 2) : '');
+            }
+        }
+        $puntos = [];
+        foreach ($claves as $clave => $etiqueta) {
+            $puntos[$clave] = ['etiqueta' => $etiqueta, 'por_tipo' => array_fill_keys(array_keys(self::TIPOS), 0), 'total' => 0];
+        }
+        foreach ($validos as $c) {
+            if ($agrupar === 'dia') {
+                $clave = $c['fecha'];
+            } else {
+                $s = semanaEpidemiologica($c['fecha']);
+                $clave = $s['anio'] . '-' . $s['semana'];
+            }
+            if (isset($puntos[$clave])) {
+                $puntos[$clave]['por_tipo'][$c['dx']]++;
+                $puntos[$clave]['total']++;
+            }
+        }
+
+        return ['agrupar' => $agrupar, 'puntos' => array_values($puntos)];
+    }
+
+    /**
+     * Febriles con diagnóstico de dengue que aún no pasaron a ficha
+     * («Pasar a ficha MINSA»), por establecimiento: casos que faltan completar.
+     *
+     * @return list<array{id: int, nombre: string, red_nombre: ?string, n: int}>
+     */
+    public static function febrilesSinFicha(string $desde, string $hasta, array $filtros = []): array
+    {
+        $tipos = "'" . implode("', '", array_keys(self::TIPOS)) . "'";
+        $condiciones = ['e.cie10 = :feb', 'c.anulado = 0', "c.cie10_dx IN ($tipos)", 'c.fecha_notif BETWEEN :desde AND :hasta',
+            'NOT EXISTS (SELECT 1 FROM caso cf WHERE cf.caso_origen_id = c.id AND cf.anulado = 0)'];
+        $parametros = ['feb' => Cie10Vigilancia::REGISTRO_FEBRILES, 'desde' => $desde, 'hasta' => $hasta];
+        if (!empty($filtros['red_id'])) {
+            $condiciones[] = 'est.red_id = :red';
+            $parametros['red'] = (int) $filtros['red_id'];
+        }
+        if (!empty($filtros['establecimiento_id'])) {
+            $condiciones[] = 'c.establecimiento_id = :est';
+            $parametros['est'] = (int) $filtros['establecimiento_id'];
+        }
+        $consulta = Database::conexion()->prepare(
+            'SELECT est.id, est.nombre, r.nombre AS red_nombre, COUNT(*) AS n
+               FROM caso c
+               JOIN enfermedad e        ON e.id = c.enfermedad_id
+               JOIN establecimiento est ON est.id = c.establecimiento_id
+          LEFT JOIN red_salud r         ON r.id = est.red_id
+              WHERE ' . implode(' AND ', $condiciones) . '
+           GROUP BY est.id, est.nombre, r.nombre
+           ORDER BY n DESC, est.nombre'
+        );
+        $consulta->execute($parametros);
+
+        return array_map(fn($f) => ['id' => (int) $f['id'], 'nombre' => $f['nombre'], 'red_nombre' => $f['red_nombre'], 'n' => (int) $f['n']], $consulta->fetchAll());
+    }
+
+    /**
+     * Base nominal: una fila por ficha de dengue del rango (incluye las
+     * descartadas), con los datos del paciente de la sábana individual.
+     */
+    public static function nominal(string $desde, string $hasta, array $filtros): array
+    {
+        $casos = self::casos($desde, $hasta, $filtros);
+        if (!$casos) {
+            return [];
+        }
+        $porId = array_column($casos, null, 'id');
+        $a = semanaEpidemiologica($desde);
+        $b = semanaEpidemiologica($hasta);
+        $sabana = FormatoPnp::sabana([
+            'desde' => [$a['anio'], $a['semana']], 'hasta' => [$b['anio'], $b['semana']],
+            'red_id' => $filtros['red_id'] ?? null, 'establecimiento_id' => $filtros['establecimiento_id'] ?? null,
+            'usuario' => ['rol' => 'ADMIN', 'id' => 0],
+        ]);
+        $sabana = array_values(array_filter($sabana, fn($f) => isset($porId[(int) $f['id']])));
+        $valores = FormatoPnp::valores(array_column($sabana, 'id'));
+        $filas = [];
+        foreach ($sabana as $f) {
+            $c = $porId[(int) $f['id']];
+            $v = $valores[(int) $f['id']] ?? [];
+            $valor = fn(string $clave): string => (string) ($v[$clave]['valor'] ?? '');
+            $fecha = fn(string $clave): string => fechaIsoValida($valor($clave)) ?: '';
+            $filas[] = $f + [
+                'tipo'              => self::TIPOS[$c['dx']],
+                'clasificacion_txt' => datosClasificacion($c['clasificacion'])['etiqueta'],
+                'es_hospitalizado'  => $c['hospitalizado'],
+                'fecha_hosp'        => $fecha('a97_fecha_de_hospitalizacion'),
+                'es_referido'       => $c['referido'],
+                'fecha_referencia'  => $fecha('a97_fecha_de_referencia'),
+                'destino'           => $valor('a97_hospital_c_s'),
+                'es_fallecido'      => $c['fallecido'],
+                'fecha_defuncion'   => $fecha('a97_fecha_de_defuncion'),
+            ];
+        }
+        usort($filas, fn($x, $y) => [$x['notificacion'], $x['establecimiento'], $x['id']] <=> [$y['notificacion'], $y['establecimiento'], $y['id']]);
+
+        return $filas;
+    }
+}

@@ -1,5 +1,11 @@
 -- ============================================================================
 -- VIGIA -- Esquema consolidado de la base de datos "vigia"
+-- Editado el 2026-12-19 (sin regenerar):
+--   - usuario.rol suma ESTADISTICA (Estadistica DIRSAPOL: solo lectura
+--     nacional del dengue); tablas dengue_sin_casos (boton "sin casos de
+--     dengue" del Panel) y descarga_nominal (quien descarga la base con
+--     datos de pacientes). Migracion: sql/migraciones/add_estadistica_dengue.php.
+--
 -- Editado el 2026-12-18 (sin regenerar):
 --   - eda_ira_conteo.beneficiario suma ALUMNO y CADETE (el formulario
 --     diario los separa; FORMACION queda para lo ya guardado). Migracion:
@@ -1332,6 +1338,39 @@ CREATE TABLE `febriles_sin_casos` (
   CONSTRAINT `fk_febriles_sin_casos_est` FOREIGN KEY (`establecimiento_id`) REFERENCES `establecimiento` (`id`),
   CONSTRAINT `fk_febriles_sin_casos_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuario` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `dengue_sin_casos`;
+CREATE TABLE `dengue_sin_casos` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `establecimiento_id` int NOT NULL,
+  `fecha` date NOT NULL,
+  `usuario_id` int NOT NULL,
+  `creado_en` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `anulada_por` int DEFAULT NULL,
+  `anulada_en` timestamp NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_dengue_sin_casos` (`establecimiento_id`,`fecha`),
+  KEY `fk_dengue_sin_casos_usuario` (`usuario_id`),
+  KEY `fk_dengue_sin_casos_anulada_por` (`anulada_por`),
+  CONSTRAINT `fk_dengue_sin_casos_anulada_por` FOREIGN KEY (`anulada_por`) REFERENCES `usuario` (`id`),
+  CONSTRAINT `fk_dengue_sin_casos_est` FOREIGN KEY (`establecimiento_id`) REFERENCES `establecimiento` (`id`),
+  CONSTRAINT `fk_dengue_sin_casos_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuario` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `descarga_nominal`;
+CREATE TABLE `descarga_nominal` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `usuario_id` int NOT NULL,
+  `reporte` varchar(60) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `detalle` varchar(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `filas` int NOT NULL DEFAULT '0',
+  `ip` varchar(45) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `creado_en` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `ix_descarga_nominal_fecha` (`creado_en`),
+  KEY `fk_descarga_nominal_usuario` (`usuario_id`),
+  CONSTRAINT `fk_descarga_nominal_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuario` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -2089,7 +2128,7 @@ CREATE TABLE `usuario` (
   `nombre` varchar(120) COLLATE utf8mb4_unicode_ci NOT NULL,
   `email` varchar(120) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
   `password_hash` varchar(255) COLLATE utf8mb4_unicode_ci NOT NULL,
-  `rol` enum('ADMIN','REGISTRADOR','JEFE_RED') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'REGISTRADOR',
+  `rol` enum('ADMIN','REGISTRADOR','JEFE_RED','ESTADISTICA') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'REGISTRADOR',
   `establecimiento_id` int DEFAULT NULL,
   `red_id` int DEFAULT NULL,
   `activo` tinyint(1) NOT NULL DEFAULT '1',

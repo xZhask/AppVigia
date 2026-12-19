@@ -85,6 +85,7 @@ $nombrePersona = !$manual ? trim((string) ($usuario['nombre_persona'] ?? $usuari
             <select name="rol">
               <option value="REGISTRADOR" <?= seleccionado($usuario['rol'], 'REGISTRADOR') ?>>Registrador/a</option>
               <option value="JEFE_RED" <?= seleccionado($usuario['rol'], 'JEFE_RED') ?>>Jefe/a de red</option>
+              <option value="ESTADISTICA" <?= seleccionado($usuario['rol'], 'ESTADISTICA') ?>>Estadística DIRSAPOL (solo dengue)</option>
               <option value="ADMIN" <?= seleccionado($usuario['rol'], 'ADMIN') ?>>Administrador</option>
             </select>
           </div>
@@ -102,7 +103,7 @@ $nombrePersona = !$manual ? trim((string) ($usuario['nombre_persona'] ?? $usuari
           <span class="hint">Verá las cifras y el cumplimiento de esa macrorregión / red, sin abrir fichas.</span>
           <?php if (isset($errores['red_id'])): ?><span class="hint err"><?= e($errores['red_id']) ?></span><?php endif; ?>
         </div>
-        <div class="field" data-no-jefe-red <?= $usuario['rol'] === 'JEFE_RED' ? 'hidden' : '' ?>>
+        <div class="field" data-no-jefe-red <?= in_array($usuario['rol'], ['JEFE_RED', 'ESTADISTICA'], true) ? 'hidden' : '' ?>>
           <label class="fl">Establecimiento</label>
           <div class="control <?= isset($errores['establecimiento_id']) ? 'err' : '' ?>">
             <select name="establecimiento_id">

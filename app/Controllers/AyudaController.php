@@ -43,6 +43,18 @@ class AyudaController extends Controller
         ]);
     }
 
+    public function estadistica(): void
+    {
+        Auth::exigirRol('ADMIN', 'ESTADISTICA');
+
+        $this->vista('ayuda/estadistica', [
+            'tituloVista' => 'Guía de Estadística',
+            'rutaActual'  => 'ayuda',
+            'vistaAncha'  => true,
+            'guiaActual'  => 'estadistica',
+        ]);
+    }
+
     public function iaas(): void
     {
         Auth::exigirRol('ADMIN', 'REGISTRADOR');

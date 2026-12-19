@@ -16,6 +16,14 @@ class Auth
         'login', 'login/olvide', 'login/restablecer', 'logout',
     ];
 
+    // Estadística DIRSAPOL (2026-12-19): solo la estadística de dengue, de
+    // todo el país. También lista cerrada. '' (el Panel) redirige a su pantalla.
+    private const RUTAS_ESTADISTICA = [
+        '', 'estadistica-dengue', 'estadistica-dengue/exportar', 'estadistica-dengue/exportar-casos',
+        'perfil', 'perfil/contrasena', 'perfil/completar', 'ayuda/estadistica',
+        'login', 'login/olvide', 'login/restablecer', 'logout',
+    ];
+
     // Hash bcrypt señuelo: sin esto, un correo inexistente devuelve false
     // antes de llamar a password_verify(), y esa diferencia de tiempo deja
     // adivinar por cronometraje qué correos sí están registrados. Se compara
@@ -96,10 +104,17 @@ class Auth
         $_SESSION['_huella_clave'] = self::huella((array) self::filaActual());
     }
 
-    /** ¿Este rol puede abrir la ruta? Hoy solo el jefe de red tiene lista cerrada. */
+    /** ¿Este rol puede abrir la ruta? El jefe de red y Estadística tienen lista cerrada. */
     public static function rutaPermitida(string $ruta): bool
     {
-        return !self::tieneRol('JEFE_RED') || in_array($ruta, self::RUTAS_JEFE_RED, true);
+        if (self::tieneRol('JEFE_RED')) {
+            return in_array($ruta, self::RUTAS_JEFE_RED, true);
+        }
+        if (self::tieneRol('ESTADISTICA')) {
+            return in_array($ruta, self::RUTAS_ESTADISTICA, true);
+        }
+
+        return true;
     }
 
     /** Cierra la sesión y lleva al ingreso con un aviso. */

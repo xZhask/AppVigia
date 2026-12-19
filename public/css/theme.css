@@ -1960,3 +1960,64 @@ html[data-theme="dark"] #buscandoPacienteHint[data-estado=falta]{color:#F2A766}
 .conteo.categoria.fija{cursor:default}
 .panel-categorias{margin:-4px 0 16px}
 .panel-categorias .categorias-conteo{margin-top:0}
+
+/* Estadística de dengue (2026-12-19). Tipos de dengue: rampa de un solo tono,
+   de leve a grave (validada para daltonismo; en oscuro se invierte el ancla). */
+:root{--dg0:#E9A07A;--dg1:#C8582A;--dg2:#8E2B12}
+html[data-theme="dark"]{--dg0:#84422A;--dg1:#C8582A;--dg2:#F2A27A}
+.ed-descargas{display:flex;gap:8px;flex-wrap:wrap}
+.ed-descargas .btn svg{margin-right:6px;vertical-align:-2px}
+.ed-filtros{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 14px;padding:14px 18px;margin-bottom:16px}
+.ed-filtros .seg-periodo{align-self:center}
+.ed-campo{display:flex;flex-direction:column;gap:4px;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.ed-campo input[type="date"]{font:inherit;font-size:13px;font-weight:400;letter-spacing:0;text-transform:none;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:9px;height:38px;padding:0 10px;box-sizing:border-box}
+.ed-campo .filtro-caja{min-width:180px;font-weight:400;letter-spacing:0;text-transform:none}
+.ed-campo-ancho .filtro-caja{min-width:280px;max-width:360px}
+.ed-grilla-scroll{max-height:560px;overflow:auto}
+.ed-grilla-scroll thead th{position:sticky;top:0;z-index:1;background:var(--surface)}
+.ed-grilla-scroll tbody td:first-child,.ed-grilla-scroll thead th:first-child{position:sticky;left:0;background:var(--surface);z-index:2}
+.ed-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:12px}
+@media (max-width:900px){.ed-kpis{grid-template-columns:1fr 1fr}}
+.ed-tira{display:flex;flex-wrap:wrap;gap:0;padding:4px 6px;margin-bottom:16px}
+.ed-tira>div{display:flex;flex-direction:column;gap:2px;padding:8px 14px;border-right:1px solid var(--line-2);min-width:110px}
+.ed-tira>div:last-child{border-right:0}
+.ed-tira b{font-size:18px;font-weight:600;color:var(--ink)}
+.ed-tira-lbl{font-size:11.5px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.ed-tira-lbl i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.ed-tira-lbl small{color:var(--faint)}
+.ed-tira .ed-aparte{margin-left:auto;background:var(--surface-2);border-radius:8px}
+.ed-tira .ed-aparte b{color:var(--muted)}
+.ed-alerta{display:flex;gap:10px;align-items:flex-start;padding:12px 16px;margin-bottom:16px;border-radius:10px;background:var(--ns-warn-bg);border:1px solid var(--ns-warn-line);color:var(--ink-2);font-size:13px}
+.ed-alerta svg{color:var(--ns-warn);flex:none;margin-top:2px}
+.ed-tendencia{margin-bottom:16px}
+.ed-curva{width:100%;height:auto}
+.ed-tabla-datos{padding:0 20px 14px;font-size:12.5px}
+.ed-tabla-datos summary{cursor:pointer;color:var(--accent-deep);font-weight:600;margin-bottom:8px}
+.ed-grilla{margin-bottom:16px}
+.ed-hoy{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:12px;color:var(--muted)}
+.ed-hoy span{display:inline-flex;align-items:center;gap:5px}
+.ed-hoy b{color:var(--ink)}
+.ed-hoy-lbl{font-weight:600;color:var(--ink-2)}
+.fc.NR{background:transparent;color:var(--faint);border:1px dashed var(--line)}
+.ed-ipress td.ed-tenue{color:var(--faint)}
+.ed-tendencia+.ns-tabla-card,.ns-tabla-card+.ns-tabla-card{margin-top:16px}
+.ed-ipress-card{margin-bottom:16px}
+/* Recuadro «Dengue» del Panel del registrador. */
+.dengue-dia{padding:14px 18px;margin-bottom:16px}
+.dengue-dia-cab{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.dengue-dia-cab>div{flex:1;min-width:240px}
+.dengue-dia-cab h3{margin:0;font-size:14.5px}
+.dengue-dia-cab .sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.dengue-dia-lista{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.dengue-dia-lista li{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--line-2);border-radius:10px;background:var(--surface-2)}
+.dengue-dia-lista form{margin-left:auto}
+.dengue-dia-fecha{display:inline-flex;align-items:baseline;gap:6px;min-width:84px}
+.dengue-dia-fecha small{color:var(--muted)}
+.dengue-dia-estado{display:inline-flex;align-items:center;gap:7px;font-size:13px;color:var(--ink-2)}
+.dengue-dia-estado i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.dengue-dia-estado.con i{background:var(--accent)}
+.dengue-dia-estado.sin i{background:var(--muted)}
+.dengue-dia-estado.nr i{background:transparent;border:1.5px dashed var(--faint)}
+.dengue-dia-estado.nr{color:var(--muted)}
+.cat-rol.ESTADISTICA{color:#1F5FA8;background:#E6EFFA;border-color:#C3D6EF}
+html[data-theme="dark"] .cat-rol.ESTADISTICA{color:#8CB8EC;background:#14263B;border-color:#24425F}

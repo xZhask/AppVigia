@@ -46,7 +46,7 @@ $icoInfo = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="
   </header>
   <?php
   $guiasDisponibles = [
-      'ADMIN'       => ['administrador' => ['Administrador', '/ayuda/administrador'], 'registrador' => ['Registrador', '/ayuda'], 'jefe-red' => ['Jefe de red', '/ayuda/jefe-red'], 'iaas' => ['IAAS', '/ayuda/iaas']],
+      'ADMIN'       => ['administrador' => ['Administrador', '/ayuda/administrador'], 'registrador' => ['Registrador', '/ayuda'], 'jefe-red' => ['Jefe de red', '/ayuda/jefe-red'], 'estadistica' => ['Estadística', '/ayuda/estadistica'], 'iaas' => ['IAAS', '/ayuda/iaas']],
       'REGISTRADOR' => ['registrador' => ['Registrador', '/ayuda'], 'iaas' => ['IAAS', '/ayuda/iaas']],
   ][\App\Core\Auth::usuario()['rol']] ?? [];
   ?>

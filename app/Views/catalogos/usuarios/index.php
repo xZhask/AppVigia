@@ -13,6 +13,7 @@ $roles = [
     'ADMIN'       => ['Administrador', 'Alcance nacional: catálogos, usuarios, reportes y seguimiento de la notificación semanal.'],
     'REGISTRADOR' => ['Registrador/a', 'Registra fichas y cierra la notificación semanal de su establecimiento.'],
     'JEFE_RED'    => ['Jefe/a de red', 'Ve las cifras y el cumplimiento de su red, y recuerda a sus IPRESS que cierren la semana. No abre fichas.'],
+    'ESTADISTICA' => ['Estadística DIRSAPOL', 'Solo la estadística de dengue de todo el país: cifras por IPRESS y día, y la descarga de la base nominal (queda registrada). No abre fichas.'],
 ];
 $miId = (int) Auth::usuario()['id'];
 $ico = [

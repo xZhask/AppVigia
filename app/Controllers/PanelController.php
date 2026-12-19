@@ -4,6 +4,7 @@ namespace App\Controllers;
 use App\Core\Auth;
 use App\Core\Controller;
 use App\Models\Caso;
+use App\Models\DengueSinCasos;
 use App\Models\NotificacionSemanal;
 use App\Models\RedSalud;
 use App\Models\Tablero;
@@ -25,8 +26,16 @@ class PanelController extends Controller
     public function index(): void
     {
         $usuario = Auth::usuario();
+        // Estadística DIRSAPOL (2026-12-19) no tiene Panel: entra a su pantalla.
+        if ($usuario['rol'] === 'ESTADISTICA') {
+            header('Location: /estadistica-dengue');
+            exit;
+        }
+        // Recuadro «Dengue» del registrador: hoy y ayer, con el botón «sin casos».
+        $recuadroDengue = $usuario['rol'] === 'REGISTRADOR' && $usuario['establecimiento_id']
+            ? DengueSinCasos::recuadro((int) $usuario['establecimiento_id']) : null;
         if (Caso::contarTodos() === 0) {
-            $this->vista('panel/index', ['tituloVista' => 'Panel de vigilancia', 'rutaActual' => '', 'totalFichas' => 0]);
+            $this->vista('panel/index', ['tituloVista' => 'Panel de vigilancia', 'rutaActual' => '', 'totalFichas' => 0, 'recuadroDengue' => $recuadroDengue]);
             return;
         }
 
@@ -130,6 +139,7 @@ class PanelController extends Controller
             'dias'          => Tablero::diasHastaNotificar($usuario, $periodo, $categorias),
             'inmediatas'    => Tablero::inmediatasRecientes($usuario),
             'esRegistrador' => $usuario['rol'] === 'REGISTRADOR',
+            'recuadroDengue' => $recuadroDengue,
         ]);
     }
 

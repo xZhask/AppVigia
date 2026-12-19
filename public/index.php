@@ -8,6 +8,7 @@ use App\Controllers\CuestionariosController;
 use App\Controllers\EdaIraController;
 use App\Controllers\EnfermedadesController;
 use App\Controllers\ErroresController;
+use App\Controllers\EstadisticaDengueController;
 use App\Controllers\EstablecimientosController;
 use App\Controllers\GradosController;
 use App\Controllers\IaasCasosController;
@@ -122,6 +123,9 @@ $router->get('/ayuda/administrador', function () {
 $router->get('/ayuda/jefe-red', function () {
     (new \App\Controllers\AyudaController())->jefeRed();
 });
+$router->get('/ayuda/estadistica', function () {
+    (new \App\Controllers\AyudaController())->estadistica();
+});
 $router->get('/ayuda/iaas', function () {
     (new \App\Controllers\AyudaController())->iaas();
 });
@@ -156,6 +160,24 @@ $router->post('/notificacion-semanal/solicitar-reapertura', function () {
 $router->post('/notificacion-semanal/reabrir', function () {
     (new NotificacionSemanalController())->reabrir();
 });
+// Estadística de dengue (2026-12-19): Estadística DIRSAPOL y ADMIN; el botón
+// «sin casos de dengue» es del registrador (recuadro del Panel).
+$router->get('/estadistica-dengue', function () {
+    (new EstadisticaDengueController())->index();
+});
+$router->get('/estadistica-dengue/exportar', function () {
+    (new EstadisticaDengueController())->exportar();
+});
+$router->get('/estadistica-dengue/exportar-casos', function () {
+    (new EstadisticaDengueController())->exportarCasos();
+});
+$router->post('/dengue/sin-casos', function () {
+    (new EstadisticaDengueController())->notificarSinCasos();
+});
+$router->post('/dengue/sin-casos/anular', function () {
+    (new EstadisticaDengueController())->anularSinCasos();
+});
+
 // Cumplimiento del registro de febriles por IPRESS y día (2026-11-11).
 $router->get('/notificacion-semanal/febriles', function () {
     (new NotificacionSemanalController())->febriles();
