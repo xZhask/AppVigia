@@ -1,9 +1,33 @@
-# Hoja de ruta — estado al 2026-12-18
+# Hoja de ruta — estado al 2026-12-19
 
 Punto de partida para retomar desde cualquier estación. `PENDIENTES.md` es la
 bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 
-> **Servidor al día hasta `eab61e9` (17/12/2026).** Antes, `06f94e4` (base de
+> **PRODUCCIÓN AL DÍA HASTA `742f926` (subido el 18/12/2026).** El siguiente
+> parche se arma desde ahí:
+> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d 742f926 HEAD -- app public sql config)`
+>
+> **EN GITHUB, SIN SUBIR, ESPERANDO APROBACIÓN DE ESTADÍSTICA:**
+> - `8fe09b6` (19/12) — **Estadística de dengue** para Estadística DIRSAPOL:
+>   rol nuevo ESTADISTICA (solo `/estadistica-dengue`, su guía y su perfil),
+>   pantalla de cifras por fecha de notificación y tipo A97.0/A97.1/A97.2,
+>   descartados aparte, casos por IPRESS, cuadro IPRESS × día, tendencia,
+>   alerta de febriles con dengue sin ficha, Excel de cifras y base nominal
+>   (cada descarga queda en `descarga_nominal`), y el recuadro «Dengue ·
+>   reporte del día» con el botón voluntario «sin casos» en el Panel del
+>   registrador (`dengue_sin_casos`).
+>   - Se presenta al área de Estadística el 20/12 desde otra estación; si piden
+>     cambios, se hacen antes de subir.
+>   - Al aprobarse: (1) phpMyAdmin, UNA sola vez,
+>     `sql/migraciones/add_estadistica_dengue_servidor.sql` (probado en
+>     MariaDB temporal; repetirlo falla en los ADD CONSTRAINT); (2) ZIP desde
+>     `742f926` con el comando de arriba; (3) crear en Usuarios las cuentas
+>     con rol «Estadística DIRSAPOL».
+>   - Para mostrarlo en local en otra estación: `git pull`, correr
+>     `php sql/migraciones/add_estadistica_dengue.php` y crear un usuario con
+>     ese rol.
+>
+> **Antes, servidor al día hasta `eab61e9` (17/12/2026).** Antes, `06f94e4` (base de
 > laboratorio, subida el 17/12 desde la otra estación); después, el parche
 > del 17/12 detallado abajo. El siguiente parche se arma desde ahí:
 > `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d eab61e9 HEAD -- app public sql config)`
