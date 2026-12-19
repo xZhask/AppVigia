@@ -9,6 +9,17 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > (no hace daño) y lo de dengue:
 > `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d 742f926 HEAD -- app public sql config)`
 >
+> **Alojamiento en el servidor del área de Tecnología (reunión del 19/12, datos
+> que se les dieron):**
+> - Software: PHP 8.1+ (pdo_mysql, mbstring, curl, zip), MySQL 8 o MariaDB
+>   10.11, Apache con mod_rewrite y el dominio apuntando a `public/`.
+> - HTTPS obligatorio, salida a internet hacia la API de RENIEC y respaldo
+>   diario de la base.
+> - Disco: la app pesa ~16 MB; la base, ~8 MB (casi todo catálogos), y crece
+>   unos 10 KB por caso (~200 MB al año con 20 000 casos). No guarda archivos
+>   subidos. Se recomendaron 5 GB (10 GB con holgura), contando respaldos y
+>   logs.
+>
 > **Hecho el 19/12 y EN PRODUCCIÓN (subido el 19/12): EDAs e IRAs de la SE 48
 > con el formulario diario, por IPRESS** (pedido del usuario: que las IPRESS
 > SIN registros de la SE 48 puedan cargar los conteos de esa semana).
