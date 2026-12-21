@@ -144,6 +144,8 @@ class EstadisticaDengueController extends Controller
             ['titulo' => 'Sexo', 'grupo' => 'Paciente'], ['titulo' => 'Edad', 'grupo' => 'Paciente', 'tipo' => 'centro'], ['titulo' => 'Condición', 'grupo' => 'Paciente'],
             ['titulo' => 'Grado', 'grupo' => 'Paciente'], ['titulo' => 'Unidad', 'grupo' => 'Paciente', 'anchoMax' => 30],
             ['titulo' => 'Inicio de síntomas', 'tipo' => 'fecha'], ['titulo' => 'CIE-10', 'tipo' => 'centro'], ['titulo' => 'Tipo de dengue', 'anchoMax' => 26], ['titulo' => 'Clasificación'],
+            ['titulo' => 'Vacunado', 'grupo' => 'Vacuna contra el dengue', 'tipo' => 'centro'], ['titulo' => 'Dosis recibidas', 'grupo' => 'Vacuna contra el dengue', 'tipo' => 'centro'],
+            ['titulo' => 'Fecha de la última dosis', 'grupo' => 'Vacuna contra el dengue', 'tipo' => 'fecha'], ['titulo' => 'Vacuna aplicada', 'grupo' => 'Vacuna contra el dengue'],
             ['titulo' => 'Hospitalizado', 'grupo' => 'Evolución', 'tipo' => 'centro'], ['titulo' => 'Fecha de hospitalización', 'grupo' => 'Evolución', 'tipo' => 'fecha'],
             ['titulo' => 'Referido', 'grupo' => 'Evolución', 'tipo' => 'centro'], ['titulo' => 'Fecha de referencia', 'grupo' => 'Evolución', 'tipo' => 'fecha'],
             ['titulo' => 'Hospital / C.S. de destino', 'grupo' => 'Evolución', 'anchoMax' => 30],
@@ -153,6 +155,7 @@ class EstadisticaDengueController extends Controller
             $f['codigo'], $f['notificacion'], $f['anio'], $f['semana'], $f['red'], nombreEnOracion($f['establecimiento']),
             $f['nombre'], $f['dni'], $f['cip'], $f['sexo_texto'], $f['edad'], $f['condicion_texto'], $f['grado'], $f['unidad'],
             $f['inicio_sintomas'] ?: null, $f['cie10'], $f['tipo'], $f['clasificacion_txt'],
+            $f['vacuna'], $f['vacuna_dosis'], $f['vacuna_fecha'] ?: null, $f['vacuna_nombre'],
             $si($f['es_hospitalizado']), $f['fecha_hosp'] ?: null, $si($f['es_referido']), $f['fecha_referencia'] ?: null, $f['destino'],
             $si($f['es_fallecido']), $f['fecha_defuncion'] ?: null,
         ], $filas);

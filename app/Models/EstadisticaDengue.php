@@ -427,9 +427,15 @@ class EstadisticaDengue
             $v = $valores[(int) $f['id']] ?? [];
             $valor = fn(string $clave): string => (string) ($v[$clave]['valor'] ?? '');
             $fecha = fn(string $clave): string => fechaIsoValida($valor($clave)) ?: '';
+            $opcion = fn(string $clave): string => (string) ($v[$clave]['etiqueta'] ?? '');
             $filas[] = $f + [
                 'tipo'              => self::TIPOS[$c['dx']],
                 'clasificacion_txt' => datosClasificacion($c['clasificacion'])['etiqueta'],
+                // Vacuna contra el dengue (2026-12-21): vacío si la ficha no lo dice.
+                'vacuna'            => str_replace('Í', 'I', mb_strtoupper($opcion('a97_vacuna_dengue'))),
+                'vacuna_dosis'      => $opcion('a97_vacuna_dengue_dosis'),
+                'vacuna_fecha'      => $fecha('a97_vacuna_dengue_fecha'),
+                'vacuna_nombre'     => $opcion('a97_vacuna_dengue_nombre'),
                 'es_hospitalizado'  => $c['hospitalizado'],
                 'fecha_hosp'        => $fecha('a97_fecha_de_hospitalizacion'),
                 'es_referido'       => $c['referido'],

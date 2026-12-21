@@ -3,6 +3,18 @@
 Punto de partida para retomar desde cualquier estación. `PENDIENTES.md` es la
 bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 
+> **POR SUBIR (21/12/2026, falta armar el ZIP): vacuna contra el dengue en la
+> ficha A97** (pedido de los establecimientos). Sección «Antecedentes de
+> vacunación»: vacuna contra el dengue (Sí/No/Desconocido), dosis, fecha de la
+> última y vacuna aplicada; la antiamarílica se movió ahí. Nada obligatorio y
+> visible con cualquier enfermedad de la ficha. Dato adicional de la PNP: la
+> ficha MINSA no lo trae. Opciones según el país: Qdenga (TAK-003), 2 dosis;
+> «Otra» para las aplicadas fuera del programa. Sin establecimiento de
+> vacunación (decisión del usuario). La base nominal de Estadística de dengue
+> trae 4 columnas nuevas.
+> Orden: primero `add_a97_vacuna_dengue_servidor.sql` y después el ZIP. En otra
+> PC, correr el mismo SQL en la base local.
+>
 > **PRODUCCIÓN AL DÍA HASTA `cdd157f` (subido el 21/12/2026,
 > `parche_cdd157f.zip`, y corrido su SQL).** El siguiente parche se arma desde ahí:
 > `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d cdd157f HEAD -- app public sql config)`

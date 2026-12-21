@@ -88,7 +88,7 @@ require __DIR__ . '/_inicio.php';
         <h2>Descargas</h2>
         <ul>
           <li><b>Excel de cifras:</b> indicadores, casos por IPRESS, IPRESS por día, tendencia y febriles sin ficha. No trae datos de pacientes.</li>
-          <li><b>Base nominal (Excel):</b> una fila por ficha de dengue, con nombre, DNI, CIP, sexo, edad, condición, grado, unidad, tipo de dengue, clasificación y evolución. Incluye los descartados.</li>
+          <li><b>Base nominal (Excel):</b> una fila por ficha de dengue, con nombre, DNI, CIP, sexo, edad, condición, grado, unidad, tipo de dengue, clasificación, vacuna contra el dengue (si la recibió, dosis, fecha de la última y cuál) y evolución. La vacuna queda en blanco en las fichas que no la registraron. Incluye los descartados.</li>
         </ul>
         <div class="guia-alerta"><?= $icoAviso ?><div><b>La base nominal tiene datos personales y de salud</b>, protegidos por la Ley 29733. Cada descarga queda registrada con su nombre, la fecha y los filtros. Úsela solo para su función y no la comparta.</div></div>
       </section>

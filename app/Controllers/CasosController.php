@@ -2070,6 +2070,8 @@ class CasosController extends Controller
                     $iso = $conHora ? fechaHoraIsoValida($valor) : fechaIsoValida($valor);
                     if (!$iso) {
                         $erroresCampos[$campoId] = $conHora ? 'Ingresa una fecha y hora válidas.' : 'Ingresa una fecha válida.';
+                    } elseif ($campo['clave'] === 'a97_vacuna_dengue_fecha' && $iso > date('Y-m-d')) {
+                        $erroresCampos[$campoId] = 'No puede ser posterior a hoy.';
                     } else {
                         $paraGuardar[$campoId] = $iso;
                     }

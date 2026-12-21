@@ -246,6 +246,77 @@
               "valor_activador": "SI"
             },
             {
+              "clave": "a97_tiene_comorbilidad",
+              "etiqueta": "¿Tiene comorbilidad?",
+              "tipo": "SELECT",
+              "orden": 5,
+              "opciones": [
+                "Sí",
+                "No",
+                "Desconocido"
+              ]
+            },
+            {
+              "clave": "a97_comorbilidad_cual",
+              "etiqueta": "Comorbilidad (cuál)",
+              "tipo": "TEXTO",
+              "orden": 6,
+              "depende_de": "¿Tiene comorbilidad?",
+              "valor_activador": "SI"
+            }
+          ]
+        },
+        {
+          "nombre": "Antecedentes de vacunación",
+          "orden": 4,
+          "_nota": "2026-12-21, pedido de los establecimientos. La vacuna contra el dengue NO está en la ficha del PDF (pág. 49), que solo pide la antiamarílica (ítems 33-34): es un dato adicional de la PNP, nada obligatorio, visible con cualquier enfermedad notificada. En Perú el MINSA aplica solo Qdenga (TAK-003), 2 dosis separadas por 3 meses. Sin establecimiento de vacunación, a pedido del usuario. La antiamarílica se movió aquí desde Antecedentes epidemiológicos.",
+          "campos": [
+            {
+              "clave": "a97_vacuna_dengue",
+              "etiqueta": "¿Recibió vacuna contra el dengue?",
+              "tipo": "SELECT",
+              "orden": 1,
+              "opciones": [
+                "Sí",
+                "No",
+                "Desconocido"
+              ]
+            },
+            {
+              "clave": "a97_vacuna_dengue_dosis",
+              "etiqueta": "N.° de dosis recibidas (dengue)",
+              "tipo": "SELECT",
+              "orden": 2,
+              "opciones": [
+                "1 dosis",
+                "2 dosis",
+                "Desconocido"
+              ],
+              "depende_de": "¿Recibió vacuna contra el dengue?",
+              "valor_activador": "SI"
+            },
+            {
+              "clave": "a97_vacuna_dengue_fecha",
+              "etiqueta": "Fecha de la última dosis (dengue)",
+              "tipo": "FECHA",
+              "orden": 3,
+              "depende_de": "¿Recibió vacuna contra el dengue?",
+              "valor_activador": "SI"
+            },
+            {
+              "clave": "a97_vacuna_dengue_nombre",
+              "etiqueta": "Vacuna aplicada (dengue)",
+              "tipo": "SELECT",
+              "orden": 4,
+              "opciones": [
+                "Qdenga (TAK-003)",
+                "Otra",
+                "Desconocida"
+              ],
+              "depende_de": "¿Recibió vacuna contra el dengue?",
+              "valor_activador": "SI"
+            },
+            {
               "clave": "a97_recibio_vacuna_antiamarilica",
               "etiqueta": "Recibió vacuna antiamarílica",
               "tipo": "SELECT",
@@ -258,36 +329,17 @@
             },
             {
               "clave": "a97_ano_vacunacion",
-              "etiqueta": "Año de vacunación",
+              "etiqueta": "Año de vacunación (antiamarílica)",
               "tipo": "NUMERO",
               "orden": 6,
               "depende_de": "Recibió vacuna antiamarílica",
-              "valor_activador": "SI"
-            },
-            {
-              "clave": "a97_tiene_comorbilidad",
-              "etiqueta": "¿Tiene comorbilidad?",
-              "tipo": "SELECT",
-              "orden": 7,
-              "opciones": [
-                "Sí",
-                "No",
-                "Desconocido"
-              ]
-            },
-            {
-              "clave": "a97_comorbilidad_cual",
-              "etiqueta": "Comorbilidad (cuál)",
-              "tipo": "TEXTO",
-              "orden": 8,
-              "depende_de": "¿Tiene comorbilidad?",
               "valor_activador": "SI"
             }
           ]
         },
         {
           "nombre": "Cuadro clínico",
-          "orden": 4,
+          "orden": 5,
           "campos": [
             {
               "clave": "a97_fecha_de_inicio_de_sintomas",
@@ -420,7 +472,7 @@
         },
         {
           "nombre": "Laboratorio",
-          "orden": 5,
+          "orden": 6,
           "_nota": "Ítem 41 del PDF (VI. Exámenes de laboratorio): 8 pruebas nombradas con Resultado (Positivo/Negativo) y Fecha de resultado propios cada una. Reemplaza la tabla genérica caso_muestra (ver _nota_laboratorio arriba) para poder quedar en su posición real del PDF (V->VI->VII) en vez de en la tarjeta fija de Laboratorio, que se renderiza siempre al final.",
           "campos": [
             {
@@ -457,7 +509,7 @@
         },
         {
           "nombre": "Evolución de casos graves y egreso",
-          "orden": 6,
+          "orden": 7,
           "_nota": "Solo para casos hospitalizados.",
           "campos": [
             {
@@ -518,7 +570,7 @@
         },
         {
           "nombre": "Clasificación",
-          "orden": 7,
+          "orden": 8,
           "_nota": "El PDF (pág. 49) modela la clasificación como una grilla de 3 formas distintas según la enfermedad marcada en 'Enfermedad / evento a notificar' -- ya no un SELECT combinado de 24 opciones. Grupo A (Dengue x3, Chikungunya x2) usa Probable/Confirmado/Descartado; Zika usa Sospechoso/Confirmado/Descartado; Fiebre amarilla usa 4 valores planos (Síndrome febril/Probable/Confirmado/Descartado); Otras arbovirosis no trae checkboxes de severidad en el PDF, solo la línea de especificar. Desde el 2026-10-30 la forma de fiebre amarilla no se usa aquí: fiebre amarilla va en su ficha A95 (ver _nota_fiebre_amarilla).",
           "campos": [
             {
@@ -559,7 +611,7 @@
         },
         {
           "nombre": "Observaciones",
-          "orden": 8,
+          "orden": 9,
           "campos": [
             {
               "clave": "a97_observaciones",
