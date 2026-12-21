@@ -258,8 +258,10 @@ class EstadisticaDengue
 
     /**
      * IPRESS × día: 'CON' (fichas de dengue, cualquier clasificación), 'SIN'
-     * (marcó sin casos; 'tardia' si fue después del día siguiente), 'NR'
-     * (sin reporte) o 'FUT'. Con un rango largo, los últimos DIAS_GRILLA días.
+     * (marcó sin casos; 'tardia' si fue después del plazo), 'ATN' (sin
+     * atención: domingo o feriado de una IPRESS de nivel I, con 'auto' = el
+     * motivo), 'NR' (sin reporte) o 'FUT'. Con un rango largo, los últimos
+     * DIAS_GRILLA días.
      */
     private static function grilla(array $establecimientos, array $casos, string $desde, string $hasta): array
     {
@@ -278,18 +280,22 @@ class EstadisticaDengue
         $marcas = $ids ? DengueSinCasos::activas($ids, $inicio, $hasta) : [];
         $hoy = date('Y-m-d');
         $filas = [];
-        $conteo = ['CON' => 0, 'SIN' => 0, 'NR' => 0];
+        $conteo = ['CON' => 0, 'SIN' => 0, 'ATN' => 0, 'NR' => 0];
         foreach ($establecimientos as $e) {
             $id = (int) $e['id'];
+            $categoria = $e['categoria'] ?? null;
             $celdas = [];
-            $resumen = ['CON' => 0, 'SIN' => 0, 'NR' => 0];
+            $resumen = ['CON' => 0, 'SIN' => 0, 'ATN' => 0, 'NR' => 0];
             foreach ($dias as $f) {
                 $n = $fichas[$id][$f] ?? 0;
                 $marca = $marcas[$id][$f] ?? null;
+                $auto = FebrilesSinCasos::sinAtencionAutomatica($f, $categoria);
                 if ($n > 0) {
                     $estado = 'CON';
                 } elseif ($marca) {
                     $estado = 'SIN';
+                } elseif ($auto !== null) {
+                    $estado = 'ATN';
                 } else {
                     $estado = $f > $hoy ? 'FUT' : 'NR';
                 }
@@ -299,7 +305,8 @@ class EstadisticaDengue
                 $celdas[$f] = [
                     'estado' => $estado,
                     'n'      => $n,
-                    'tardia' => $estado === 'SIN' && substr((string) $marca['creado_en'], 0, 10) > (new \DateTimeImmutable($f))->modify('+' . DengueSinCasos::PLAZO_DIAS . ' days')->format('Y-m-d'),
+                    'tardia' => $estado === 'SIN' && substr((string) $marca['creado_en'], 0, 10) > DengueSinCasos::plazo($f, $categoria),
+                    'auto'   => $estado === 'ATN' ? $auto : null,
                 ];
             }
             $filas[] = $e + ['celdas' => $celdas, 'resumen' => $resumen];

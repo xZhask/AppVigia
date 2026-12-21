@@ -10,6 +10,7 @@ use App\Models\DengueSinCasos;
 use App\Models\DescargaNominal;
 use App\Models\Establecimiento;
 use App\Models\EstadisticaDengue;
+use App\Models\FebrilesSinCasos;
 use App\Models\NotificacionSemanal;
 use App\Models\RedSalud;
 
@@ -93,19 +94,21 @@ class EstadisticaDengueController extends Controller
         }
         $columnasDia[] = ['titulo' => 'Días con casos', 'tipo' => 'entero'];
         $columnasDia[] = ['titulo' => 'Días sin casos', 'tipo' => 'entero'];
+        $columnasDia[] = ['titulo' => 'Días sin atención', 'tipo' => 'entero'];
         $columnasDia[] = ['titulo' => 'Días sin reporte', 'tipo' => 'entero'];
         $filasDia = [];
         foreach ($g['filas'] as $fila) {
             $celdas = array_map(fn($c) => match ($c['estado']) {
                 'CON'   => (string) $c['n'],
                 'SIN'   => 'Sin casos' . ($c['tardia'] ? ' (tarde)' : ''),
+                'ATN'   => 'Sin atención',
                 'NR'    => 'Sin reporte',
                 default => '',
             }, array_values($fila['celdas']));
             $filasDia[] = array_merge([$fila['red_nombre'] ?? '', nombreEnOracion($fila['nombre'])], $celdas, array_values($fila['resumen']));
         }
         $libro->hoja('IPRESS por día')->titulo('REPORTE DIARIO DE DENGUE POR IPRESS')->datos($this->encabezado($filtros), 3)
-            ->nota('Número = fichas de dengue registradas ese día (cualquier clasificación). «Sin casos» = la IPRESS marcó que no tuvo casos.'
+            ->nota('Número = fichas de dengue registradas ese día (cualquier clasificación). «Sin casos» = la IPRESS marcó que no tuvo casos. «Sin atención» = domingo o feriado nacional de una IPRESS de nivel I.'
                 . ($g['recortada'] ? ' Se muestran los últimos ' . EstadisticaDengue::DIAS_GRILLA . ' días del periodo.' : ''))
             ->tabla($columnasDia, $filasDia, ['congelar' => true, 'filtro' => true, 'vacio' => 'Sin establecimientos con este filtro']);
 
@@ -168,7 +171,7 @@ class EstadisticaDengueController extends Controller
         exit;
     }
 
-    /** «Sin casos de dengue» (POST, recuadro del Panel): hoy o ayer, sin fichas de dengue ese día. */
+    /** «Sin casos de dengue» (POST, recuadro del Panel): un día en plazo, con atención y sin fichas de dengue. */
     public function notificarSinCasos(): void
     {
         Auth::exigirRol('REGISTRADOR');
@@ -181,6 +184,8 @@ class EstadisticaDengueController extends Controller
             Flash::set('Ese día ya tiene fichas de dengue registradas: no puede marcarse sin casos.');
         } elseif ($marca && $marca['anulada_en'] === null) {
             Flash::set('Ese día ya estaba marcado sin casos de dengue.');
+        } elseif ($motivo = FebrilesSinCasos::sinAtencionAutomatica($fecha, $this->categoria($usuario))) {
+            Flash::set('El ' . fechaIsoADmy($fecha) . ' figura sin atención (' . $motivo . '): no hace falta marcarlo.');
         } else {
             DengueSinCasos::registrar($establecimientoId, $fecha, (int) $usuario['id']);
             Flash::set('Día ' . fechaIsoADmy($fecha) . ' marcado sin casos de dengue.');
@@ -206,14 +211,19 @@ class EstadisticaDengueController extends Controller
         exit;
     }
 
-    /** Fecha del POST, validada: CSRF y dentro del plazo (hoy o ayer). */
+    private function categoria(array $usuario): ?string
+    {
+        return Establecimiento::buscar((int) $usuario['establecimiento_id'])['categoria'] ?? null;
+    }
+
+    /** Fecha del POST, validada: CSRF y dentro del plazo (DengueSinCasos::diasConPlazo()). */
     private function leerDia(): string
     {
         $fecha = is_string($_POST['fecha'] ?? null) ? $_POST['fecha'] : '';
         if (!Csrf::valido($_POST['csrf_token'] ?? null)) {
             Flash::set('La sesión del formulario expiró. Vuelve a intentarlo.');
-        } elseif (!DengueSinCasos::dentroDelPlazo($fecha)) {
-            Flash::set('Solo se puede marcar hoy o ayer.');
+        } elseif (!in_array($fecha, DengueSinCasos::diasConPlazo($this->categoria(Auth::usuario())), true)) {
+            Flash::set('Ese día ya está fuera de plazo: solo se puede marcar hoy o el último día con atención.');
         } else {
             return $fecha;
         }

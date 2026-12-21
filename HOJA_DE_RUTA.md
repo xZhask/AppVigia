@@ -1,4 +1,4 @@
-# Hoja de ruta — estado al 2026-12-19
+# Hoja de ruta — estado al 2026-12-21
 
 Punto de partida para retomar desde cualquier estación. `PENDIENTES.md` es la
 bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
@@ -62,6 +62,10 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 >   (cada descarga queda en `descarga_nominal`), y el recuadro «Dengue ·
 >   reporte del día» con el botón voluntario «sin casos» en el Panel del
 >   registrador (`dengue_sin_casos`).
+>   - Ajuste del 21/12 (sin SQL, va en la misma subida): en nivel I, los
+>     domingos y feriados nacionales figuran «sin atención» solos (misma regla
+>     de los febriles), sin botón y sin contar como «sin reporte»; y el plazo
+>     llega hasta el siguiente día con atención (el sábado se marca el lunes).
 >   - Se presenta al área de Estadística el 20/12 desde otra estación; si piden
 >     cambios, se hacen antes de subir.
 >   - Al aprobarse: (1) phpMyAdmin, UNA sola vez,

@@ -208,12 +208,13 @@ $barra = min(36, $bw * 0.7);
       <span class="ed-hoy-lbl"><?= $g['ultimoDia'] === $hoy ? 'Hoy' : e(fechaIsoADmy($g['ultimoDia'])) ?>:</span>
       <span><i class="fc CON">n</i><b class="mono"><?= $g['conteo']['CON'] ?></b> con casos</span>
       <span><i class="fc SIN">0</i><b class="mono"><?= $g['conteo']['SIN'] ?></b> sin casos</span>
+      <?php if ($g['conteo']['ATN']): ?><span><i class="fc ATN">—</i><b class="mono"><?= $g['conteo']['ATN'] ?></b> sin atención</span><?php endif; ?>
       <span><i class="fc NR">·</i><b class="mono"><?= $g['conteo']['NR'] ?></b> sin reporte</span>
     </div>
   </div>
   <div class="fc-leyenda">
     <span><i class="fc CON">3</i>Fichas de dengue registradas (cantidad)</span><span><i class="fc SIN">0</i>Marcó sin casos</span>
-    <span><i class="fc SIN tarde">0</i>Marcó fuera de plazo</span><span><i class="fc NR">·</i>Sin reporte</span>
+    <span><i class="fc SIN tarde">0</i>Marcó fuera de plazo</span><span><i class="fc ATN">—</i>Sin atención (nivel I: domingo o feriado)</span><span><i class="fc NR">·</i>Sin reporte</span>
   </div>
   <div class="ns-desplazable ed-grilla-scroll">
   <table class="ns-est fc-tabla">
@@ -231,6 +232,7 @@ $barra = min(36, $bw * 0.7);
             $texto = match ($c['estado']) {
                 'CON' => $c['n'] . ' ficha' . ($c['n'] === 1 ? '' : 's') . ' de dengue',
                 'SIN' => 'sin casos' . ($c['tardia'] ? ', marcado fuera de plazo' : ''),
+                'ATN' => 'sin atención (' . ($c['auto'] === 'Domingo' ? 'domingo' : 'feriado: ' . $c['auto']) . ')',
                 'NR'  => 'sin reporte',
                 default => 'aún no llega',
             };
@@ -239,7 +241,7 @@ $barra = min(36, $bw * 0.7);
               <?php if ($c['estado'] === 'FUT'): ?>
                 <span class="sr-only"><?= e($etiqueta) ?></span>
               <?php else: ?>
-                <span class="fc <?= $c['estado'] ?><?= $c['tardia'] ? ' tarde' : '' ?>" title="<?= e($etiqueta) ?>" role="img" aria-label="<?= e($etiqueta) ?>"><?= $c['estado'] === 'CON' ? $c['n'] : ($c['estado'] === 'SIN' ? '0' : '·') ?></span>
+                <span class="fc <?= $c['estado'] ?><?= $c['tardia'] ? ' tarde' : '' ?>" title="<?= e($etiqueta) ?>" role="img" aria-label="<?= e($etiqueta) ?>"><?= match ($c['estado']) { 'CON' => $c['n'], 'SIN' => '0', 'ATN' => '—', default => '·' } ?></span>
               <?php endif; ?>
             </td>
           <?php endforeach; ?>

@@ -10,16 +10,17 @@ use App\Core\Database;
  * voluntario: no bloquea el cierre semanal ni genera avisos.
  *
  * Decisiones del usuario (19/12):
- * - Plazo: el mismo día o el siguiente (PLAZO_DIAS).
+ * - Plazo: el mismo día o el siguiente. En nivel I (21/12), hasta el
+ *   siguiente día con atención: el sábado se puede marcar el lunes.
+ * - Nivel I (21/12): los domingos y feriados nacionales figuran «sin
+ *   atención» solos, con la misma regla de los febriles
+ *   (FebrilesSinCasos::sinAtencionAutomatica), y no se marcan.
  * - El botón no se ofrece si ese día ya tiene una ficha de dengue
  *   (cualquier clasificación); registrar una después anula la marca.
  * - El día es la fecha de notificación de la ficha.
  */
 class DengueSinCasos
 {
-    /** Días hacia atrás que se pueden marcar, además de hoy. */
-    public const PLAZO_DIAS = 1;
-
     /** La marca de ese día, activa o anulada, con los nombres. null si nunca se marcó. */
     public static function buscar(int $establecimientoId, string $fecha): ?array
     {
@@ -68,20 +69,34 @@ class DengueSinCasos
         return true;
     }
 
-    /** Fechas que el registrador puede marcar hoy: de la más reciente a la más antigua. */
-    public static function diasConPlazo(): array
+    /** Último día para marcar $fecha: el siguiente día con atención (en nivel II y III, el día siguiente). */
+    public static function plazo(string $fecha, ?string $categoria): string
     {
-        $dias = [];
-        for ($i = 0; $i <= self::PLAZO_DIAS; $i++) {
-            $dias[] = date('Y-m-d', strtotime("-$i days"));
-        }
+        $dia = new \DateTimeImmutable($fecha);
+        do {
+            $dia = $dia->modify('+1 day');
+        } while (FebrilesSinCasos::sinAtencionAutomatica($dia->format('Y-m-d'), $categoria) !== null);
 
-        return $dias;
+        return $dia->format('Y-m-d');
     }
 
-    public static function dentroDelPlazo(string $fecha): bool
+    /**
+     * Fechas del recuadro, de la más reciente a la más antigua: hoy, ayer y,
+     * si ayer no hubo atención (nivel I), los días anteriores hasta el último
+     * con atención.
+     *
+     * @return string[]
+     */
+    public static function diasConPlazo(?string $categoria, ?string $hoy = null): array
     {
-        return in_array($fecha, self::diasConPlazo(), true);
+        $dia = new \DateTimeImmutable($hoy ?? date('Y-m-d'));
+        $dias = [$dia->format('Y-m-d')];
+        do {
+            $dia = $dia->modify('-1 day');
+            $dias[] = $dia->format('Y-m-d');
+        } while (FebrilesSinCasos::sinAtencionAutomatica($dia->format('Y-m-d'), $categoria) !== null);
+
+        return $dias;
     }
 
     /**
@@ -109,14 +124,16 @@ class DengueSinCasos
     }
 
     /**
-     * Recuadro «Dengue» del Panel del registrador: hoy y ayer, con las fichas
-     * de dengue de cada día o su marca «sin casos».
+     * Recuadro «Dengue» del Panel del registrador: los días de diasConPlazo(),
+     * con sus fichas de dengue, su marca «sin casos» o el motivo por el que
+     * no hubo atención ('sin_atencion': "Domingo" o el feriado).
      *
-     * @return list<array{fecha: string, fichas: int, marca: ?array}>
+     * @return list<array{fecha: string, fichas: int, marca: ?array, sin_atencion: ?string}>
      */
     public static function recuadro(int $establecimientoId): array
     {
-        $dias = self::diasConPlazo();
+        $categoria = Establecimiento::buscar($establecimientoId)['categoria'] ?? null;
+        $dias = self::diasConPlazo($categoria);
         $desde = end($dias);
         $fichas = EstadisticaDengue::fichasPorDia([$establecimientoId], $desde, $dias[0]);
         $marcas = self::activas([$establecimientoId], $desde, $dias[0]);
@@ -126,6 +143,7 @@ class DengueSinCasos
                 'fecha'  => $fecha,
                 'fichas' => $fichas[$establecimientoId][$fecha] ?? 0,
                 'marca'  => $marcas[$establecimientoId][$fecha] ?? null,
+                'sin_atencion' => FebrilesSinCasos::sinAtencionAutomatica($fecha, $categoria),
             ];
         }
 

@@ -1999,6 +1999,7 @@ html[data-theme="dark"]{--dg0:#84422A;--dg1:#C8582A;--dg2:#F2A27A}
 .ed-hoy b{color:var(--ink)}
 .ed-hoy-lbl{font-weight:600;color:var(--ink-2)}
 .fc.NR{background:transparent;color:var(--faint);border:1px dashed var(--line)}
+.ed-grilla .fc.ATN{border-color:transparent}
 .ed-ipress td.ed-tenue{color:var(--faint)}
 .ed-tendencia+.ns-tabla-card,.ns-tabla-card+.ns-tabla-card{margin-top:16px}
 .ed-ipress-card{margin-bottom:16px}
