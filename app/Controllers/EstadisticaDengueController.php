@@ -10,7 +10,6 @@ use App\Models\DengueSinCasos;
 use App\Models\DescargaNominal;
 use App\Models\Establecimiento;
 use App\Models\EstadisticaDengue;
-use App\Models\FebrilesSinCasos;
 use App\Models\NotificacionSemanal;
 use App\Models\RedSalud;
 
@@ -108,7 +107,7 @@ class EstadisticaDengueController extends Controller
             $filasDia[] = array_merge([$fila['red_nombre'] ?? '', nombreEnOracion($fila['nombre'])], $celdas, array_values($fila['resumen']));
         }
         $libro->hoja('IPRESS por día')->titulo('REPORTE DIARIO DE DENGUE POR IPRESS')->datos($this->encabezado($filtros), 3)
-            ->nota('Número = fichas de dengue registradas ese día (cualquier clasificación). «Sin casos» = la IPRESS marcó que no tuvo casos. «Sin atención» = domingo o feriado nacional de una IPRESS de nivel I.'
+            ->nota('Número = fichas de dengue registradas ese día (cualquier clasificación). «Sin casos» = la IPRESS marcó que no tuvo casos. «Sin atención» = domingo o feriado nacional de una IPRESS de nivel I, o día que ella avisó sin atención en el registro de febriles.'
                 . ($g['recortada'] ? ' Se muestran los últimos ' . EstadisticaDengue::DIAS_GRILLA . ' días del periodo.' : ''))
             ->tabla($columnasDia, $filasDia, ['congelar' => true, 'filtro' => true, 'vacio' => 'Sin establecimientos con este filtro']);
 
@@ -184,7 +183,7 @@ class EstadisticaDengueController extends Controller
             Flash::set('Ese día ya tiene fichas de dengue registradas: no puede marcarse sin casos.');
         } elseif ($marca && $marca['anulada_en'] === null) {
             Flash::set('Ese día ya estaba marcado sin casos de dengue.');
-        } elseif ($motivo = FebrilesSinCasos::sinAtencionAutomatica($fecha, $this->categoria($usuario))) {
+        } elseif ($motivo = DengueSinCasos::diasDelRecuadro($establecimientoId)[$fecha]) {
             Flash::set('El ' . fechaIsoADmy($fecha) . ' figura sin atención (' . $motivo . '): no hace falta marcarlo.');
         } else {
             DengueSinCasos::registrar($establecimientoId, $fecha, (int) $usuario['id']);
@@ -211,18 +210,13 @@ class EstadisticaDengueController extends Controller
         exit;
     }
 
-    private function categoria(array $usuario): ?string
-    {
-        return Establecimiento::buscar((int) $usuario['establecimiento_id'])['categoria'] ?? null;
-    }
-
-    /** Fecha del POST, validada: CSRF y dentro del plazo (DengueSinCasos::diasConPlazo()). */
+    /** Fecha del POST, validada: CSRF y dentro del plazo (DengueSinCasos::diasDelRecuadro()). */
     private function leerDia(): string
     {
         $fecha = is_string($_POST['fecha'] ?? null) ? $_POST['fecha'] : '';
         if (!Csrf::valido($_POST['csrf_token'] ?? null)) {
             Flash::set('La sesión del formulario expiró. Vuelve a intentarlo.');
-        } elseif (!in_array($fecha, DengueSinCasos::diasConPlazo($this->categoria(Auth::usuario())), true)) {
+        } elseif (!array_key_exists($fecha, DengueSinCasos::diasDelRecuadro((int) Auth::usuario()['establecimiento_id']))) {
             Flash::set('Ese día ya está fuera de plazo: solo se puede marcar hoy o el último día con atención.');
         } else {
             return $fecha;

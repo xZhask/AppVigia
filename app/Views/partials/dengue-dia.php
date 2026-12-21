@@ -33,7 +33,7 @@ $campoFecha = fn(string $fecha): string => Csrf::campoOculto() . '<input type="h
           <span class="dengue-dia-estado sin"><i aria-hidden="true"></i>Marcado sin casos · <?= e(date('d/m H:i', strtotime($dia['marca']['creado_en']))) ?></span>
           <form method="post" action="/dengue/sin-casos/anular"><?= $campoFecha($dia['fecha']) ?><button type="submit" class="btn btn-ghost btn-sm">Deshacer</button></form>
         <?php elseif ($dia['sin_atencion'] !== null): ?>
-          <span class="dengue-dia-estado nr"><i aria-hidden="true"></i>Sin atención (<?= e($dia['sin_atencion'] === 'Domingo' ? 'domingo' : 'feriado: ' . $dia['sin_atencion']) ?>)</span>
+          <span class="dengue-dia-estado nr"><i aria-hidden="true"></i>Sin atención (<?= e($dia['sin_atencion']) ?>)</span>
         <?php else: ?>
           <span class="dengue-dia-estado nr"><i aria-hidden="true"></i>Sin reporte</span>
           <form method="post" action="/dengue/sin-casos" onsubmit="return confirm('¿Confirmar que <?= e(mb_strtolower($sujeto)) ?> (<?= e(fechaIsoADmy($dia['fecha'])) ?>) su establecimiento no tuvo casos de dengue?')"><?= $campoFecha($dia['fecha']) ?><button type="submit" class="btn btn-primary btn-sm"><?= e($sujeto) ?> no hubo casos de dengue</button></form>

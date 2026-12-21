@@ -117,6 +117,33 @@ class FebrilesSinCasos
     }
 
     /**
+     * Días que las IPRESS notificaron «sin atención» (avisos activos). También
+     * los usa la estadística de dengue, para no pedir el aviso dos veces.
+     *
+     * @param int[] $establecimientoIds
+     * @return array<int, array<string, true>> establecimiento => fecha => true
+     */
+    public static function avisosSinAtencion(array $establecimientoIds, string $desde, string $hasta): array
+    {
+        $ids = array_values(array_unique(array_map('intval', $establecimientoIds)));
+        if (!$ids) {
+            return [];
+        }
+        $consulta = Database::conexion()->prepare(
+            "SELECT establecimiento_id, fecha FROM febriles_sin_casos
+              WHERE tipo = 'SIN_ATENCION' AND anulada_en IS NULL AND fecha BETWEEN :desde AND :hasta
+                AND establecimiento_id IN (" . implode(',', $ids) . ')'
+        );
+        $consulta->execute(['desde' => $desde, 'hasta' => $hasta]);
+        $resultado = [];
+        foreach ($consulta as $fila) {
+            $resultado[(int) $fila['establecimiento_id']][$fila['fecha']] = true;
+        }
+
+        return $resultado;
+    }
+
+    /**
      * Feriados nacionales del Perú (calendario vigente a 2026; si una ley
      * agrega o quita uno, se corrige esta lista), o null. Los días
      * no laborables que decreta el Ejecutivo cambian cada año: esos los

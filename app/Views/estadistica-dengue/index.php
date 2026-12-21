@@ -214,7 +214,7 @@ $barra = min(36, $bw * 0.7);
   </div>
   <div class="fc-leyenda">
     <span><i class="fc CON">3</i>Fichas de dengue registradas (cantidad)</span><span><i class="fc SIN">0</i>Marcó sin casos</span>
-    <span><i class="fc SIN tarde">0</i>Marcó fuera de plazo</span><span><i class="fc ATN">—</i>Sin atención (nivel I: domingo o feriado)</span><span><i class="fc NR">·</i>Sin reporte</span>
+    <span><i class="fc SIN tarde">0</i>Marcó fuera de plazo</span><span><i class="fc ATN">—</i>Sin atención (nivel I)</span><span><i class="fc NR">·</i>Sin reporte</span>
   </div>
   <div class="ns-desplazable ed-grilla-scroll">
   <table class="ns-est fc-tabla">
@@ -232,7 +232,7 @@ $barra = min(36, $bw * 0.7);
             $texto = match ($c['estado']) {
                 'CON' => $c['n'] . ' ficha' . ($c['n'] === 1 ? '' : 's') . ' de dengue',
                 'SIN' => 'sin casos' . ($c['tardia'] ? ', marcado fuera de plazo' : ''),
-                'ATN' => 'sin atención (' . ($c['auto'] === 'Domingo' ? 'domingo' : 'feriado: ' . $c['auto']) . ')',
+                'ATN' => 'sin atención (' . $c['motivo'] . ')',
                 'NR'  => 'sin reporte',
                 default => 'aún no llega',
             };

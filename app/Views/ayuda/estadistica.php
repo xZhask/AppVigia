@@ -78,7 +78,7 @@ require __DIR__ . '/_inicio.php';
         <ul>
           <li><b>Un número:</b> las fichas de dengue registradas ese día, de cualquier clasificación.</li>
           <li><b>0:</b> la IPRESS marcó que ese día no tuvo casos de dengue. Con una línea de color, lo marcó fuera de plazo (después del día siguiente o, en nivel I, del siguiente día con atención).</li>
-          <li><b>— (raya):</b> sin atención. Solo IPRESS de nivel I: los domingos y feriados nacionales salen así solos y no cuentan como «sin reporte». Si ese día hubo una ficha, se muestra la ficha.</li>
+          <li><b>— (raya):</b> sin atención. Solo IPRESS de nivel I: los domingos y feriados nacionales salen así solos, igual que los días que la IPRESS avisó «No hubo atención» en su registro de febriles, y no cuentan como «sin reporte». Si ese día hubo una ficha, se muestra la ficha.</li>
           <li><b>· (punto):</b> sin reporte. La IPRESS no registró fichas ni marcó «sin casos».</li>
         </ul>
         <p>Marcar «sin casos» es voluntario para las IPRESS, así que «sin reporte» no significa que hubo casos: solo que no se informó. Arriba del cuadro verá cuántas IPRESS están en cada estado hoy.</p>

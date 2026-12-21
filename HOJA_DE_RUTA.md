@@ -64,7 +64,8 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 >   registrador (`dengue_sin_casos`).
 >   - Ajuste del 21/12 (sin SQL, va en la misma subida): en nivel I, los
 >     domingos y feriados nacionales figuran «sin atención» solos (misma regla
->     de los febriles), sin botón y sin contar como «sin reporte»; y el plazo
+>     de los febriles), sin botón y sin contar como «sin reporte»; igual los
+>     días con el aviso «No hubo atención» del registro de febriles; y el plazo
 >     llega hasta el siguiente día con atención (el sábado se marca el lunes).
 >   - Se presenta al área de Estadística el 20/12 desde otra estación; si piden
 >     cambios, se hacen antes de subir.
