@@ -3,6 +3,13 @@
 Punto de partida para retomar desde cualquier estación. `PENDIENTES.md` es la
 bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 
+> **POR SUBIR: `cdd157f` (`parche_cdd157f.zip`, 21/12/2026).** Una semana cerrada a
+> tiempo y reabierta por un administrador conserva «a tiempo» al volver a
+> cerrarla (`NotificacionSemanal::conservaATiempo()`). Primero el ZIP; después,
+> en phpMyAdmin, `reabrir_eda_ira_sin_reportar_servidor.sql`: reabre las SE 48
+> a 50 cerradas sin EDAs e IRAs (43 semanas de 33 IPRESS según la lista del
+> 21/12) y lista a quiénes avisar. No hay que reabrirlas a mano.
+>
 > **PRODUCCIÓN AL DÍA HASTA `1e65a36` (subido el 21/12/2026,
 > `parche_1e65a36.zip`, sin SQL):** SE 48 a 50 sin reportar con el formulario
 > semanal. Antes, el mismo día, `7e4c317` (`parche_7e4c317.zip`): EDAs e IRAs
