@@ -178,7 +178,7 @@ $numero = function (array $tabla, string $fila, string $columna): string {
 
     <p class="noti-nota">
       <b>Etnia, grupo étnico y procedencia</b> no se registran en VIGÍA: complétalos en NOTI.
-      Desde la SE <?= (int) \App\Models\EdaIraDiario::VIGENTE_DESDE[1] ?> de <?= (int) \App\Models\EdaIraDiario::VIGENTE_DESDE[0] ?> sale del formulario de EDAs e IRAs (por día hasta la SE <?= \App\Models\EdaIraDiario::SEMANAL_DESDE[1] - 1 ?>, por semana desde la <?= e(\App\Models\EdaIraDiario::textoSemanalDesde()) ?>, ya sin particulares); antes, los registros PNP de la semana con diagnóstico de diarrea acuosa (A01–A09 salvo A03), disentería (A03, A06.0), IRA, neumonía, SOB o asma, sin los descartados ni los anulados.
+      Desde la SE <?= (int) \App\Models\EdaIraDiario::VIGENTE_DESDE[1] ?> de <?= (int) \App\Models\EdaIraDiario::VIGENTE_DESDE[0] ?> sale del formulario de EDAs e IRAs (por semana desde la <?= e(\App\Models\EdaIraDiario::textoSemanalDesde()) ?>, ya sin particulares); antes, los registros PNP de la semana con diagnóstico de diarrea acuosa (A01–A09 salvo A03), disentería (A03, A06.0), IRA, neumonía, SOB o asma, sin los descartados ni los anulados.
       Las fichas de cólera no van aquí: se notifican en la notificación individual.
       En menores de 2 meses toda neumonía es grave. Hosp. y defunciones son de las neumonías; Hosp. incluye las defunciones intrahospitalarias.
       <?php if ($datos['sin_casilla']): ?>

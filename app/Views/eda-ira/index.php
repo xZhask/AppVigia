@@ -1,7 +1,7 @@
 <?php
 /**
  * Formulario de EDAs e IRAs (2026-12-15, ver App\Models\EdaIraDiario), por
- * semana desde EdaIraDiario::SEMANAL_DESDE ($semanal) y por día antes:
+ * semana ($semanal) o por día, según EdaIraDiario::esSemanalPara():
  * una pestaña por tipo de beneficiario con las casillas de NOTI ("Notificación
  * EDAS" y "Notificación IRAS") más las del consolidado del Área (IRA, SOB y
  * asma de 5 años a más; SOB y asma por separado). Se guarda el día o la semana completa.
@@ -82,7 +82,7 @@ $enlaceDia = fn(string $d): string => '/eda-ira?' . http_build_query(['estableci
 <div class="page-head">
   <div>
     <div class="page-title">EDAs e IRAs</div>
-    <div class="page-desc"><?= $semanal ? 'Reporte semanal: cuántos casos hubo en toda la semana, por tipo de beneficiario. Con esto se arman NOTI y el consolidado semanal del Área.' : 'Hasta la SE ' . (EdaIraDiario::SEMANAL_DESDE[1] - 1) . ' de ' . EdaIraDiario::SEMANAL_DESDE[0] . ' el reporte es por día: NOTI y el consolidado semanal del Área se arman sumando los días de la semana.' ?></div>
+    <div class="page-desc"><?= $semanal ? 'Reporte semanal: cuántos casos hubo en toda la semana, por tipo de beneficiario. Con esto se arman NOTI y el consolidado semanal del Área.' : 'Esta semana va por día: NOTI y el consolidado semanal del Área suman sus días.' ?></div>
   </div>
   <div class="spacer"></div>
   <a class="btn btn-ghost" href="/reportes/noti?<?= e(http_build_query(['establecimiento_id' => $establecimientoId ?? '', 'anio' => $semana['anio'], 'semana' => $semana['semana']])) ?>">Ver la semana para NOTI</a>

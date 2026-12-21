@@ -17,7 +17,8 @@ use App\Models\NotificacionSemanal;
  * REGISTRADOR, el de su establecimiento; el ADMIN, el de cualquiera. Se
  * corrige el día mientras su semana no esté cerrada en Notificación semanal.
  * Desde EdaIraDiario::SEMANAL_DESDE (2026-12-21) se guarda la semana completa;
- * ahí «día» es el domingo de la SE.
+ * ahí «día» es el domingo de la SE. Igual en las SE 48 a 50 que la IPRESS no
+ * empezó por día (EdaIraDiario::esSemanalPara()).
  */
 class EdaIraController extends Controller
 {
@@ -31,7 +32,7 @@ class EdaIraController extends Controller
         // Desde la semana de transición; si la IPRESS no la reporta con el
         // formulario, bloqueo() lo explica.
         $dia = max($dia, EdaIraDiario::primerDiaPosible());
-        if (EdaIraDiario::esSemanalEnFecha($dia)) {
+        if (EdaIraDiario::esSemanalEnFecha($establecimientoId, $dia)) {
             $semana = $establecimientoId ? $this->semanaDe($establecimientoId, $dia) : null;
             $this->mostrar($establecimientoId, $dia, $semana['conteos'] ?? [], [], $semana['registro'] ?? null, $semana);
             return;
@@ -64,11 +65,11 @@ class EdaIraController extends Controller
             exit;
         }
 
-        $semanal = EdaIraDiario::esSemanalEnFecha($dia);
+        $semanal = EdaIraDiario::esSemanalEnFecha($establecimientoId, $dia);
         // Un formulario abierto antes del cambio trae un solo día: guardarlo
         // como semana borraría los demás.
         if ($semanal !== (($_POST['periodo'] ?? '') === 'SEMANA')) {
-            Flash::set('No se guardó: las EDAs e IRAs ahora se reportan por semana. Revisa el formulario de la semana y vuelve a guardar.');
+            Flash::set('No se guardó: el formulario de esta semana cambió desde que lo abriste. Revísalo (ahora aparece ' . ($semanal ? 'el total de la semana' : 'por día') . ') y vuelve a guardar.');
             header('Location: ' . $volver);
             exit;
         }
@@ -114,7 +115,7 @@ class EdaIraController extends Controller
     private function diaPorDefecto(?int $establecimientoId): string
     {
         $objetivo = NotificacionSemanal::semanaObjetivo();
-        if ($establecimientoId && EdaIraDiario::esSemanal($objetivo['anio'], $objetivo['semana'])
+        if ($establecimientoId && EdaIraDiario::esSemanalPara($establecimientoId, $objetivo['anio'], $objetivo['semana'])
             && in_array(EdaIraDiario::semana($establecimientoId, $objetivo['anio'], $objetivo['semana'])['estado'], ['PEND', 'PARCIAL'], true)) {
             return inicioSemanaEpidemiologica($objetivo['anio'], $objetivo['semana'])->format('Y-m-d');
         }
@@ -128,7 +129,7 @@ class EdaIraController extends Controller
      *
      * @return array<string, string> domingo => texto
      */
-    private function semanas(string $dia): array
+    private function semanas(?int $establecimientoId, string $dia): array
     {
         $domingo = fn(string $fecha): \DateTimeImmutable => (new \DateTimeImmutable($fecha))->modify('-' . date('w', strtotime($fecha)) . ' days');
         $fechas = [];
@@ -141,7 +142,11 @@ class EdaIraController extends Controller
         foreach (array_unique($fechas) as $f) {
             $se = semanaEpidemiologica($f);
             $lista[$f] = 'SE ' . $se['semana'] . ' de ' . $se['anio'] . ' · ' . date('d/m', strtotime($f)) . ' al ' . date('d/m', strtotime($f . ' +6 days'))
-                . (EdaIraDiario::esSemanal($se['anio'], $se['semana']) ? '' : ' (por día)');
+                . match (true) {
+                    !$establecimientoId, EdaIraDiario::esSemanalPara($establecimientoId, $se['anio'], $se['semana']) => '',
+                    EdaIraDiario::diarioPara($establecimientoId, $se['anio'], $se['semana']) => ' (por día)',
+                    default => ' (por paciente)',
+                };
         }
 
         return $lista;
@@ -157,9 +162,9 @@ class EdaIraController extends Controller
             $se = semanaEpidemiologica($dia);
             if (EdaIraDiario::esTransicion($se['anio'], $se['semana'])) {
                 return 'La SE ' . $se['semana'] . ' de este establecimiento ya tiene EDAs o IRAs registradas por paciente: esa semana se cuenta con esos registros. '
-                    . 'El formulario diario de la SE ' . $se['semana'] . ' es solo para las IPRESS que no las registraron.';
+                    . 'El formulario de la SE ' . $se['semana'] . ' es solo para las IPRESS que no las registraron.';
             }
-            return 'El formulario diario rige desde el ' . fechaIsoADmy(EdaIraDiario::primerDia()) . ' (SE ' . EdaIraDiario::VIGENTE_DESDE[1] . '). Las semanas anteriores se registraron por paciente.';
+            return 'El formulario de EDAs e IRAs rige desde el ' . fechaIsoADmy(EdaIraDiario::primerDia()) . ' (SE ' . EdaIraDiario::VIGENTE_DESDE[1] . '). Las semanas anteriores se registraron por paciente.';
         }
         $se = semanaEpidemiologica($dia);
         $cierre = NotificacionSemanal::deSemana($establecimientoId, $se['anio'], $se['semana']);
@@ -174,7 +179,7 @@ class EdaIraController extends Controller
     {
         $se = semanaEpidemiologica($dia);
         $rango = ListadoMuerteFetalNeonatal::rangoDeSemana($se['anio'], $se['semana']);
-        $semanal = EdaIraDiario::esSemanal($se['anio'], $se['semana']);
+        $semanal = EdaIraDiario::esSemanalPara($establecimientoId, $se['anio'], $se['semana']);
         if ($semanal) {
             $dia = $rango[0];
         }
@@ -187,7 +192,7 @@ class EdaIraController extends Controller
             'dia'              => $dia,
             'semanal'          => $semanal,
             'datosSemana'      => $datosSemana,
-            'semanas'          => $this->semanas($dia),
+            'semanas'          => $this->semanas($establecimientoId, $dia),
             'semana'           => $se,
             'rangoSemana'      => $rango,
             'establecimientos' => Establecimiento::todos('nombre'),

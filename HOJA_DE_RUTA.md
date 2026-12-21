@@ -13,6 +13,15 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > DIRSAPOL»; avisar a las IPRESS del reporte semanal, primero a las que ya
 > cargaron días de la SE 51 (las lista el segundo SQL).
 >
+> **HECHO EL 21/12, SIN SUBIR (sin SQL): SE 48 a 50 con el formulario semanal**
+> para las IPRESS que no reportaron nada en ellas (pedido del usuario).
+> - `EdaIraDiario::esSemanalPara()` decide por IPRESS y semana: si no cargó
+>   ningún día, formulario semanal; si ya cargó alguno, sigue por día. La SE 48
+>   con registros por paciente sigue contando con esos registros.
+> - Si la semana está cerrada, el administrador debe reabrirla.
+> - `sql/migraciones/consulta_eda_ira_sin_reportar_servidor.sql` (solo lectura)
+>   lista las IPRESS y semanas sin reportar, y cuáles hay que reabrir.
+>
 > **Alojamiento en el servidor del área de Tecnología (reunión del 19/12, datos
 > que se les dieron):**
 > - Software: PHP 8.1+ (pdo_mysql, mbstring, curl, zip), MySQL 8 o MariaDB

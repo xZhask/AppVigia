@@ -86,9 +86,10 @@ class NotificacionSemanalController extends Controller
                 fn($d) => $d['estado'] === 'PEND'
             )), $bloquean)),
             // EDAs e IRAs: lo que falta reportar solo avisa. Por semana desde
-            // EdaIraDiario::SEMANAL_DESDE (2026-12-21); antes, por día.
-            'edaIraSemana' => \App\Models\EdaIraDiario::esSemanal($anio, $semana) ? \App\Models\EdaIraDiario::semana($establecimientoId, $anio, $semana)['estado'] : null,
-            'diasEdaIraPendientes' => \App\Models\EdaIraDiario::esSemanal($anio, $semana) ? [] : array_keys(array_filter(
+            // EdaIraDiario::SEMANAL_DESDE (2026-12-21); antes, por día si ya
+            // cargó alguno.
+            'edaIraSemana' => $edaIraSemanal = \App\Models\EdaIraDiario::esSemanalPara($establecimientoId, $anio, $semana) ? \App\Models\EdaIraDiario::semana($establecimientoId, $anio, $semana)['estado'] : null,
+            'diasEdaIraPendientes' => $edaIraSemanal !== null ? [] : array_keys(array_filter(
                 \App\Models\EdaIraDiario::estadoDias($establecimientoId, inicioSemanaEpidemiologica($anio, $semana)->format('Y-m-d'), inicioSemanaEpidemiologica($anio, $semana)->modify('+6 days')->format('Y-m-d')),
                 fn($d) => $d['estado'] === 'PEND'
             )),

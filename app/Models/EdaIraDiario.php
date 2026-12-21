@@ -20,7 +20,9 @@ use App\Core\Database;
  *
  * Desde SEMANAL_DESDE (2026-12-21, pedido del Área) el reporte es SEMANAL:
  * una sola fila por SE, con fecha = su domingo y semanal = 1, y menos tipos
- * de beneficiario (BENEFICIARIOS_SEMANAL). Las SE anteriores siguen por día.
+ * de beneficiario (BENEFICIARIOS_SEMANAL). Las SE anteriores siguen por día
+ * solo para la IPRESS que ya cargó algún día en ellas; la que no reportó
+ * nada las carga con el formulario semanal (esSemanalPara()).
  *
  * Tablas: eda_ira_dia (un día reportado; sin conteos = sin casos) y
  * eda_ira_conteo (las casillas distintas de cero). El cólera sigue en su
@@ -282,11 +284,38 @@ class EdaIraDiario
         return $anio * 100 + $semana >= self::SEMANAL_DESDE[0] * 100 + self::SEMANAL_DESDE[1];
     }
 
-    public static function esSemanalEnFecha(string $fecha): bool
+    /**
+     * ¿Ese establecimiento reporta esa SE con el formulario semanal? Desde
+     * SEMANAL_DESDE, siempre. Antes (SE 48 a 50, 2026-12-21), si usa el
+     * formulario y no cargó días por separado: la que ya empezó por día,
+     * termina por día.
+     */
+    public static function esSemanalPara(?int $establecimientoId, int $anio, int $semana): bool
+    {
+        if (self::esSemanal($anio, $semana)) {
+            return true;
+        }
+        if (!$establecimientoId || !self::diarioPara($establecimientoId, $anio, $semana)) {
+            return false;
+        }
+
+        return !in_array("$anio-$semana", self::semanasPorDia($establecimientoId), true);
+    }
+
+    public static function esSemanalEnFecha(?int $establecimientoId, string $fecha): bool
     {
         $se = semanaEpidemiologica($fecha);
 
-        return self::esSemanal($se['anio'], $se['semana']);
+        return self::esSemanalPara($establecimientoId, $se['anio'], $se['semana']);
+    }
+
+    /** SE ("año-semana") en las que el establecimiento cargó días por separado. */
+    private static function semanasPorDia(int $establecimientoId): array
+    {
+        $consulta = Database::conexion()->prepare('SELECT DISTINCT anio_epi, semana_epi FROM eda_ira_dia WHERE establecimiento_id = :e AND semanal = 0');
+        $consulta->execute(['e' => $establecimientoId]);
+
+        return array_map(fn($f) => $f['anio_epi'] . '-' . $f['semana_epi'], $consulta->fetchAll());
     }
 
     /** «SE 51 de 2026», la primera semanal, para los textos. */
