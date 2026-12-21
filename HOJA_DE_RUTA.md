@@ -3,17 +3,20 @@
 Punto de partida para retomar desde cualquier estación. `PENDIENTES.md` es la
 bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 
-> **PRODUCCIÓN AL DÍA HASTA `7e4c317` (subido el 21/12/2026,
-> `parche_7e4c317.zip`):** EDAs e IRAs semanales y Estadística de dengue. SQL de
-> la subida, en este orden: `add_estadistica_dengue_servidor.sql` y
+> **PRODUCCIÓN AL DÍA HASTA `1e65a36` (subido el 21/12/2026,
+> `parche_1e65a36.zip`, sin SQL):** SE 48 a 50 sin reportar con el formulario
+> semanal. Antes, el mismo día, `7e4c317` (`parche_7e4c317.zip`): EDAs e IRAs
+> semanales y Estadística de dengue, con estos SQL, en este orden: `add_estadistica_dengue_servidor.sql` y
 > `add_eda_ira_semanal_servidor.sql`. El siguiente parche se arma desde ahí:
-> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d 7e4c317 HEAD -- app public sql config)`
+> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d 1e65a36 HEAD -- app public sql config)`
 >
 > **Por hacer tras la subida:** crear en Usuarios las cuentas «Estadística
 > DIRSAPOL»; avisar a las IPRESS del reporte semanal, primero a las que ya
-> cargaron días de la SE 51 (las lista el segundo SQL).
+> cargaron días de la SE 51 (las lista el segundo SQL); reabrir la SE 49 a las
+> IPRESS que salen con «REABRIR» en `consulta_eda_ira_sin_reportar_servidor.sql`
+> y avisar a todas las de esa lista (deben volver a cerrar la semana reabierta).
 >
-> **HECHO EL 21/12, SIN SUBIR (sin SQL): SE 48 a 50 con el formulario semanal**
+> **HECHO Y EN PRODUCCIÓN EL 21/12 (sin SQL): SE 48 a 50 con el formulario semanal**
 > para las IPRESS que no reportaron nada en ellas (pedido del usuario).
 > - `EdaIraDiario::esSemanalPara()` decide por IPRESS y semana: si no cargó
 >   ningún día, formulario semanal; si ya cargó alguno, sigue por día. La SE 48
