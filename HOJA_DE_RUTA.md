@@ -3,25 +3,27 @@
 Punto de partida para retomar desde cualquier estación. `PENDIENTES.md` es la
 bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 
-> **POR SUBIR: `cdd157f` (`parche_cdd157f.zip`, 21/12/2026).** Una semana cerrada a
+> **PRODUCCIÓN AL DÍA HASTA `cdd157f` (subido el 21/12/2026,
+> `parche_cdd157f.zip`, y corrido su SQL).** El siguiente parche se arma desde ahí:
+> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d cdd157f HEAD -- app public sql config)`
+> Una semana cerrada a
 > tiempo y reabierta por un administrador conserva «a tiempo» al volver a
-> cerrarla (`NotificacionSemanal::conservaATiempo()`). Primero el ZIP; después,
-> en phpMyAdmin, `reabrir_eda_ira_sin_reportar_servidor.sql`: reabre las SE 48
+> cerrarla (`NotificacionSemanal::conservaATiempo()`). SQL corrido:
+> `reabrir_eda_ira_sin_reportar_servidor.sql`: reabre las SE 48
 > a 50 cerradas sin EDAs e IRAs (43 semanas de 33 IPRESS según la lista del
 > 21/12) y lista a quiénes avisar. No hay que reabrirlas a mano.
 >
-> **PRODUCCIÓN AL DÍA HASTA `1e65a36` (subido el 21/12/2026,
+> **Antes, `1e65a36` (subido el 21/12/2026,
 > `parche_1e65a36.zip`, sin SQL):** SE 48 a 50 sin reportar con el formulario
 > semanal. Antes, el mismo día, `7e4c317` (`parche_7e4c317.zip`): EDAs e IRAs
 > semanales y Estadística de dengue, con estos SQL, en este orden: `add_estadistica_dengue_servidor.sql` y
-> `add_eda_ira_semanal_servidor.sql`. El siguiente parche se arma desde ahí:
-> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d 1e65a36 HEAD -- app public sql config)`
+> `add_eda_ira_semanal_servidor.sql`.
 >
 > **Por hacer tras la subida:** crear en Usuarios las cuentas «Estadística
 > DIRSAPOL»; avisar a las IPRESS del reporte semanal, primero a las que ya
-> cargaron días de la SE 51 (las lista el segundo SQL); reabrir la SE 49 a las
-> IPRESS que salen con «REABRIR» en `consulta_eda_ira_sin_reportar_servidor.sql`
-> y avisar a todas las de esa lista (deben volver a cerrar la semana reabierta).
+> cargaron días de la SE 51 (las lista el segundo SQL); avisar a las
+> IPRESS de las SE 48 a 50 sin reportar (ya reabiertas con el SQL; deben volver a
+> cerrar la semana).
 >
 > **HECHO Y EN PRODUCCIÓN EL 21/12 (sin SQL): SE 48 a 50 con el formulario semanal**
 > para las IPRESS que no reportaron nada en ellas (pedido del usuario).
