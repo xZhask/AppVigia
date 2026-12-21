@@ -70,6 +70,7 @@ class NotificacionSemanalController extends Controller
         $this->vista('notificacion/registrador', $datos + [
             'establecimiento' => $establecimiento,
             'cierre'          => $cierre,
+            'conservaATiempo' => NotificacionSemanal::conservaATiempo($cierre),
             'estado'          => NotificacionSemanal::estado($cierre, $anio, $semana, $datos['ahora']),
             // Las de notificación mensual (B24) no se cierran por semana: solo
             // aparecen si tienen fichas en esta SE.
@@ -161,9 +162,9 @@ class NotificacionSemanalController extends Controller
         Auth::exigirRol('REGISTRADOR');
         $establecimientoId = (int) $usuario['establecimiento_id'];
         $plazo = NotificacionSemanal::plazo($anio, $semana);
-        $tardia = new DateTimeImmutable() > $plazo;
         $motivo = trim((string) ($_POST['motivo_tardio'] ?? ''));
         $cierre = NotificacionSemanal::deSemana($establecimientoId, $anio, $semana);
+        $tardia = new DateTimeImmutable() > $plazo && !NotificacionSemanal::conservaATiempo($cierre);
 
         if ($cierre && $cierre['anulada_en'] === null) {
             Flash::set("La SE $semana ya estaba cerrada.");

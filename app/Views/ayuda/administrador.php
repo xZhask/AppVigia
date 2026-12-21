@@ -110,6 +110,7 @@ require __DIR__ . '/_inicio.php';
             <li>Pulse <b>Reabrir</b>, escriba el motivo y confirme.</li>
             <li>Avise al registrador: debe corregir lo necesario y volver a cerrar esa semana.</li>
           </ol>
+          <p>Si la semana se había cerrado <b>a tiempo</b>, conserva esa marca al volver a cerrarla. Mientras siga reabierta, cuenta como sin cerrar.</p>
         </div>
 
         <div class="guia-sub" id="recordatorios" data-bloque>

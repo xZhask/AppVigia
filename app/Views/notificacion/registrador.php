@@ -13,7 +13,8 @@ $totalFichas = array_sum($fichas);
 $conCasos = count(array_filter($enfermedades, fn($en) => !empty($fichas[$en['id']])));
 $sinCasos = count($enfermedades) - $conCasos;
 $abierta = in_array($estado, ['P', 'X'], true);
-$vencida = $estado === 'X';
+// Reabierta tras cerrarse a tiempo: se vuelve a cerrar sin motivo ni marca de tardía.
+$vencida = $estado === 'X' && !$conservaATiempo;
 $nombreEst = nombreEnOracion($establecimiento['nombre']);
 $urlSe = fn(array $s) => '/notificacion-semanal?' . http_build_query(['anio' => $s['anio'], 'semana' => $s['semana']]);
 $volver = '?' . http_build_query(['anio' => $anio, 'semana' => $semana]);
@@ -51,6 +52,13 @@ $ico = [
     <div><h2>SE <?= $semana ?> <?= $enCurso ? 'en curso' : 'terminada' ?> · falta cerrarla</h2>
       <p>Plazo: <b><?= $textoPlazo ?></b> (<?= $faltan ?>). Al cerrar, las enfermedades sin fichas quedan notificadas como <b>sin casos</b>.</p></div>
     <div class="ns-cuenta"><b class="mono"><?= $totalFichas ?></b><small>ficha<?= $totalFichas === 1 ? '' : 's' ?> esta semana</small></div>
+  </div>
+<?php elseif ($estado === 'X' && $conservaATiempo): ?>
+  <div class="ns-estado abierta">
+    <div class="ns-ico"><?= $ico['reloj'] ?></div>
+    <div><h2>SE <?= $semana ?> reabierta · falta volver a cerrarla</h2>
+      <p>La cerraste dentro del plazo: al volver a cerrarla conserva <b>a tiempo</b> y no pide motivo. Mientras no la cierres, para DIRSAPOL figura como <b>no notificó</b>.</p></div>
+    <div class="ns-cuenta"><b class="mono"><?= $totalFichas ?></b><small>ficha<?= $totalFichas === 1 ? '' : 's' ?> registrada<?= $totalFichas === 1 ? '' : 's' ?></small></div>
   </div>
 <?php elseif ($estado === 'X'): ?>
   <div class="ns-estado vencida">
@@ -157,7 +165,7 @@ $ico = [
       </div>
     <?php endif; ?>
     <?php if ($cierre && $cierre['anulada_en'] !== null): ?>
-      <div class="ns-aviso"><?= $ico['info'] ?><div>Semana reabierta por <?= e($cierre['anulada_por_nombre']) ?> el <?= e(date('d/m/Y H:i', strtotime($cierre['anulada_en']))) ?><?= $cierre['motivo_reapertura'] ? ': «' . e($cierre['motivo_reapertura']) . '»' : '' ?>. Vuelve a cerrarla cuando termines.</div></div>
+      <div class="ns-aviso"><?= $ico['info'] ?><div>Semana reabierta por <?= e($cierre['anulada_por_nombre'] ?? 'el Área de Epidemiología') ?> el <?= e(date('d/m/Y H:i', strtotime($cierre['anulada_en']))) ?><?= $cierre['motivo_reapertura'] ? ': «' . e($cierre['motivo_reapertura']) . '»' : '' ?>. Vuelve a cerrarla cuando termines.</div></div>
     <?php endif; ?>
     <div class="ns-info"><?= $ico['info'] ?><div>Cerrar la semana es obligatorio aunque no tengas casos. Así DIRSAPOL distingue <b>«sin casos»</b> de <b>«no reportó»</b>.</div></div>
   </div>

@@ -109,6 +109,15 @@ class NotificacionSemanal extends Model
         return $consulta->fetch() ?: null;
     }
 
+    /**
+     * Semana cerrada a tiempo que un ADMIN reabrió: al volver a cerrarla
+     * conserva «a tiempo», sin motivo, aunque el plazo ya venció (2026-12-21).
+     */
+    public static function conservaATiempo(?array $cierre): bool
+    {
+        return $cierre !== null && $cierre['anulada_en'] !== null && !(int) $cierre['tardia'];
+    }
+
     /** Cierra (o vuelve a cerrar una semana reabierta, en la misma fila). */
     public static function cerrar(int $establecimientoId, int $anio, int $semana, int $usuarioId, bool $tardia, ?string $motivo): void
     {

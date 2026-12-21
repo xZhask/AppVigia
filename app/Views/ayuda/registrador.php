@@ -341,7 +341,7 @@ require __DIR__ . '/_inicio.php';
           <tbody>
             <tr><td>Venció el plazo sin cerrar</td><td>Su establecimiento figura como <b>no notificó</b> esa semana</td><td>Ciérrela igual, indicando el motivo del cierre tardío</td></tr>
             <tr><td>Registra una ficha de una SE ya cerrada</td><td>La ficha se marca como <b>notificación tardía</b></td><td>Nada más: queda registrada</td></tr>
-            <tr><td>Hay que reabrir una SE cerrada</td><td>Solo el administrador puede reabrirla</td><td>Pulse <b>Solicitar reapertura</b> y escriba el motivo</td></tr>
+            <tr><td>Hay que reabrir una SE cerrada</td><td>Solo el administrador puede reabrirla</td><td>Pulse <b>Solicitar reapertura</b> y escriba el motivo. Cuando la reabran, corrija y vuelva a cerrarla: si la había cerrado a tiempo, conserva <b>a tiempo</b></td></tr>
           </tbody>
         </table></div>
         <p>Mientras no se atienda la solicitud, la SE sigue cerrada.</p>
