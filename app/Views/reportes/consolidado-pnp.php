@@ -166,7 +166,7 @@ $tabla = function (string $nombre) use ($columnas, $datos, $titulos, $dato): voi
 </div>
 
 <?php if ($datos['no_cuentan']): ?>
-  <div class="card no-imprimir cpn-aviso" style="margin-bottom:16px"><b>Registros por paciente que no cuentan:</b> desde la SE <?= (int) \App\Models\EdaIraDiario::VIGENTE_DESDE[1] ?> las EDAs e IRAs se reportan en el formulario diario. Pasa sus casos al día que corresponde:
+  <div class="card no-imprimir cpn-aviso" style="margin-bottom:16px"><b>Registros por paciente que no cuentan:</b> desde la SE <?= (int) \App\Models\EdaIraDiario::VIGENTE_DESDE[1] ?> las EDAs e IRAs se reportan en el formulario «EDAs e IRAs». Pasa sus casos a esa semana o día:
     <?php foreach ($datos['no_cuentan'] as $i => $caso): ?><?= $i ? ', ' : '' ?><a href="/casos/<?= (int) $caso['id'] ?>"><?= e($caso['codigo']) ?></a><?php endforeach; ?>.</div>
 <?php endif; ?>
 
@@ -204,8 +204,8 @@ $tabla = function (string $nombre) use ($columnas, $datos, $titulos, $dato): voi
     <?php $tabla('neumonia'); ?>
 
     <p class="cpn-notas">
-      T: titular (efectivo PNP), con su situación: ACT actividad, RET retiro, DISP disponibilidad (X si no se registró) · F: familiar (derechohabiente) · A/C: alumno o cadete · P: particular. Procedencia: provincia y distrito de residencia del paciente; en el formulario diario, los del establecimiento.<br>
-      Desde la SE <?= (int) \App\Models\EdaIraDiario::VIGENTE_DESDE[1] ?> de <?= (int) \App\Models\EdaIraDiario::VIGENTE_DESDE[0] ?>, EDA, disentería, IRA, neumonía, SOB y asma salen del formulario diario de EDAs e IRAs; antes, de los registros no descartados del registro de otras enfermedades, por su diagnóstico CIE-10. Los sospechosos de cólera salen de la ficha A00. En un menor de 2 meses toda neumonía cuenta como grave.<br>
+      T: titular (efectivo PNP), con su situación: ACT actividad, RET retiro, DISP disponibilidad (X si no se registró) · F: familiar (derechohabiente) · A/C: alumno o cadete · P: particular. Procedencia: provincia y distrito de residencia del paciente; en el formulario de EDAs e IRAs, los del establecimiento. Desde la <?= e(\App\Models\EdaIraDiario::textoSemanalDesde()) ?>, disponibilidad va en ACT y no se reportan particulares de EDA e IRA.<br>
+      Desde la SE <?= (int) \App\Models\EdaIraDiario::VIGENTE_DESDE[1] ?> de <?= (int) \App\Models\EdaIraDiario::VIGENTE_DESDE[0] ?>, EDA, disentería, IRA, neumonía, SOB y asma salen del formulario de EDAs e IRAs; antes, de los registros no descartados del registro de otras enfermedades, por su diagnóstico CIE-10. Los sospechosos de cólera salen de la ficha A00. En un menor de 2 meses toda neumonía cuenta como grave.<br>
       Neumonía: incluye neumonía, lobar, basal, atípica, bacteriana, viral, bronconeumonía y neumonía fulminante (CIE-10 J12-J18).
     </p>
     <div class="cpn-firmas"><span>Firma y sello de la persona que notifica</span><span>Director o jefe del establecimiento</span></div>

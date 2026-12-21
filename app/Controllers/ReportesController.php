@@ -567,8 +567,8 @@ class ReportesController extends Controller
                 'Establecimiento' => $establecimiento['nombre'] ?? 'Todos',
                 'Casos'           => $casos,
             ], 1)
-            ->nota('Desde la SE ' . EdaIraDiario::VIGENTE_DESDE[1] . ' de ' . EdaIraDiario::VIGENTE_DESDE[0] . ', EDA, disentería, IRA, neumonía, SOB y asma salen del formulario diario de EDAs e IRAs (conteos por día y tipo de beneficiario). '
-                . 'Situación: la del titular (actividad, retiro o disponibilidad); NO APLICA para los demás.')
+            ->nota('Desde la SE ' . EdaIraDiario::VIGENTE_DESDE[1] . ' de ' . EdaIraDiario::VIGENTE_DESDE[0] . ', EDA, disentería, IRA, neumonía, SOB y asma salen del formulario de EDAs e IRAs (conteos por tipo de beneficiario; por semana desde la ' . EdaIraDiario::textoSemanalDesde() . '). '
+                . 'Situación: la del titular (actividad, retiro o disponibilidad); NO APLICA para los demás. Desde la ' . EdaIraDiario::textoSemanalDesde() . ', disponibilidad cuenta en actividad y no se reportan particulares de EDA e IRA.')
             ->nota('Antes de esa semana se cuentan los registros de otras enfermedades sujetas a vigilancia (registro PNP) con diagnóstico de EDA, disentería, IRA, neumonía, SOB o asma, '
                 . 'y las fichas de cólera, no anulados ni descartados, por semana epidemiológica de notificación. Cada fila es una combinación de SE, establecimiento, condición, diagnóstico y grupo de edad.')
             ->nota('Grupos de edad, como en el consolidado semanal: diarrea, disentería y cólera <1A, 1-4A, 5A+; IRA <2M, 2-11M, 1-4A, 5A+; '
@@ -869,7 +869,7 @@ class ReportesController extends Controller
                 ]);
         }
         $libro->nota('Situación: T titular (ACT actividad, RET retiro, DISP disponibilidad; X si no se registró), F familiar, A/C alumno o cadete, P particular. '
-            . 'Desde la SE ' . EdaIraDiario::VIGENTE_DESDE[1] . ' de ' . EdaIraDiario::VIGENTE_DESDE[0] . ', EDA, disentería, IRA, neumonía, SOB y asma salen del formulario diario de EDAs e IRAs '
+            . 'Desde la SE ' . EdaIraDiario::VIGENTE_DESDE[1] . ' de ' . EdaIraDiario::VIGENTE_DESDE[0] . ', EDA, disentería, IRA, neumonía, SOB y asma salen del formulario de EDAs e IRAs (desde la ' . EdaIraDiario::textoSemanalDesde() . ', disponibilidad va en ACT y no se reportan particulares) '
             . '(provincia y distrito del establecimiento); antes, de los registros por paciente. El cólera sale de la ficha A00.');
         $libro->descargar('registro_consolidado_' . $filtros['anio'] . '_SE' . str_pad((string) $filtros['semana'], 2, '0', STR_PAD_LEFT));
         exit;

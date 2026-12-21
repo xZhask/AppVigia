@@ -2,7 +2,7 @@
 // Guía del administrador (2026-11-04). Sin datos reales.
 $guiaTitulo = 'Guía del administrador';
 $guiaDescripcion = 'Cómo gestionar usuarios, supervisar la notificación y validar fichas';
-$guiaFecha = '19/12/2026';
+$guiaFecha = '21/12/2026';
 $indice = [
     'alcance'      => ['Qué puede hacer', ['roles' => 'Roles del sistema']],
     'usuarios'     => ['Usuarios', ['usuario-nuevo' => 'Crear un usuario', 'clave-usuario' => 'Contraseña olvidada', 'cambios-usuario' => 'Cambiar o dar de baja']],
@@ -167,7 +167,7 @@ require __DIR__ . '/_inicio.php';
           <li><b>Base de laboratorio:</b> en <b>Reportes › Formatos</b>. Una fila por muestra, con su resultado, la hospitalización y la entrega del resultado, incluidos los descartados. El administrador puede filtrar por red o establecimiento; el registrador ve solo su establecimiento.</li>
           <li><b>Sábana individual DIRSAPOL:</b> en <b>Reportes › Formatos</b>, solo para administradores. Reúne en un Excel todos los casos de todas las IPRESS de un año o de un rango de semanas, uno por fila, para Epidemiología DIRSAPOL. Puede filtrar por red o por establecimiento. EDA, IRA, neumonía, SOB y asma no aparecen ahí porque se cuentan en la sábana consolidada.</li>
           <li><b>Estadística de dengue:</b> en el menú, debajo de Reportes. Es la pantalla de Estadística DIRSAPOL: casos y personas con dengue por IPRESS y día, por tipo (A97.0, A97.1, A97.2), con los descartados aparte, y si cada IPRESS reportó o marcó «sin casos» desde el recuadro de su Panel. Al pie verá quién descargó la base nominal. Las cuentas de Estadística se crean en Usuarios con el rol <b>Estadística DIRSAPOL</b>, sin establecimiento.</li>
-          <li><b>Sábana consolidada de EDA e IRA:</b> en el mismo lugar y con los mismos filtros. Cuenta EDA, IRA, neumonía, SOB, asma y cólera de las IPRESS por semana, establecimiento, condición, situación del titular (actividad, retiro o disponibilidad), diagnóstico y grupo de edad, con hospitalizados, defunciones y la fecha en que cada IPRESS cerró la semana. Desde la SE 49 de 2026 sale del formulario diario <b>EDAs e IRAs</b>, que cada IPRESS llena por día y tipo de beneficiario; antes, de los registros por paciente. El cólera sale de sus fichas.</li>
+          <li><b>Sábana consolidada de EDA e IRA:</b> en el mismo lugar y con los mismos filtros. Cuenta EDA, IRA, neumonía, SOB, asma y cólera de las IPRESS por semana, establecimiento, condición, situación del titular (actividad, retiro o disponibilidad), diagnóstico y grupo de edad, con hospitalizados, defunciones y la fecha en que cada IPRESS cerró la semana. Desde la SE 49 de 2026 sale del formulario <b>EDAs e IRAs</b>, que cada IPRESS llena por tipo de beneficiario: por día hasta la SE 50 y por semana desde la SE 51 (disponibilidad cuenta en actividad y no se reportan particulares); antes, de los registros por paciente. El cólera sale de sus fichas.</li>
         </ul>
       </section>
 

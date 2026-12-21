@@ -799,9 +799,9 @@ if (nucleoAjuste($enfermedad, 'registrar_y_agregar_otra')): ?>
         <?php if ($registroOtras && $vigilanciaEdaIra && \App\Models\EdaIraDiario::vigenteEnFecha(date('Y-m-d'))): ?>
           <div class="modal-grupo">EDA e IRA</div>
           <button type="button" class="modal-item" data-id="eda-ira" data-nombre="EDAs e IRAs" data-url="/eda-ira"
-                  data-busqueda="<?= e(mb_strtolower('edas iras formulario diario ' . implode(' ', array_map(fn($v) => $v['descripcion'] . ' ' . $v['codigo'] . ' ' . str_replace(',', ' ', $v['prefijos']) . ' ' . $v['alias'], $vigilanciaEdaIra)))) ?>">
-            <span class="mono modal-cie">Diario</span>
-            <span class="modal-nombre">EDAs e IRAs · formulario diario<small class="modal-criterio">Diarrea aguda, disentería, IRA, neumonía, SOB y asma: se reportan los conteos del día, no por paciente</small></span>
+                  data-busqueda="<?= e(mb_strtolower('edas iras formulario semanal ' . implode(' ', array_map(fn($v) => $v['descripcion'] . ' ' . $v['codigo'] . ' ' . str_replace(',', ' ', $v['prefijos']) . ' ' . $v['alias'], $vigilanciaEdaIra)))) ?>">
+            <span class="mono modal-cie">Semanal</span>
+            <span class="modal-nombre">EDAs e IRAs · reporte semanal<small class="modal-criterio">Diarrea aguda, disentería, IRA, neumonía, SOB y asma: se reportan los conteos de la semana, no por paciente</small></span>
           </button>
         <?php elseif ($registroOtras && $vigilanciaEdaIra): ?>
           <div class="modal-grupo">EDA e IRA · Registro PNP</div>

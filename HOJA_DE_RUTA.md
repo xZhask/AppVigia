@@ -53,6 +53,26 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > - Pendiente: correr la consulta, reabrir la SE 48 a las IPRESS que salgan
 >   con «REABRIR» y avisarles que pueden cargar.
 >
+> **HECHO EL 21/12, SIN SUBIR: EDAs e IRAs SEMANALES desde la SE 51** (pedido
+> del Área; el usuario definió la semana de inicio y las dos reglas de abajo).
+> - `EdaIraDiario::SEMANAL_DESDE = [2026, 51]`: se guarda el total de la semana
+>   en una sola fila (`eda_ira_dia.semanal = 1`, fecha = domingo de la SE).
+>   Las SE 48 a 50 siguen por día.
+> - Beneficiarios: titular en actividad, titular en retiro, familiar, alumno y
+>   cadete. **Disponibilidad cuenta en actividad. Particular ya no se reporta**
+>   (NOTI y el consolidado bajan en esa cantidad).
+> - Los días de la SE 51 ya cargados aparecen sumados («Falta guardar la
+>   semana»). Los reportes los cuentan desde ya con las dos reglas. Al guardar
+>   la semana, esa fila reemplaza a los días.
+> - Un formulario por día que quedó abierto antes del cambio no se guarda.
+> - Notificación semanal avisa si falta la semana; no impide cerrarla.
+> - Subida: (1) phpMyAdmin, una sola vez, ANTES del ZIP:
+>   `sql/migraciones/add_eda_ira_semanal_servidor.sql` (probado en MariaDB
+>   temporal; al final lista las IPRESS que ya cargaron días de la SE 51);
+>   (2) ZIP. Para subirlo sin dengue hay que armar el parche como el de la
+>   SE 48: `CasosController`, `shell.php` y las guías de HEAD traen dengue.
+> - En otra estación: `php sql/migraciones/add_eda_ira_semanal.php`.
+>
 > **EN GITHUB, SIN SUBIR, ESPERANDO APROBACIÓN DE ESTADÍSTICA:**
 > - `8fe09b6` (19/12) — **Estadística de dengue** para Estadística DIRSAPOL:
 >   rol nuevo ESTADISTICA (solo `/estadistica-dengue`, su guía y su perfil),
@@ -733,6 +753,7 @@ php sql/migraciones/add_caso_cuestionario.php
 php sql/migraciones/add_columnas_sin_migracion.php
 php sql/migraciones/add_registro_sin_vigilancia.php
 php sql/migraciones/add_eda_ira_diario.php
+php sql/migraciones/add_eda_ira_semanal.php
 php sql/migraciones/set_edad_obligatoria_fichas.php
 php cargar_fichas.php --apply --confirmo-apply
 php sql/migraciones/set_o95_anexo2_campos_condicionados.php

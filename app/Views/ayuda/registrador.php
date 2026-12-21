@@ -2,7 +2,7 @@
 // Guía del registrador (2026-11-04). Sin datos reales.
 $guiaTitulo = 'Guía del registrador';
 $guiaDescripcion = 'Cómo registrar y notificar casos en VIGÍA SPNP';
-$guiaFecha = '19/12/2026';
+$guiaFecha = '21/12/2026';
 $indice = [
     'empezar'        => ['Antes de empezar', []],
     'ingresar'       => ['Ingresar al sistema', ['contrasena' => 'Contraseña']],
@@ -291,7 +291,7 @@ require __DIR__ . '/_inicio.php';
           <li>Para anularla a mano, pulse <b>Anular</b> en el mismo recuadro. Solo puede hacerlo quien la notificó o un administrador.</li>
           <li>Mientras quede un día pendiente, <b>Notificación semanal</b> no deja cerrar la semana y muestra cuáles faltan.</li>
         </ul>
-        <p><b>EDA e IRA (desde la SE 49 de 2026):</b> ya no se registran por paciente. Cada día abra el menú <b>EDAs e IRAs</b>, elija el día y llene cuántos casos hubo, con las mismas casillas del formulario de NOTI, en la pestaña de cada tipo de beneficiario: titular en actividad, en retiro o en disponibilidad, familiar, alumno, cadete y particular (alumno y cadete van por separado desde el 18/12; si un día guardado antes aparece con la pestaña «Alumno o cadete», pase esos casos a la que corresponda). SOB y asma van por separado, y la fila «5 años a más» (IRA, SOB y asma) es solo para el consolidado del Área. Si no hubo casos, guarde el día en blanco: queda como día sin casos. Puede corregir un día hasta que se cierre la semana en <b>Notificación semanal</b>. El registro de otras enfermedades ya no acepta estos diagnósticos. <b>EDA grave / cólera</b> sigue siendo la ficha MINSA, por paciente, para sospecha de cólera o deshidratación grave.</p>
+        <p><b>EDA e IRA (desde la SE 49 de 2026):</b> ya no se registran por paciente. <b>Desde la SE 51 (20/12/2026) el reporte es semanal:</b> abra el menú <b>EDAs e IRAs</b>, elija la semana y llene el <b>total de casos de toda la semana</b>, con las mismas casillas del formulario de NOTI, en la pestaña de cada tipo de beneficiario: titular en actividad, titular en retiro, familiar, alumno y cadete. El personal en <b>disponibilidad</b> se cuenta en <b>Titular · actividad</b>, y los pacientes <b>particulares</b> ya no se reportan. Si ya había cargado días de la SE 51, aparecen sumados: complete la semana y pulse <b>Guardar la semana</b>. Si no hubo casos, guarde en blanco: queda como semana sin casos. SOB y asma van por separado, y la fila «5 años a más» (IRA, SOB y asma) es solo para el consolidado del Área. Puede corregirla hasta que se cierre la semana en <b>Notificación semanal</b>. Las semanas 48 a 50 siguen por día: si le reabren una, elija la semana y luego el día. El registro de otras enfermedades ya no acepta estos diagnósticos. <b>EDA grave / cólera</b> sigue siendo la ficha MINSA, por paciente, para sospecha de cólera o deshidratación grave.</p>
         <ul>
           <li>Al pulsar en <b>Diagnóstico CIE-10</b> se despliegan los códigos del grupo elegido (por ejemplo, J02.9 faringitis aguda).</li>
           <li>En una neumonía de un menor de 5 años, indique si es <b>grave</b>: sin ese dato no se puede registrar, porque va en otra columna del consolidado y de NOTI.</li>
@@ -389,8 +389,8 @@ require __DIR__ . '/_inicio.php';
             <tr><td><b>P96 · Listado semanal</b></td><td>Muerte fetal y neonatal, y la notificación de semana sin casos</td></tr>
             <tr><td><b>PNP · Registro semanal</b></td><td>Fichas MINSA y registros de otras enfermedades de la semana</td></tr>
             <tr><td><b>PNP · VIH/SIDA</b></td><td>El mismo registro para VIH/SIDA y Z21, con iniciales del paciente</td></tr>
-            <tr><td><b>PNP · Consolidado semanal</b></td><td>EDA, cólera, IRA, neumonía, SOB y asma de la semana: desde la SE 49, la suma de los días del formulario <b>EDAs e IRAs</b>; el cólera, de sus fichas</td></tr>
-            <tr><td><b>NOTI · EDAs e IRAs</b></td><td>Las casillas de los formularios semanales de NOTI (CDC-MINSA), sumadas de los días del formulario <b>EDAs e IRAs</b>, para copiarlas en NOTI. Revise antes que todos los días de la semana estén reportados</td></tr>
+            <tr><td><b>PNP · Consolidado semanal</b></td><td>EDA, cólera, IRA, neumonía, SOB y asma de la semana: desde la SE 49, del formulario <b>EDAs e IRAs</b> (semanal desde la SE 51); el cólera, de sus fichas</td></tr>
+            <tr><td><b>NOTI · EDAs e IRAs</b></td><td>Las casillas de los formularios semanales de NOTI (CDC-MINSA), tomadas del formulario <b>EDAs e IRAs</b>, para copiarlas en NOTI. Revise antes que la semana esté guardada</td></tr>
             <tr><td><b>PNP · Registro diario</b></td><td>Pacientes febriles, por día o por semana</td></tr>
             <tr><td><b>Laboratorio · Base</b></td><td>Base de laboratorio de enfermedades transmisibles: una fila por muestra, con su resultado, la hospitalización (servicio, cama, ingreso y egreso) y la entrega del resultado, por año o rango de semanas. Incluye los descartados. Del dengue toma las pruebas marcadas en su ficha</td></tr>
           </tbody>

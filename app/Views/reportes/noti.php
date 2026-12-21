@@ -51,7 +51,7 @@ $numero = function (array $tabla, string $fila, string $columna): string {
 <div class="page-head no-imprimir">
   <div>
     <div class="page-title">EDAs e IRAs para NOTI</div>
-    <div class="page-desc">Las casillas de los formularios semanales de NOTI (CDC-MINSA), sumadas del formulario diario de EDAs e IRAs (desde la SE <?= (int) \App\Models\EdaIraDiario::VIGENTE_DESDE[1] ?> de <?= (int) \App\Models\EdaIraDiario::VIGENTE_DESDE[0] ?>; antes, de los registros por paciente), para copiarlas</div>
+    <div class="page-desc">Las casillas de los formularios semanales de NOTI (CDC-MINSA), tomadas del formulario de EDAs e IRAs (desde la SE <?= (int) \App\Models\EdaIraDiario::VIGENTE_DESDE[1] ?> de <?= (int) \App\Models\EdaIraDiario::VIGENTE_DESDE[0] ?>; antes, de los registros por paciente), para copiarlas</div>
   </div>
   <div class="spacer"></div>
   <a class="btn btn-ghost" href="/reportes?vista=formatos">Volver a Reportes</a>
@@ -92,7 +92,7 @@ $numero = function (array $tabla, string $fila, string $columna): string {
 
 <?php if ($datos['no_cuentan']): ?>
   <div class="card no-imprimir noti-avisos" style="border-color:var(--ns-warn, #c2410c)">
-    <b>Registros por paciente que no cuentan.</b> Desde la SE <?= (int) \App\Models\EdaIraDiario::VIGENTE_DESDE[1] ?> las EDAs e IRAs se reportan en el formulario diario (menú «EDAs e IRAs»). Estos registros de la semana no se suman: pasa sus casos al formulario del día que corresponde.
+    <b>Registros por paciente que no cuentan.</b> Desde la SE <?= (int) \App\Models\EdaIraDiario::VIGENTE_DESDE[1] ?> las EDAs e IRAs se reportan en el formulario (menú «EDAs e IRAs»). Estos registros de la semana no se suman: pasa sus casos al formulario de esa semana o día.
     <ul><li><?php foreach ($datos['no_cuentan'] as $i => $caso): ?><?= $i ? ', ' : '' ?><a href="/casos/<?= (int) $caso['id'] ?>"><?= e($caso['codigo']) ?></a> (<?= e($caso['cie10']) ?>)<?php endforeach; ?>.</li></ul>
   </div>
 <?php endif; ?>
@@ -134,7 +134,7 @@ $numero = function (array $tabla, string $fila, string $columna): string {
     <?php foreach ($datos['lugares'] as $lugar): ?>
       <div class="noti-bloque">
         <p class="noti-lugar">Lugar probable de infección: <?= e($lugar['nombre'] ?: 'no registrado') ?>
-          <small><?= $lugar['diario'] ? 'Formulario diario: no pide lugar probable de infección, va el del establecimiento' . ($lugar['nombre'] ? '' : ' (no tiene distrito en Catálogos: elígelo en NOTI)') . '.' : ($lugar['nombre'] ? 'Departamento / provincia / distrito, como en NOTI.' : 'Estos registros no tienen lugar probable de infección: en NOTI elige el que corresponda.') ?> <?= (int) $lugar['total'] ?> caso(s).</small></p>
+          <small><?= $lugar['diario'] ? 'Formulario de EDAs e IRAs: no pide lugar probable de infección, va el del establecimiento' . ($lugar['nombre'] ? '' : ' (no tiene distrito en Catálogos: elígelo en NOTI)') . '.' : ($lugar['nombre'] ? 'Departamento / provincia / distrito, como en NOTI.' : 'Estos registros no tienen lugar probable de infección: en NOTI elige el que corresponda.') ?> <?= (int) $lugar['total'] ?> caso(s).</small></p>
 
         <div class="noti-edas">
           <?php foreach (['acuosa' => 'Diarrea acuosa', 'disenterica' => 'Diarrea disentérica'] as $tipo => $titulo): ?>
@@ -178,7 +178,7 @@ $numero = function (array $tabla, string $fila, string $columna): string {
 
     <p class="noti-nota">
       <b>Etnia, grupo étnico y procedencia</b> no se registran en VIGÍA: complétalos en NOTI.
-      Desde la SE <?= (int) \App\Models\EdaIraDiario::VIGENTE_DESDE[1] ?> de <?= (int) \App\Models\EdaIraDiario::VIGENTE_DESDE[0] ?> suma los días del formulario diario de EDAs e IRAs; antes, los registros PNP de la semana con diagnóstico de diarrea acuosa (A01–A09 salvo A03), disentería (A03, A06.0), IRA, neumonía, SOB o asma, sin los descartados ni los anulados.
+      Desde la SE <?= (int) \App\Models\EdaIraDiario::VIGENTE_DESDE[1] ?> de <?= (int) \App\Models\EdaIraDiario::VIGENTE_DESDE[0] ?> sale del formulario de EDAs e IRAs (por día hasta la SE <?= \App\Models\EdaIraDiario::SEMANAL_DESDE[1] - 1 ?>, por semana desde la <?= e(\App\Models\EdaIraDiario::textoSemanalDesde()) ?>, ya sin particulares); antes, los registros PNP de la semana con diagnóstico de diarrea acuosa (A01–A09 salvo A03), disentería (A03, A06.0), IRA, neumonía, SOB o asma, sin los descartados ni los anulados.
       Las fichas de cólera no van aquí: se notifican en la notificación individual.
       En menores de 2 meses toda neumonía es grave. Hosp. y defunciones son de las neumonías; Hosp. incluye las defunciones intrahospitalarias.
       <?php if ($datos['sin_casilla']): ?>

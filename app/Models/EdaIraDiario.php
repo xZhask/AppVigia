@@ -18,6 +18,10 @@ use App\Core\Database;
  * registros por paciente, que se conservan; desde entonces esos registros ya
  * no cuentan, para no contar un caso dos veces.
  *
+ * Desde SEMANAL_DESDE (2026-12-21, pedido del Área) el reporte es SEMANAL:
+ * una sola fila por SE, con fecha = su domingo y semanal = 1, y menos tipos
+ * de beneficiario (BENEFICIARIOS_SEMANAL). Las SE anteriores siguen por día.
+ *
  * Tablas: eda_ira_dia (un día reportado; sin conteos = sin casos) y
  * eda_ira_conteo (las casillas distintas de cero). El cólera sigue en su
  * ficha (A00).
@@ -43,7 +47,26 @@ class EdaIraDiario
     public const TRANSICION = [2026, 48];
 
     /**
-     * Tipos de beneficiario (decisión del Área, 2026-12-15: titulares y
+     * Primera SE con reporte semanal: [año, SE]. Los días que ya se hubieran
+     * cargado en una SE semanal cuentan sumados hasta que la IPRESS guarda la
+     * semana completa, que los reemplaza (guardarSemana()).
+     */
+    public const SEMANAL_DESDE = [2026, 51];
+
+    /**
+     * Tipos del reporte semanal (2026-12-21): sin disponibilidad, que cuenta
+     * en Titular en actividad, y sin Particular, que ya no se reporta.
+     */
+    public const BENEFICIARIOS_SEMANAL = [
+        'TITULAR_ACT' => 'Titular en actividad (incluye disponibilidad)',
+        'TITULAR_RET' => 'Titular en retiro',
+        'FAMILIAR'    => 'Familiar',
+        'ALUMNO'      => 'Alumno',
+        'CADETE'      => 'Cadete',
+    ];
+
+    /**
+     * Tipos de beneficiario del formulario por día (decisión del Área, 2026-12-15: titulares y
      * familiares, y del titular su situación: actividad, retiro o
      * disponibilidad). Alumno y cadete por separado desde el 18/12 (el Área
      * quiere saber cuál es); antes iban juntos en FORMACION.
@@ -104,10 +127,10 @@ class EdaIraDiario
      *
      * @return array<string, string>
      */
-    public static function beneficiariosDelDia(array $conteos): array
+    public static function beneficiariosDelDia(array $conteos, bool $semanal = false): array
     {
         $lista = [];
-        foreach (self::BENEFICIARIOS as $clave => $nombre) {
+        foreach ($semanal ? self::BENEFICIARIOS_SEMANAL : self::BENEFICIARIOS as $clave => $nombre) {
             $lista[$clave] = $nombre;
             if ($clave === 'CADETE') {
                 foreach (self::BENEFICIARIOS_ANTERIORES as $anterior => $nombreAnterior) {
@@ -253,7 +276,36 @@ class EdaIraDiario
         return $maxima === null ? "desde los $minima años" : 'de ' . ($minima ?? 0) . " a $maxima años";
     }
 
-    /** ¿Esa SE usa el formulario diario (y no los registros por paciente)? */
+    /** ¿Esa SE se reporta completa, en un solo formulario semanal? */
+    public static function esSemanal(int $anio, int $semana): bool
+    {
+        return $anio * 100 + $semana >= self::SEMANAL_DESDE[0] * 100 + self::SEMANAL_DESDE[1];
+    }
+
+    public static function esSemanalEnFecha(string $fecha): bool
+    {
+        $se = semanaEpidemiologica($fecha);
+
+        return self::esSemanal($se['anio'], $se['semana']);
+    }
+
+    /** «SE 51 de 2026», la primera semanal, para los textos. */
+    public static function textoSemanalDesde(): string
+    {
+        return 'SE ' . self::SEMANAL_DESDE[1] . ' de ' . self::SEMANAL_DESDE[0];
+    }
+
+    /** Tipo con el que cuenta un beneficiario en una SE semanal; null = no se reporta. */
+    private static function beneficiarioSemanal(string $beneficiario): ?string
+    {
+        return match ($beneficiario) {
+            'TITULAR_DISP' => 'TITULAR_ACT',
+            'PARTICULAR'   => null,
+            default        => $beneficiario,
+        };
+    }
+
+    /** ¿Esa SE usa el formulario de conteos (y no los registros por paciente)? */
     public static function vigente(int $anio, int $semana): bool
     {
         return $anio * 100 + $semana >= self::VIGENTE_DESDE[0] * 100 + self::VIGENTE_DESDE[1];
@@ -398,32 +450,113 @@ class EdaIraDiario
         return $conteos;
     }
 
+    /** Lo cargado en una SE: la fila semanal si existe, y si no, sus días. */
+    private static function filasDeSemana(int $establecimientoId, int $anio, int $semana): array
+    {
+        $consulta = Database::conexion()->prepare(
+            'SELECT d.*, u.nombre AS usuario_nombre, ua.nombre AS actualizado_por_nombre
+               FROM eda_ira_dia d
+               JOIN usuario u ON u.id = d.usuario_id
+          LEFT JOIN usuario ua ON ua.id = d.actualizado_por
+              WHERE d.establecimiento_id = :e AND d.anio_epi = :a AND d.semana_epi = :s
+           ORDER BY d.fecha'
+        );
+        $consulta->execute(['e' => $establecimientoId, 'a' => $anio, 's' => $semana]);
+
+        return $consulta->fetchAll();
+    }
+
+    /**
+     * Una SE semanal de un establecimiento:
+     *   - estado: 'CON' o 'SIN' (semana guardada, con o sin casos), 'PARCIAL'
+     *     (solo tiene días cargados por separado: falta guardar la semana),
+     *     'PEND' o 'FUT' (aún no empieza);
+     *   - conteos sumados, casos, la fila semanal (registro) y, si es parcial,
+     *     los días cargados y sus casos de Particular, que ya no se cuentan.
+     *
+     * @return array{estado: string, casos: int, conteos: array, registro: ?array, dias: string[], particulares: int}
+     */
+    public static function semana(int $establecimientoId, int $anio, int $semana): array
+    {
+        $filas = self::filasDeSemana($establecimientoId, $anio, $semana);
+        $registro = null;
+        $conteos = [];
+        $casos = $particulares = 0;
+        foreach ($filas as $fila) {
+            if ((int) $fila['semanal'] === 1) {
+                $registro = $fila;
+            }
+            foreach (self::conteos((int) $fila['id']) as $beneficiario => $formularios) {
+                $destino = self::beneficiarioSemanal($beneficiario);
+                foreach ($formularios as $formulario => $grupos) {
+                    foreach ($grupos as $grupo => $columnas) {
+                        foreach ($columnas as $columna => $n) {
+                            $esCaso = str_ends_with($columna, 'casos') || in_array($columna, ['iras', 'neum_no_grave', 'neum_grave', 'sob', 'asma'], true);
+                            if ($destino === null) {
+                                $particulares += $esCaso ? $n : 0;
+                                continue;
+                            }
+                            $conteos[$destino][$formulario][$grupo][$columna] = ($conteos[$destino][$formulario][$grupo][$columna] ?? 0) + $n;
+                            $casos += $esCaso ? $n : 0;
+                        }
+                    }
+                }
+            }
+        }
+        $estado = match (true) {
+            $registro !== null => $casos > 0 ? 'CON' : 'SIN',
+            $filas !== []      => 'PARCIAL',
+            inicioSemanaEpidemiologica($anio, $semana)->format('Y-m-d') > date('Y-m-d') => 'FUT',
+            default            => 'PEND',
+        };
+
+        return [
+            'estado' => $estado, 'casos' => $casos, 'conteos' => $conteos, 'registro' => $registro,
+            'dias' => $registro ? [] : array_column($filas, 'fecha'), 'particulares' => $particulares,
+        ];
+    }
+
+    /**
+     * Guarda la SE completa en una sola fila (fecha = domingo, semanal = 1),
+     * que reemplaza lo anterior y los días cargados por separado: el
+     * formulario ya los mostró sumados.
+     */
+    public static function guardarSemana(int $establecimientoId, int $anio, int $semana, int $usuarioId, array $conteos): void
+    {
+        self::guardar($establecimientoId, inicioSemanaEpidemiologica($anio, $semana)->format('Y-m-d'), $usuarioId, $conteos, true);
+    }
+
     /**
      * Guarda el día completo (reemplaza lo anterior). $conteos con la forma de
      * conteos(); solo se guardan las casillas válidas mayores que cero. Sin
      * ninguna, el día queda notificado sin casos.
      */
-    public static function guardar(int $establecimientoId, string $fecha, int $usuarioId, array $conteos): void
+    public static function guardar(int $establecimientoId, string $fecha, int $usuarioId, array $conteos, bool $semanal = false): void
     {
         $pdo = Database::conexion();
         $se = semanaEpidemiologica($fecha);
         $casillas = self::casillas();
+        $permitidos = $semanal ? self::BENEFICIARIOS_SEMANAL + self::BENEFICIARIOS_ANTERIORES : self::todosLosBeneficiarios();
         $pdo->beginTransaction();
         try {
+            if ($semanal) {
+                $pdo->prepare('DELETE FROM eda_ira_dia WHERE establecimiento_id = :e AND anio_epi = :a AND semana_epi = :s AND fecha <> :f')
+                    ->execute(['e' => $establecimientoId, 'a' => $se['anio'], 's' => $se['semana'], 'f' => $fecha]);
+            }
             $existente = self::delDia($establecimientoId, $fecha);
             if ($existente) {
                 $diaId = (int) $existente['id'];
-                $pdo->prepare('UPDATE eda_ira_dia SET actualizado_por = :u, actualizado_en = CURRENT_TIMESTAMP WHERE id = :id')
-                    ->execute(['u' => $usuarioId, 'id' => $diaId]);
+                $pdo->prepare('UPDATE eda_ira_dia SET actualizado_por = :u, actualizado_en = CURRENT_TIMESTAMP, semanal = :semanal WHERE id = :id')
+                    ->execute(['u' => $usuarioId, 'semanal' => (int) $semanal, 'id' => $diaId]);
                 $pdo->prepare('DELETE FROM eda_ira_conteo WHERE dia_id = :id')->execute(['id' => $diaId]);
             } else {
-                $pdo->prepare('INSERT INTO eda_ira_dia (establecimiento_id, fecha, anio_epi, semana_epi, usuario_id) VALUES (:e, :f, :a, :s, :u)')
-                    ->execute(['e' => $establecimientoId, 'f' => $fecha, 'a' => $se['anio'], 's' => $se['semana'], 'u' => $usuarioId]);
+                $pdo->prepare('INSERT INTO eda_ira_dia (establecimiento_id, fecha, anio_epi, semana_epi, semanal, usuario_id) VALUES (:e, :f, :a, :s, :semanal, :u)')
+                    ->execute(['e' => $establecimientoId, 'f' => $fecha, 'a' => $se['anio'], 's' => $se['semana'], 'semanal' => (int) $semanal, 'u' => $usuarioId]);
                 $diaId = (int) $pdo->lastInsertId();
             }
             $insertar = $pdo->prepare('INSERT INTO eda_ira_conteo (dia_id, beneficiario, formulario, fila, columna, valor) VALUES (:d, :b, :fo, :fi, :c, :v)');
             foreach ($conteos as $beneficiario => $formularios) {
-                if (!isset(self::todosLosBeneficiarios()[$beneficiario])) {
+                if (!isset($permitidos[$beneficiario])) {
                     continue;
                 }
                 foreach ($formularios as $formulario => $filas) {
@@ -516,6 +649,9 @@ class EdaIraDiario
      * datos del establecimiento que piden los reportes. $filtros como los de
      * FormatoPnp::casos(): anio + semana o desde/hasta ([año, SE]),
      * establecimiento_id, red_id y usuario (un REGISTRADOR solo ve el suyo).
+     * En las SE semanales, lo cargado por día en disponibilidad cuenta en
+     * actividad y lo de Particular no cuenta (puede repetir la casilla de
+     * actividad en dos filas: quien la usa siempre suma).
      *
      * @return list<array{anio: int, semana: int, establecimiento_id: int, establecimiento: string, red: string, ira_ampliada: int|string, distrito_id: string, distrito: string, provincia: string, departamento: string, beneficiario: string, formulario: string, fila: string, columna: string, valor: int}>
      */
@@ -559,6 +695,17 @@ class EdaIraDiario
         );
         $consulta->execute($parametros);
 
-        return array_map(fn(array $f) => array_map(fn($v) => $v ?? '', $f), $consulta->fetchAll());
+        $filas = [];
+        foreach ($consulta->fetchAll() as $f) {
+            if (self::esSemanal((int) $f['anio'], (int) $f['semana'])) {
+                $f['beneficiario'] = self::beneficiarioSemanal($f['beneficiario']);
+                if ($f['beneficiario'] === null) {
+                    continue;
+                }
+            }
+            $filas[] = array_map(fn($v) => $v ?? '', $f);
+        }
+
+        return $filas;
     }
 }

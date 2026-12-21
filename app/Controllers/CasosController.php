@@ -2533,7 +2533,7 @@ class CasosController extends Controller
         $grupo = $dx !== '' ? Cie10Vigilancia::grupoConsolidado($dx) : null;
         if ($grupo !== null && $grupo !== 'COLERA' && \App\Models\EdaIraDiario::vigenteEnFecha($fechaNotifIso ?? date('Y-m-d'))) {
             $erroresCampos[(int) $campoDx['id']] = 'Desde la SE ' . \App\Models\EdaIraDiario::VIGENTE_DESDE[1] . ' las EDAs e IRAs no se registran por paciente: '
-                . 'se reportan los conteos del día en el menú «EDAs e IRAs».';
+                . 'se reportan los conteos de la semana en el menú «EDAs e IRAs».';
         }
         // Semana de transición (EdaIraDiario::TRANSICION, 2026-12-19): si la
         // IPRESS ya la reporta con el formulario diario, un registro por

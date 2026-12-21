@@ -110,8 +110,8 @@ $colorFila = function (string $k) use ($f): ?string {
           'desc'   => 'Lo que se envía cada semana: todas las enfermedades notificadas y los conteos de EDAs e IRAs.',
           'tarjetas' => [
               ['PNP · Registro semanal', FormatoPnp::INDIVIDUAL, 'Fichas MINSA y registros de otras enfermedades de la semana, con el formato del Área de Epidemiología PNP.', '/reportes/registro-individual', 'Abrir registro'],
-              ['PNP · Consolidado semanal', App\Models\ConsolidadoPnp::NOMBRE, 'EDA, cólera, IRA, neumonía, SOB y asma de la semana: desde la SE 49, del formulario diario de EDAs e IRAs.', '/reportes/consolidado-pnp', 'Abrir consolidado'],
-              ['NOTI · EDAs e IRAs', App\Models\ConsolidadoPnp::NOTI, 'Las casillas de los formularios semanales de NOTI, sumadas de los días del formulario de EDAs e IRAs, para copiarlas.', '/reportes/noti', 'Abrir formato'],
+              ['PNP · Consolidado semanal', App\Models\ConsolidadoPnp::NOMBRE, 'EDA, cólera, IRA, neumonía, SOB y asma de la semana: desde la SE 49, del formulario de EDAs e IRAs.', '/reportes/consolidado-pnp', 'Abrir consolidado'],
+              ['NOTI · EDAs e IRAs', App\Models\ConsolidadoPnp::NOTI, 'Las casillas de los formularios semanales de NOTI, tomadas del formulario de EDAs e IRAs, para copiarlas.', '/reportes/noti', 'Abrir formato'],
           ],
       ],
       [

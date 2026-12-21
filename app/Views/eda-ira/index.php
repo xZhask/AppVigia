@@ -1,9 +1,10 @@
 <?php
 /**
- * Formulario diario de EDAs e IRAs (2026-12-15, ver App\Models\EdaIraDiario):
+ * Formulario de EDAs e IRAs (2026-12-15, ver App\Models\EdaIraDiario), por
+ * semana desde EdaIraDiario::SEMANAL_DESDE ($semanal) y por día antes:
  * una pestaña por tipo de beneficiario con las casillas de NOTI ("Notificación
  * EDAS" y "Notificación IRAS") más las del consolidado del Área (IRA, SOB y
- * asma de 5 años a más; SOB y asma por separado). Se guarda el día completo.
+ * asma de 5 años a más; SOB y asma por separado). Se guarda el día o la semana completa.
  */
 use App\Core\Csrf;
 use App\Models\ConsolidadoPnp;
@@ -24,7 +25,7 @@ $casilla = function (string $beneficiario, string $formulario, string $fila, str
     return '<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" class="ei-n" name="' . e($nombre) . '" value="' . e($v) . '"'
         . ($esCasos ? ' data-casos' : '') . ($editable ? '' : ' readonly tabindex="-1"') . ' aria-label="' . e($columna) . '">';
 };
-$beneficiariosDelDia = EdaIraDiario::beneficiariosDelDia($conteos);
+$beneficiariosDelDia = EdaIraDiario::beneficiariosDelDia($conteos, $semanal);
 $casosDe = function (string $beneficiario) use ($conteos): int {
     $total = 0;
     foreach ($conteos[$beneficiario] ?? [] as $formulario => $filas) {
@@ -81,7 +82,7 @@ $enlaceDia = fn(string $d): string => '/eda-ira?' . http_build_query(['estableci
 <div class="page-head">
   <div>
     <div class="page-title">EDAs e IRAs</div>
-    <div class="page-desc">Formulario diario: cuántos casos hubo cada día, por tipo de beneficiario. NOTI y el consolidado semanal del Área se arman sumando los días de la semana.</div>
+    <div class="page-desc"><?= $semanal ? 'Reporte semanal: cuántos casos hubo en toda la semana, por tipo de beneficiario. Con esto se arman NOTI y el consolidado semanal del Área.' : 'Hasta la SE ' . (EdaIraDiario::SEMANAL_DESDE[1] - 1) . ' de ' . EdaIraDiario::SEMANAL_DESDE[0] . ' el reporte es por día: NOTI y el consolidado semanal del Área se arman sumando los días de la semana.' ?></div>
   </div>
   <div class="spacer"></div>
   <a class="btn btn-ghost" href="/reportes/noti?<?= e(http_build_query(['establecimiento_id' => $establecimientoId ?? '', 'anio' => $semana['anio'], 'semana' => $semana['semana']])) ?>">Ver la semana para NOTI</a>
@@ -102,14 +103,21 @@ $enlaceDia = fn(string $d): string => '/eda-ira?' . http_build_query(['estableci
         </div>
       </div>
       <div class="rc">
-        <label>Día</label>
-        <div class="control mono"><input type="date" name="dia" data-auto value="<?= e($dia) ?>" min="<?= e(EdaIraDiario::primerDiaPosible()) ?>" max="<?= e(date('Y-m-d')) ?>"></div>
+        <label for="ei-semana">Semana epidemiológica</label>
+        <div class="control">
+          <select name="dia" id="ei-semana" data-auto>
+            <?php foreach ($semanas as $domingo => $texto): ?>
+              <option value="<?= e($domingo) ?>" <?= seleccionado($rangoSemana[0], $domingo) ?>><?= e($texto) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
       </div>
     </div>
     <div style="padding:0 18px 18px">
       <button type="submit" class="btn btn-primary">Abrir</button>
     </div>
   </form>
+  <?php if (!$semanal): ?>
   <nav class="ei-dias" aria-label="Días de la SE <?= (int) $semana['semana'] ?>">
     <?php for ($d = new DateTimeImmutable($rangoSemana[0]); $d->format('Y-m-d') <= $rangoSemana[1]; $d = $d->modify('+1 day')): $f = $d->format('Y-m-d'); $info = $estadoDias[$f] ?? null; $estado = $info['estado'] ?? null; $texto = $nombresDia[(int) $d->format('w')] . ' ' . $d->format('d/m'); ?>
       <?php if ($f > date('Y-m-d') || $f < EdaIraDiario::primerDiaPosible() || $estado === 'ANTES'): ?>
@@ -119,21 +127,26 @@ $enlaceDia = fn(string $d): string => '/eda-ira?' . http_build_query(['estableci
       <?php endif; ?>
     <?php endfor; ?>
   </nav>
+  <?php endif; ?>
   <?php if ($estadoDias): ?>
     <div class="ei-leyenda"><span><i class="ei-punto CON"></i>Con casos</span><span><i class="ei-punto SIN"></i>Sin casos</span><span><i class="ei-punto PEND"></i>Pendiente</span><span>SE <?= (int) $semana['semana'] ?> · <?= (int) $semana['anio'] ?> (del <?= e(fechaIsoADmy($rangoSemana[0])) ?> al <?= e(fechaIsoADmy($rangoSemana[1])) ?>)</span></div>
   <?php endif; ?>
 </div>
 
 <?php if (!$establecimientoId): ?>
-  <div class="card ei-aviso">Elige un establecimiento para ver o registrar sus EDAs e IRAs del día.</div>
+  <div class="card ei-aviso">Elige un establecimiento para ver o registrar sus EDAs e IRAs.</div>
 <?php else: ?>
   <?php if ($errores): ?>
     <div class="card ei-aviso warn"><b>No se guardó: corrige estas casillas.</b><ul><?php foreach ($errores as $error): ?><li><?= e($error) ?></li><?php endforeach; ?></ul></div>
   <?php endif; ?>
   <?php if ($bloqueo !== null): ?>
     <div class="card ei-aviso warn"><?= e($bloqueo) ?></div>
+  <?php elseif ($semanal && $datosSemana['estado'] === 'PARCIAL'): ?>
+    <div class="card ei-aviso warn"><b>Falta guardar la semana.</b> Ya se cargaron por día <?= e(implode(', ', array_map(fn($f) => $nombresDia[(int) date('w', strtotime($f))] . ' ' . date('d/m', strtotime($f)), $datosSemana['dias']))) ?>: aquí aparecen <b>sumados</b>. Agrega los casos del resto de la semana y guarda. Lo cargado en disponibilidad está en Titular · actividad.<?php if ($datosSemana['particulares']): ?> Los <?= (int) $datosSemana['particulares'] ?> caso(s) de Particular ya no se cuentan.<?php endif; ?></div>
+  <?php elseif ($semanal && !$registro): ?>
+    <div class="card ei-aviso warn"><b>La SE <?= (int) $semana['semana'] ?> aún no está reportada.</b> Llena en cada pestaña el total de casos de la semana (del <?= e(fechaIsoADmy($rangoSemana[0])) ?> al <?= e(fechaIsoADmy($rangoSemana[1])) ?>) y guarda; si no hubo casos, guarda en blanco y quedará como semana sin casos.</div>
   <?php elseif ($registro): ?>
-    <div class="card ei-aviso">Día reportado el <?= e(date('d/m/Y H:i', strtotime($registro['creado_en']))) ?> por <?= e($registro['usuario_nombre']) ?><?php if ($registro['actualizado_en']): ?>; corregido el <?= e(date('d/m/Y H:i', strtotime($registro['actualizado_en']))) ?> por <?= e($registro['actualizado_por_nombre']) ?><?php endif; ?>. Puedes corregirlo hasta que se cierre la semana.</div>
+    <div class="card ei-aviso"><?= $semanal ? 'Semana reportada' : 'Día reportado' ?> el <?= e(date('d/m/Y H:i', strtotime($registro['creado_en']))) ?> por <?= e($registro['usuario_nombre']) ?><?php if ($registro['actualizado_en']): ?>; <?= $semanal ? 'corregida' : 'corregido' ?> el <?= e(date('d/m/Y H:i', strtotime($registro['actualizado_en']))) ?> por <?= e($registro['actualizado_por_nombre']) ?><?php endif; ?>. Se puede corregir hasta que se cierre la semana.<?php if ($semanal && $rangoSemana[1] >= date('Y-m-d')): ?> La semana termina el sábado <?= e(date('d/m', strtotime($rangoSemana[1]))) ?>: si hay más casos, súmalos y vuelve a guardar.<?php endif; ?></div>
   <?php else: ?>
     <div class="card ei-aviso warn"><b><?= $dia === date('Y-m-d') ? 'Hoy' : 'El ' . e(fechaIsoADmy($dia)) ?> aún no está reportado.</b> Llena las casillas de cada tipo de beneficiario y guarda; si no hubo casos, guarda en blanco y quedará como día sin casos.</div>
   <?php endif; ?>
@@ -142,9 +155,10 @@ $enlaceDia = fn(string $d): string => '/eda-ira?' . http_build_query(['estableci
     <?= Csrf::campoOculto() ?>
     <input type="hidden" name="establecimiento_id" value="<?= (int) $establecimientoId ?>">
     <input type="hidden" name="dia" value="<?= e($dia) ?>">
+    <input type="hidden" name="periodo" value="<?= $semanal ? 'SEMANA' : 'DIA' ?>">
     <div class="card-head">
       <div><h3><?= e(capitalizarNombre($encabezado['establecimiento'])) ?></h3>
-        <div class="sub"><?= e(fechaIsoADmy($dia)) ?> · SE <?= (int) $semana['semana'] ?> · <?= e($encabezado['red']) ?></div></div>
+        <div class="sub"><?= $semanal ? 'Total de la semana, del ' . e(fechaIsoADmy($rangoSemana[0])) . ' al ' . e(fechaIsoADmy($rangoSemana[1])) : e(fechaIsoADmy($dia)) ?> · SE <?= (int) $semana['semana'] ?> · <?= e($encabezado['red']) ?></div></div>
     </div>
     <div class="ei-tabs" role="tablist">
       <?php $primero = true; foreach (array_keys($beneficiariosDelDia) as $clave): $nombre = EdaIraDiario::BENEFICIARIOS_CORTO[$clave] ?? $clave; $n = $casosDe($clave); ?>
@@ -157,7 +171,7 @@ $enlaceDia = fn(string $d): string => '/eda-ira?' . http_build_query(['estableci
         <?php if (isset(EdaIraDiario::BENEFICIARIOS_ANTERIORES[$clave])): ?>
           <div class="card ei-aviso warn" style="margin:0 0 12px"><b>Alumno y cadete ahora van por separado.</b> Estos casos se guardaron juntos antes del cambio: pásalos a la pestaña <b>Alumno</b> o <b>Cadete</b> que corresponda y deja esta en blanco. Mientras tengan casos, se suman en los reportes como «Alumno o cadete».</div>
         <?php endif; ?>
-        <p class="ei-nota" style="margin:0 0 12px"><b><?= e($nombre) ?></b>. Deja en blanco las casillas sin casos.<?php if ($edades = EdaIraDiario::edadesPosibles($clave)): ?> Solo los grupos de edad <?= e($edades) ?>: los demás casos van en <b>Familiar</b> o <b>Particular</b>.<?php endif; ?></p>
+        <p class="ei-nota" style="margin:0 0 12px"><b><?= e($nombre) ?></b>. Deja en blanco las casillas sin casos.<?php if ($edades = EdaIraDiario::edadesPosibles($clave)): ?> Solo los grupos de edad <?= e($edades) ?>: los demás casos van en <b>Familiar</b><?= $semanal ? '' : ' o <b>Particular</b>' ?>.<?php endif; ?><?php if ($semanal && $clave === 'TITULAR_ACT'): ?> El personal en <b>disponibilidad</b> se cuenta aquí.<?php endif; ?></p>
         <div class="ei-edas">
           <?php foreach (EdaIraDiario::EDA_TIPOS as $tipo => $titulo): ?>
             <table class="ei-tabla">
@@ -199,8 +213,9 @@ $enlaceDia = fn(string $d): string => '/eda-ira?' . http_build_query(['estableci
     <?php $primero = false; endforeach; ?>
 
     <div class="ei-acciones">
-      <?php if ($editable): ?><button type="submit" class="btn btn-primary">Guardar el día</button><?php endif; ?>
+      <?php if ($editable): ?><button type="submit" class="btn btn-primary"><?= $semanal ? 'Guardar la semana' : 'Guardar el día' ?></button><?php endif; ?>
       <p class="ei-nota">
+        <?php if ($semanal): ?>No se reportan pacientes particulares.<?php endif; ?>
         Las casillas son las de NOTI. En NOTI, SOB y asma van sumados; aquí se separan porque el consolidado del Área los pide aparte.
         IRAS de 5 años a más van por grupo de edad; el Área las recibe sumadas.
         <?php if ($iraAmpliada): ?>Este establecimiento tiene en NOTI esas casillas y SOB/ASMA de 05 años a más.
@@ -255,7 +270,7 @@ $enlaceDia = fn(string $d): string => '/eda-ira?' . http_build_query(['estableci
     }
   });
   form.addEventListener('submit', function (ev) {
-    if (actualizar() === 0 && !confirm('No hay ningún caso en ninguna pestaña. ¿Guardar el día como sin casos?')) {
+    if (actualizar() === 0 && !confirm('No hay ningún caso en ninguna pestaña. ¿Guardar <?= $semanal ? 'la semana' : 'el día' ?> como sin casos?')) {
       ev.preventDefault();
     }
   });

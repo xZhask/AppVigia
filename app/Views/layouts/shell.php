@@ -213,7 +213,7 @@ $enIaas = fn(string $seccion) => $rutaActual === 'iaas/' . $seccion || str_start
         Registro de febriles
       </a>
       <?php endif; ?>
-      <?php // EDAs e IRAs (2026-12-15): formulario diario de conteos. ?>
+      <?php // EDAs e IRAs (2026-12-15): formulario de conteos, semanal desde la SE 51. ?>
       <a class="nav-item<?= $rutaActual === 'eda-ira' ? ' active' : '' ?>" href="/eda-ira">
         <svg width="17" height="17" viewBox="0 0 17 17" fill="none"><rect x="2.5" y="2.5" width="12" height="12" rx="2" stroke="currentColor" stroke-width="1.4"/><path d="M2.5 6.5h12M2.5 10.5h12M6.5 2.5v12M10.5 2.5v12" stroke="currentColor" stroke-width="1.2"/></svg>
         EDAs e IRAs

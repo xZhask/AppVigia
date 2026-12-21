@@ -1165,6 +1165,7 @@ CREATE TABLE `eda_ira_dia` (
   `fecha` date NOT NULL,
   `anio_epi` smallint NOT NULL,
   `semana_epi` smallint NOT NULL,
+  `semanal` tinyint(1) NOT NULL DEFAULT '0',
   `usuario_id` int NOT NULL,
   `creado_en` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `actualizado_por` int DEFAULT NULL,

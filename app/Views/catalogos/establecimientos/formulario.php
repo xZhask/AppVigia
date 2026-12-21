@@ -83,7 +83,7 @@ $prefijoUbigeo = 'est-ubigeo';
 
       <div class="eyebrow" style="margin:20px 0 12px">Formato NOTI de EDAs e IRAs</div>
       <label class="sym"><input type="checkbox" name="noti_ira_ampliada" <?= marcado($establecimiento['noti_ira_ampliada'] ?? 0) ?>> En su NOTI tiene IRAS de 5 años a más por grupo de edad</label>
-      <span class="hint" style="display:block;margin-top:6px">Márcalo si en NOTI (CDC-MINSA) el establecimiento tiene casillas de IRAS en 05-09, 10-19, 20-59 y 60 años a más, y SOB/ASMA de 05 años a más. Su formato NOTI (Reportes) le mostrará esas casillas para copiarlas. Sin marcar, solo las de menores de 5 años, como la mayoría. El formulario diario es igual para todos: siempre pide IRAS de 5 años a más por grupo de edad.</span>
+      <span class="hint" style="display:block;margin-top:6px">Márcalo si en NOTI (CDC-MINSA) el establecimiento tiene casillas de IRAS en 05-09, 10-19, 20-59 y 60 años a más, y SOB/ASMA de 05 años a más. Su formato NOTI (Reportes) le mostrará esas casillas para copiarlas. Sin marcar, solo las de menores de 5 años, como la mayoría. El formulario de EDAs e IRAs es igual para todos: siempre pide IRAS de 5 años a más por grupo de edad.</span>
 
       <div class="eyebrow" style="margin:20px 0 12px">Ubicación</div>
       <?php $prefijo = $prefijoUbigeo; require __DIR__ . '/../../partials/selector-ubigeo.php'; ?>

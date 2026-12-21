@@ -2,7 +2,7 @@
 // Guía de Estadística DIRSAPOL (2026-12-19). Sin datos reales ni capturas.
 $guiaTitulo = 'Guía de Estadística';
 $guiaDescripcion = 'Cómo consultar la estadística diaria de dengue de las IPRESS';
-$guiaFecha = '19/12/2026';
+$guiaFecha = '21/12/2026';
 $indice = [
     'alcance-est'   => ['Qué puede hacer', []],
     'ingreso-est'   => ['Ingresar al sistema', []],
