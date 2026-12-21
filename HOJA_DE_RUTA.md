@@ -3,11 +3,15 @@
 Punto de partida para retomar desde cualquier estación. `PENDIENTES.md` es la
 bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 
-> **PRODUCCIÓN AL DÍA HASTA `742f926` (subido el 18/12/2026) MÁS EL PARCHE DE LA
-> SE 48 (subido el 19/12, ver abajo), PERO SIN LA ESTADÍSTICA DE DENGUE.** El
-> siguiente parche se sigue armando desde `742f926`: trae la SE 48 otra vez
-> (no hace daño) y lo de dengue:
-> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d 742f926 HEAD -- app public sql config)`
+> **PRODUCCIÓN AL DÍA HASTA `7e4c317` (subido el 21/12/2026,
+> `parche_7e4c317.zip`):** EDAs e IRAs semanales y Estadística de dengue. SQL de
+> la subida, en este orden: `add_estadistica_dengue_servidor.sql` y
+> `add_eda_ira_semanal_servidor.sql`. El siguiente parche se arma desde ahí:
+> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d 7e4c317 HEAD -- app public sql config)`
+>
+> **Por hacer tras la subida:** crear en Usuarios las cuentas «Estadística
+> DIRSAPOL»; avisar a las IPRESS del reporte semanal, primero a las que ya
+> cargaron días de la SE 51 (las lista el segundo SQL).
 >
 > **Alojamiento en el servidor del área de Tecnología (reunión del 19/12, datos
 > que se les dieron):**
@@ -53,7 +57,7 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > - Pendiente: correr la consulta, reabrir la SE 48 a las IPRESS que salgan
 >   con «REABRIR» y avisarles que pueden cargar.
 >
-> **HECHO EL 21/12, SIN SUBIR: EDAs e IRAs SEMANALES desde la SE 51** (pedido
+> **HECHO Y EN PRODUCCIÓN EL 21/12: EDAs e IRAs SEMANALES desde la SE 51** (pedido
 > del Área; el usuario definió la semana de inicio y las dos reglas de abajo).
 > - `EdaIraDiario::SEMANAL_DESDE = [2026, 51]`: se guarda el total de la semana
 >   en una sola fila (`eda_ira_dia.semanal = 1`, fecha = domingo de la SE).
@@ -66,14 +70,9 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 >   la semana, esa fila reemplaza a los días.
 > - Un formulario por día que quedó abierto antes del cambio no se guarda.
 > - Notificación semanal avisa si falta la semana; no impide cerrarla.
-> - Subida: (1) phpMyAdmin, una sola vez, ANTES del ZIP:
->   `sql/migraciones/add_eda_ira_semanal_servidor.sql` (probado en MariaDB
->   temporal; al final lista las IPRESS que ya cargaron días de la SE 51);
->   (2) ZIP. Para subirlo sin dengue hay que armar el parche como el de la
->   SE 48: `CasosController`, `shell.php` y las guías de HEAD traen dengue.
 > - En otra estación: `php sql/migraciones/add_eda_ira_semanal.php`.
 >
-> **EN GITHUB, SIN SUBIR, ESPERANDO APROBACIÓN DE ESTADÍSTICA:**
+> **EN PRODUCCIÓN DESDE EL 21/12:**
 > - `8fe09b6` (19/12) — **Estadística de dengue** para Estadística DIRSAPOL:
 >   rol nuevo ESTADISTICA (solo `/estadistica-dengue`, su guía y su perfil),
 >   pantalla de cifras por fecha de notificación y tipo A97.0/A97.1/A97.2,
@@ -82,18 +81,11 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 >   (cada descarga queda en `descarga_nominal`), y el recuadro «Dengue ·
 >   reporte del día» con el botón voluntario «sin casos» en el Panel del
 >   registrador (`dengue_sin_casos`).
->   - Ajuste del 21/12 (sin SQL, va en la misma subida): en nivel I, los
+>   - Ajuste del 21/12 (sin SQL, en la misma subida): en nivel I, los
 >     domingos y feriados nacionales figuran «sin atención» solos (misma regla
 >     de los febriles), sin botón y sin contar como «sin reporte»; igual los
 >     días con el aviso «No hubo atención» del registro de febriles; y el plazo
 >     llega hasta el siguiente día con atención (el sábado se marca el lunes).
->   - Se presenta al área de Estadística el 20/12 desde otra estación; si piden
->     cambios, se hacen antes de subir.
->   - Al aprobarse: (1) phpMyAdmin, UNA sola vez,
->     `sql/migraciones/add_estadistica_dengue_servidor.sql` (probado en
->     MariaDB temporal; repetirlo falla en los ADD CONSTRAINT); (2) ZIP desde
->     `742f926` con el comando de arriba; (3) crear en Usuarios las cuentas
->     con rol «Estadística DIRSAPOL».
 >   - Para mostrarlo en local en otra estación: `git pull`, correr
 >     `php sql/migraciones/add_estadistica_dengue.php` y crear un usuario con
 >     ese rol.
