@@ -3,7 +3,7 @@
 Punto de partida para retomar desde cualquier estación. `PENDIENTES.md` es la
 bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 
-> **POR SUBIR (21/12/2026, falta armar el ZIP): vacuna contra el dengue en la
+> **POR SUBIR `883748b` (`parche_883748b.zip`, 21/12/2026): vacuna contra el dengue en la
 > ficha A97** (pedido de los establecimientos). Sección «Antecedentes de
 > vacunación»: vacuna contra el dengue (Sí/No/Desconocido), dosis, fecha de la
 > última y vacuna aplicada; la antiamarílica se movió ahí. Nada obligatorio y
