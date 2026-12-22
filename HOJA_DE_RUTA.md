@@ -3,9 +3,19 @@
 Punto de partida para retomar desde cualquier estación. `PENDIENTES.md` es la
 bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 
-> **PRODUCCIÓN AL DÍA HASTA `f32d1d9` (subido el 22/12/2026,
-> `parche_panel_agrupado_883748b.zip`, sin SQL).** El siguiente parche se arma desde ahí:
-> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d f32d1d9 HEAD -- app public sql config)`
+> **PRODUCCIÓN AL DÍA HASTA `5c0edac` (subido el 22/12/2026,
+> `parche_reniec_sin_limite_f32d1d9.zip`, solo `config/config.php`, sin SQL).** El siguiente parche se arma desde ahí:
+> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d 5c0edac HEAD -- app public sql config)`
+>
+> **RENIEC sin límite diario por usuario (22/12).** Un establecimiento
+> reportó que el DNI no se autocompletaba: los hospitales pasan de 20
+> consultas al día y el tope por usuario cortaba la búsqueda con el mismo
+> aviso de «no figura… (los menores de edad no aparecen)». `limite_diario_usuario`
+> pasó de 20 a 0 (decisión del usuario). Siguen la pausa de 6 h tras un rechazo
+> y los 30 días de un DNI no encontrado. Vigilar el consumo del plan en
+> apiperu.dev. Pendiente, si se quiere: que el aviso diga el motivo real.
+>
+> **Antes, `f32d1d9` (22/12, `parche_panel_agrupado_883748b.zip`, sin SQL).**
 >
 > **Panel agrupado (22/12, pedido del usuario).** En «Enfermedades en
 > vigilancia», los registros PNP van en una fila por enfermedad de
