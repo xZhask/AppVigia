@@ -1,4 +1,4 @@
-# Hoja de ruta — estado al 2026-12-21
+# Hoja de ruta — estado al 2026-12-22
 
 Punto de partida para retomar desde cualquier estación. `PENDIENTES.md` es la
 bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
@@ -6,6 +6,13 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > **PRODUCCIÓN AL DÍA HASTA `883748b` (subido el 21/12/2026,
 > `parche_883748b.zip`, y corrido su SQL).** El siguiente parche se arma desde ahí:
 > `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d 883748b HEAD -- app public sql config)`
+>
+> **Descartado (22/12): temperatura opcional en febriles.** Una IPRESS pidió
+> no exigirla (la toma otro servicio y no viene en sus datos). Se probó en local
+> una casilla «Temperatura no disponible» y se deshizo sin commit ni subida:
+> Epidemiología indica que sin temperatura no tiene sentido registrar el febril.
+> La temperatura sigue obligatoria (rango 30–45 °C, sin exigir ≥ 38; el reporte
+> marca en rojo las ≥ 38). No volver a proponerlo sin el visto de Epidemiología.
 >
 > **Vacuna contra el dengue en la ficha A97** (pedido de los establecimientos). Sección «Antecedentes de
 > vacunación»: vacuna contra el dengue (Sí/No/Desconocido), dosis, fecha de la
