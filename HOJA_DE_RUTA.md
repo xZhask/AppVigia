@@ -3,9 +3,19 @@
 Punto de partida para retomar desde cualquier estación. `PENDIENTES.md` es la
 bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 
-> **PRODUCCIÓN AL DÍA HASTA `883748b` (subido el 21/12/2026,
-> `parche_883748b.zip`, y corrido su SQL).** El siguiente parche se arma desde ahí:
-> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d 883748b HEAD -- app public sql config)`
+> **PRODUCCIÓN AL DÍA HASTA `f32d1d9` (subido el 22/12/2026,
+> `parche_panel_agrupado_883748b.zip`, sin SQL).** El siguiente parche se arma desde ahí:
+> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d f32d1d9 HEAD -- app public sql config)`
+>
+> **Panel agrupado (22/12, pedido del usuario).** En «Enfermedades en
+> vigilancia», los registros PNP van en una fila por enfermedad de
+> `cie10_vigilancia` (J00, J02.9, J03.9… = IRA; A09.X y A09.X0 = EDA), con sus
+> códigos debajo; los que no son de vigilancia (J20.9…), en «Otros
+> diagnósticos». En las fichas, dengue (A97.0/1/2) y chikungunya (A92.0/A92.G)
+> en una fila (`Tablero::GRUPOS_FICHA`); los graves en rojo y con la etiqueta
+> Inmediata. Bajo la curva, el desglose por código. Solo el Panel: los reportes
+> no cambian (decisión del usuario). Al subirlo salió E-00006 (`entidad()` no
+> definido) por cargar el Panel a mitad de la descompresión; se resolvió solo.
 >
 > **Descartado (22/12): temperatura opcional en febriles.** Una IPRESS pidió
 > no exigirla (la toma otro servicio y no viene en sus datos). Se probó en local
@@ -13,6 +23,8 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > Epidemiología indica que sin temperatura no tiene sentido registrar el febril.
 > La temperatura sigue obligatoria (rango 30–45 °C, sin exigir ≥ 38; el reporte
 > marca en rojo las ≥ 38). No volver a proponerlo sin el visto de Epidemiología.
+>
+> **Antes, `883748b` (subido el 21/12/2026, `parche_883748b.zip`, y corrido su SQL).**
 >
 > **Vacuna contra el dengue en la ficha A97** (pedido de los establecimientos). Sección «Antecedentes de
 > vacunación»: vacuna contra el dengue (Sí/No/Desconocido), dosis, fecha de la
