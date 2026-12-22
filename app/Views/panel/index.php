@@ -125,7 +125,7 @@ $ambitoRed = $esJefeRed ? ' · ' . (\App\Core\Auth::usuario()['red_nombre'] ?? '
                 [$claseSit, $textoSit] = $etiquetaSituacion[$enf['situacion']];
                 ?>
                 <tr class="<?= $enf['id'] === $idElegida ? 'sel' : '' ?>" data-href="<?= e($url(['enfermedad' => $enf['id']])) ?>#curva">
-                  <td><a href="<?= e($url(['enfermedad' => $enf['id']])) ?>#curva" class="enf-nombre"><?= e($enf['nombre']) ?></a><?php if ($enf['inmediata']): ?><span class="tag-inm">Inmediata</span><?php endif; ?><div class="cell-sub mono"><?= e($enf['cie10']) ?></div></td>
+                  <td><a href="<?= e($url(['enfermedad' => $enf['id']])) ?>#curva" class="enf-nombre"><?= e($enf['nombre']) ?></a><?php if ($enf['inmediata']): ?><span class="tag-inm">Inmediata</span><?php endif; ?><div class="cell-sub mono"><?= e($enf['cie10']) ?><?php if ($enf['graves']): ?> · <span class="txt-grave"><?= $enf['graves'] ?> grave<?= $enf['graves'] === 1 ? '' : 's' ?></span><?php endif; ?></div></td>
                   <td>
                     <svg class="mini" width="84" height="24" viewBox="0 0 84 24" role="img" aria-label="Casos de las últimas 12 SE: <?= e(implode(', ', array_column($enf['mini'], 'n'))) ?>">
                       <?php foreach ($enf['mini'] as $i => $punto): $alto = $punto['n'] ? max(2, $punto['n'] / $max * 22) : 1; ?>
@@ -241,6 +241,30 @@ $ambitoRed = $esJefeRed ? ' · ' . (\App\Core\Auth::usuario()['red_nombre'] ?? '
             <b>Sin corredor endémico:</b> se necesitan <?= $c['minimoAnios'] ?> años anteriores con datos y esta enfermedad tiene <?= $c['aniosHistoria'] === 0 ? 'ninguno' : $c['aniosHistoria'] ?>.<?= $c['enfermedad']['tipo_notif'] === 'INMEDIATA' ? ' Todo caso de una enfermedad de notificación inmediata requiere investigación.' : '' ?>
           <?php endif; ?>
         </p>
+        <?php if (count($c['desglose']) > 1 || ($c['desglose'] && str_ends_with((string) $idElegida, ':OTROS'))):
+            // Fila agrupada (2026-12-22): casos por código.
+            $totalDesglose = array_sum(array_column($c['desglose'], 'periodo'));
+            $verDesglose = 8;
+            ?>
+          <table class="tabla-desglose">
+            <thead><tr><th>Diagnóstico (CIE-10)</th><th class="n"><?= e($periodo['corta']) ?></th><th class="n">%</th><?php if ($periodo['clave'] !== 'anio'): ?><th class="n">Año</th><?php endif; ?></tr></thead>
+            <?php foreach ([array_slice($c['desglose'], 0, $verDesglose), array_slice($c['desglose'], $verDesglose)] as $parte => $filasDesglose): if (!$filasDesglose) continue; ?>
+            <tbody<?= $parte ? ' id="desgloseResto" hidden' : '' ?>>
+              <?php foreach ($filasDesglose as $d): ?>
+                <tr<?= $d['grave'] && $d['periodo'] ? ' class="txt-grave"' : '' ?>>
+                  <td><span class="mono"><?= e($d['codigo']) ?></span> <span class="cell-sub"><?= e($d['nombre']) ?></span></td>
+                  <td class="n mono fuerte"><?= $d['periodo'] ?></td>
+                  <td class="n mono"><?= $totalDesglose ? round($d['periodo'] * 100 / $totalDesglose) . ' %' : '—' ?></td>
+                  <?php if ($periodo['clave'] !== 'anio'): ?><td class="n mono"><?= $d['anio'] ?></td><?php endif; ?>
+                </tr>
+              <?php endforeach; ?>
+            </tbody>
+            <?php endforeach; ?>
+          </table>
+          <?php if (count($c['desglose']) > $verDesglose): ?>
+            <button type="button" class="btn-enlace ver-mas" data-mostrar="desgloseResto" data-texto-ocultar="Mostrar solo los <?= $verDesglose ?> primeros">Ver los <?= count($c['desglose']) - $verDesglose ?> diagnósticos restantes</button>
+          <?php endif; ?>
+        <?php endif; ?>
       </div>
       <?php endif; ?>
 

@@ -222,6 +222,33 @@ class Cie10Vigilancia extends Model
         return $resultado[$codigo] = $mejor[1] ?? null;
     }
 
+    /**
+     * Fila de cie10_vigilancia (id, descripcion, notificacion) en que cae un
+     * código, por el prefijo más largo, o null si no es de vigilancia. El
+     * Panel (2026-12-22) agrupa los registros PNP por ella: J00, J02.9,
+     * J03.9… son una sola «Infección respiratoria aguda (no neumonía)».
+     */
+    public static function entidad(string $codigo): ?array
+    {
+        static $filas = null, $resultado = [];
+        if (array_key_exists($codigo, $resultado)) {
+            return $resultado[$codigo];
+        }
+        $filas ??= Database::conexion()->query('SELECT id, prefijos, descripcion, notificacion FROM cie10_vigilancia')->fetchAll();
+        $clave = Cie10::clave($codigo);
+        $mejor = null;
+        foreach ($filas as $fila) {
+            foreach (explode(',', $fila['prefijos']) as $prefijo) {
+                $prefijo = trim($prefijo);
+                if ($prefijo !== '' && str_starts_with($clave, $prefijo) && ($mejor === null || strlen($prefijo) > strlen($mejor[0]))) {
+                    $mejor = [$prefijo, $fila];
+                }
+            }
+        }
+
+        return $resultado[$codigo] = $mejor ? ['id' => (int) $mejor[1]['id'], 'descripcion' => $mejor[1]['descripcion'], 'notificacion' => $mejor[1]['notificacion']] : null;
+    }
+
     /** Tipo de notificación del listado PNP para un código (INMEDIATA/SEMANAL/COLECTIVA), o null. */
     public static function notificacionDe(string $codigo): ?string
     {

@@ -125,6 +125,18 @@ class Tablero
     }
 
     /**
+     * Formas clínicas de una misma enfermedad que el Panel muestra en una sola
+     * fila, con su desglose bajo la curva (2026-12-22). El corredor endémico
+     * es el de la enfermedad; la forma grave (notificación inmediata) se
+     * resalta en la fila. Zika, Mayaro, Oropouche, sarampión y rubéola siguen
+     * aparte: son otras enfermedades.
+     */
+    private const GRUPOS_FICHA = [
+        'A97.0' => 'Dengue', 'A97.1' => 'Dengue', 'A97.2' => 'Dengue',
+        'A92.0' => 'Chikungunya', 'A92.G' => 'Chikungunya',
+    ];
+
+    /**
      * Casos por enfermedad y semana desde $desde hasta la SE actual, y la
      * historia de años anteriores para el corredor endémico.
      *
@@ -136,8 +148,9 @@ class Tablero
         // chikungunya, zika; B05: sarampión, rubéola) se separan por ese
         // CIE-10 (2026-11-25): clave "1:A97.1". Sin opción específica, o en
         // las demás fichas, la clave es el id de la ficha.
-        // Registro PNP (2026-12-17): una fila por su diagnóstico (cie10_dx);
-        // febriles, una sola fila (FEBRILES_JUNTOS).
+        // Registro PNP (2026-12-17): por su diagnóstico (cie10_dx), agrupado
+        // desde el 2026-12-22 por enfermedad de vigilancia; febriles, una sola
+        // fila (FEBRILES_JUNTOS).
         $dx = "CASE WHEN e.cie10 = 'REG-FEB' THEN NULL WHEN e.modalidad = 'REGISTRO' THEN NULLIF(c.cie10_dx, '')
                     ELSE SUBSTRING_INDEX(SUBSTRING_INDEX(" . Caso::SQL_OPCION_CIE10 . ", '(CIE-10: ', -1), ')', 1) END";
         $datos = [];
@@ -175,18 +188,51 @@ class Tablero
             $porDx = $datos[$id] ?? [];
             $especificos = array_diff(array_keys($porDx), ['']);
             sort($especificos);
+            // Filas agrupadas (2026-12-22), con cada código en 'codigos' para
+            // el desglose bajo la curva y los de notificación inmediata en
+            // 'graves': los registros PNP por enfermedad de vigilancia (J00,
+            // J02.9, J03.9… son una IRA; los que no son de vigilancia, en
+            // «Otros diagnósticos») y, en las fichas, las formas clínicas de
+            // una misma enfermedad (GRUPOS_FICHA). Lo demás, una fila por código.
             foreach ($especificos as $codigo) {
-                $series["$id:$codigo"] = [
+                $grupo = self::claveGrupo($codigo, $esRegistro);
+                if ($grupo === null) {
+                    $series["$id:$codigo"] = [
+                        'enfermedad' => array_merge($enfermedad, [
+                            'nombre'     => $opciones[$codigo] ?? $codigo,
+                            'cie10'      => $codigo,
+                            'tipo_notif' => Cie10Vigilancia::notificacionDe($codigo) ?? $enfermedad['tipo_notif'],
+                            'ficha'      => $enfermedad['nombre'],
+                        ]),
+                        'serie'    => $porDx[$codigo]['serie'] ?? [],
+                        'historia' => $porDx[$codigo]['historia'] ?? [],
+                    ];
+                    continue;
+                }
+                $clave = "$id:$grupo";
+                $entidad = $esRegistro ? Cie10Vigilancia::entidad($codigo) : null;
+                $series[$clave] ??= [
                     'enfermedad' => array_merge($enfermedad, [
-                        'nombre'     => $esRegistro ? (Cie10Vigilancia::nombreDiagnostico($codigo) ?? descripcionCie10($codigo) ?? $codigo) : ($opciones[$codigo] ?? $codigo),
-                        // Bajo el nombre: el código y, si es de un registro, cuál.
-                        'cie10'      => $codigo . ($esRegistro ? ' · ' . Caso::CATEGORIAS[$categoria] : ''),
-                        'tipo_notif' => Cie10Vigilancia::notificacionDe($codigo) ?? $enfermedad['tipo_notif'],
+                        'nombre'     => $esRegistro ? ($entidad['descripcion'] ?? 'Otros diagnósticos') : $grupo,
+                        'cie10'      => $esRegistro ? Caso::CATEGORIAS[$categoria] : '',
+                        'tipo_notif' => $entidad['notificacion'] ?? $enfermedad['tipo_notif'],
                         'ficha'      => $enfermedad['nombre'],
                     ]),
-                    'serie'    => $porDx[$codigo]['serie'] ?? [],
-                    'historia' => $porDx[$codigo]['historia'] ?? [],
+                    'serie' => [], 'historia' => [], 'codigos' => [], 'nombres' => [], 'graves' => [],
                 ];
+                foreach ($porDx[$codigo]['serie'] ?? [] as $se => $n) {
+                    $series[$clave]['serie'][$se] = ($series[$clave]['serie'][$se] ?? 0) + $n;
+                }
+                foreach ($porDx[$codigo]['historia'] ?? [] as $anioHist => $semanas) {
+                    foreach ($semanas as $se => $n) {
+                        $series[$clave]['historia'][$anioHist][$se] = ($series[$clave]['historia'][$anioHist][$se] ?? 0) + $n;
+                    }
+                }
+                $series[$clave]['codigos'][$codigo] = $porDx[$codigo]['serie'] ?? [];
+                $series[$clave]['nombres'][$codigo] = $esRegistro ? (descripcionCie10($codigo) ?? '') : ($opciones[$codigo] ?? '');
+                if (!$esRegistro && Cie10Vigilancia::notificacionDe($codigo) === 'INMEDIATA') {
+                    $series[$clave]['graves'][$codigo] = true;
+                }
             }
             // La ficha como tal: siempre si no se separó, y si se separó solo
             // cuando tiene casos sin código específico ("Otras arbovirosis").
@@ -205,6 +251,22 @@ class Tablero
         }
 
         return $series;
+    }
+
+    /**
+     * Grupo del Panel de un código, o null si va en su propia fila. Registro
+     * PNP: "V112" (fila 112 de cie10_vigilancia) u "OTROS". Ficha: el nombre
+     * de GRUPOS_FICHA ("Dengue"). Un enlace viejo ("35:J06.9", "1:A97.1") se
+     * traduce con él.
+     */
+    public static function claveGrupo(string $codigo, bool $esRegistro): ?string
+    {
+        if (!$esRegistro) {
+            return self::GRUPOS_FICHA[$codigo] ?? null;
+        }
+        $entidad = Cie10Vigilancia::entidad($codigo);
+
+        return $entidad ? 'V' . $entidad['id'] : 'OTROS';
     }
 
     /**

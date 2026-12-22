@@ -234,6 +234,13 @@
   .leyenda i.zona{border:1px solid var(--line)}
   .nota-curva{font-size:12px;color:var(--muted);margin:8px 0 0}
   .nota-curva b{color:var(--ink-2)}
+  .tabla-desglose{width:100%;border-collapse:collapse;margin-top:12px;font-size:13px}
+  .tabla-desglose th{padding:0 6px 6px;text-align:left}
+  .tabla-desglose td{padding:5px 6px;border-top:1px solid var(--line-2)}
+  .tabla-desglose th.n,.tabla-desglose td.n{text-align:right}
+  .tabla-desglose .cell-sub{display:inline;margin-left:4px}
+  .txt-grave{color:var(--s-confirmado);font-weight:600}
+  .tabla-desglose tr.txt-grave .cell-sub{color:inherit;font-weight:400}
   .lista-inm{list-style:none;margin:0;padding:0}
   .lista-inm li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid var(--line-2);align-items:center}
   .lista-inm li:last-child{border-bottom:0}

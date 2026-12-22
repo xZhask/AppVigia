@@ -76,12 +76,19 @@ class PanelController extends Controller
                     $anio += $n;
                 }
             }
+            // Fila agrupada (2026-12-22): sus códigos bajo el nombre y, si
+            // tiene forma grave, cuántos graves en el periodo (en rojo).
+            $desglose = isset($serie['codigos']) ? self::desglose($serie, $clavesPeriodo, $actual['anio']) : [];
+            $graves = array_filter($desglose, fn($d) => $d['grave']);
             $enfermedades[] = [
                 'id'        => $id,
                 'nombre'    => $serie['enfermedad']['nombre'],
-                'cie10'     => $serie['enfermedad']['cie10'],
+                'cie10'     => $desglose
+                    ? implode(' · ', array_filter([self::resumenCodigos($desglose), $serie['enfermedad']['cie10']]))
+                    : $serie['enfermedad']['cie10'],
+                'graves'    => array_sum(array_column($graves, 'periodo')),
                 'ficha'     => $serie['enfermedad']['ficha'] ?? null,
-                'inmediata' => $serie['enfermedad']['tipo_notif'] === 'INMEDIATA',
+                'inmediata' => $serie['enfermedad']['tipo_notif'] === 'INMEDIATA' || array_sum(array_column($graves, 'anio')) > 0,
                 'mini'      => array_map(fn($c) => ['clave' => $c, 'n' => $serie['serie'][$c] ?? 0,
                     'sobre' => $corredor && ($serie['serie'][$c] ?? 0) > $corredor[(int) explode('-', $c)[1]]['q3']], $claves12),
                 'periodo'   => $enPeriodo,
@@ -95,6 +102,17 @@ class PanelController extends Controller
         // Un enlace viejo (?enfermedad=1) a una ficha que ahora se separa por
         // diagnóstico abre su primer diagnóstico.
         $idElegida = is_string($_GET['enfermedad'] ?? null) ? $_GET['enfermedad'] : '';
+        // Un enlace a un código ya agrupado ("35:J06.9", "1:A97.1", antes
+        // del 2026-12-22) abre la fila de su grupo ("35:V112", "1:Dengue").
+        if (!isset($series[$idElegida]) && preg_match('/^(\d+):([A-Z]\d.*)$/', $idElegida, $m)) {
+            foreach ([true, false] as $esRegistro) {
+                $grupo = Tablero::claveGrupo($m[2], $esRegistro);
+                if ($grupo !== null && isset($series[$m[1] . ':' . $grupo])) {
+                    $idElegida = $m[1] . ':' . $grupo;
+                    break;
+                }
+            }
+        }
         if (!isset($series[$idElegida])) {
             $mismaFicha = array_values(array_filter(array_keys($series), fn($clave) => $idElegida !== '' && str_starts_with((string) $clave, $idElegida . ':')));
             $idElegida = $mismaFicha ? (string) $mismaFicha[0] : ($enfermedades[0]['id'] ?? null);
@@ -171,6 +189,45 @@ class PanelController extends Controller
             'conCorredor' => $corredor !== null,
             'aniosHistoria' => count($serie['historia']),
             'minimoAnios' => $minimoAnios,
+            // Registro PNP agrupado: casos de cada código en el periodo.
+            'desglose'   => isset($serie['codigos']) ? self::desglose($serie, $clavesPeriodo, $actual['anio']) : [],
         ];
+    }
+
+    /**
+     * Casos de cada código de una fila agrupada (Tablero::seriesPorEnfermedad),
+     * en el periodo y en el año, de más a menos.
+     *
+     * @return list<array{codigo: string, nombre: string, grave: bool, periodo: int, anio: int}>
+     */
+    private static function desglose(array $grupo, array $clavesPeriodo, int $anio): array
+    {
+        $filas = [];
+        foreach ($grupo['codigos'] as $codigo => $serie) {
+            $enAnio = 0;
+            foreach ($serie as $clave => $n) {
+                if (str_starts_with($clave, $anio . '-')) {
+                    $enAnio += $n;
+                }
+            }
+            $filas[] = [
+                'codigo'  => (string) $codigo,
+                'nombre'  => $grupo['nombres'][$codigo] ?? '',
+                'grave'   => isset($grupo['graves'][$codigo]),
+                'periodo' => array_sum(array_intersect_key($serie, array_flip($clavesPeriodo))),
+                'anio'    => $enAnio,
+            ];
+        }
+        usort($filas, fn($a, $b) => [-$a['periodo'], -$a['anio'], $a['codigo']] <=> [-$b['periodo'], -$b['anio'], $b['codigo']]);
+
+        return $filas;
+    }
+
+    /** "J00.X, J02.9, J03.9 +2": los tres códigos con más casos. */
+    private static function resumenCodigos(array $desglose): string
+    {
+        $codigos = array_column($desglose, 'codigo');
+
+        return implode(', ', array_slice($codigos, 0, 3)) . (count($codigos) > 3 ? ' +' . (count($codigos) - 3) : '');
     }
 }
