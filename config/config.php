@@ -60,7 +60,7 @@ $config = [
         //     tenía durante estos días (se digita a mano).
         //   pausa_rechazo_horas: tras un rechazo del proveedor (cuota
         //     agotada o token inválido) nadie consulta durante estas horas.
-        'limite_diario_usuario'       => 20,
+        'limite_diario_usuario'       => 0, // 2026-12-22: sin tope por usuario (los hospitales pasan de 20 al día)
         'recordar_no_encontrado_dias' => 30,
         'pausa_rechazo_horas'         => 6,
     ],
