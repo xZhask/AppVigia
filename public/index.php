@@ -171,6 +171,13 @@ $router->get('/estadistica-dengue/exportar', function () {
 $router->get('/estadistica-dengue/exportar-casos', function () {
     (new EstadisticaDengueController())->exportarCasos();
 });
+// Reporte diario de dengue para la Comandancia General (2026-12-23).
+$router->get('/estadistica-dengue/diario', function () {
+    (new EstadisticaDengueController())->diario();
+});
+$router->get('/estadistica-dengue/diario/exportar', function () {
+    (new EstadisticaDengueController())->exportarDiario();
+});
 $router->post('/dengue/sin-casos', function () {
     (new EstadisticaDengueController())->notificarSinCasos();
 });

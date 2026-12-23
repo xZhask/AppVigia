@@ -7,6 +7,29 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > `parche_reniec_sin_limite_f32d1d9.zip`, solo `config/config.php`, sin SQL).** El siguiente parche se arma desde ahí:
 > `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d 5c0edac HEAD -- app public sql config)`
 >
+> **POR SUBIR (23/12): reporte diario de dengue y ficha A97 V.03 (vacunas y evolución).**
+> Correr `sql/migraciones/set_a97_v03_vacunas_evolucion_servidor.sql` en phpMyAdmin
+> ANTES de subir los archivos (probado dos veces en MariaDB temporal; deja la ficha
+> igual que la local). Qué trae:
+> - Reporte diario para la Comandancia General (pedido de Epidemiología):
+>   `/estadistica-dengue/diario`, botón «Reporte diario» en Estadística de dengue,
+>   para ADMIN y ESTADISTICA. A una fecha de corte, hospitalizados (sin alta; los
+>   referidos siguen), en tratamiento ambulatorio (sin alta de ese tratamiento) y,
+>   aparte, fallecidos del año, con nombres. Efectivos y derechohabientes, sin
+>   particulares ni descartados; alumno y cadete por separado. Excel y «Imprimir /
+>   PDF», las dos registradas en `descarga_nominal` (reporte `dengue-diario`).
+> - A97, ítem 50 de la ficha MINSA V.03 (`f_arbovirosis (4).pdf`): fiebre
+>   amarilla, dengue y otra vacuna arboviral con dosis y año (hasta el año
+>   actual). La fecha de la vacuna del dengue pasa a año (el SQL conserva el año)
+>   y se quita «Vacuna aplicada».
+> - A97, ítems 62 a 71: lugar, ingreso a UCI y su fecha, fecha de alta (también
+>   alimenta el bloque de hospitalización), «Falleció» para todos y si el
+>   fallecimiento se relaciona con la arbovirosis. Pedido de la jefa:
+>   «¿Recibe tratamiento ambulatorio?» con su fecha de alta.
+> - Falta adaptar el resto de la ficha a la V.03, sección por sección (preguntar
+>   desde cuándo rige). Las fichas registradas antes del 23/12 no tienen la
+>   pregunta de ambulatorio: hay que avisar a las IPRESS que la completen.
+>
 > **RENIEC sin límite diario por usuario (22/12).** Un establecimiento
 > reportó que el DNI no se autocompletaba: los hospitales pasan de 20
 > consultas al día y el tope por usuario cortaba la búsqueda con el mismo

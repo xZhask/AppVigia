@@ -131,6 +131,48 @@
             ]
           },
           "clasificar": "SOSPECHOSO"
+        },
+        {
+          "si": {
+            "clave": "a97_hospitalizado",
+            "valores": [
+              "1"
+            ]
+          },
+          "comparar_fechas": {
+            "desde": "a97_fecha_de_hospitalizacion",
+            "hasta": "a97_fecha_de_alta",
+            "dias_minimo": 0,
+            "mensaje": "La fecha de alta no puede ser anterior a la fecha de hospitalización."
+          }
+        },
+        {
+          "si": {
+            "clave": "a97_ingreso_uci",
+            "valores": [
+              "1"
+            ]
+          },
+          "comparar_fechas": {
+            "desde": "a97_fecha_de_hospitalizacion",
+            "hasta": "a97_fecha_ingreso_uci",
+            "dias_minimo": 0,
+            "mensaje": "La fecha de ingreso a UCI no puede ser anterior a la fecha de hospitalización."
+          }
+        },
+        {
+          "si": {
+            "clave": "a97_tratamiento_ambulatorio",
+            "valores": [
+              "SI"
+            ]
+          },
+          "comparar_fechas": {
+            "desde": "a97_fecha_de_inicio_de_sintomas",
+            "hasta": "a97_fecha_alta_ambulatoria",
+            "dias_minimo": 0,
+            "mensaje": "La fecha de alta del tratamiento ambulatorio no puede ser anterior al inicio de síntomas."
+          }
         }
       ],
       "nucleo_ajustes": {
@@ -142,7 +184,8 @@
               "1"
             ]
           },
-          "fecha_ingreso_desde": "a97_fecha_de_hospitalizacion"
+          "fecha_ingreso_desde": "a97_fecha_de_hospitalizacion",
+          "fecha_egreso_desde": "a97_fecha_de_alta"
         }
       },
       "secciones": [
@@ -269,13 +312,46 @@
         {
           "nombre": "Antecedentes de vacunación",
           "orden": 4,
-          "_nota": "2026-12-21, pedido de los establecimientos. La vacuna contra el dengue NO está en la ficha del PDF (pág. 49), que solo pide la antiamarílica (ítems 33-34): es un dato adicional de la PNP, nada obligatorio, visible con cualquier enfermedad notificada. En Perú el MINSA aplica solo Qdenga (TAK-003), 2 dosis separadas por 3 meses. Sin establecimiento de vacunación, a pedido del usuario. La antiamarílica se movió aquí desde Antecedentes epidemiológicos.",
+          "_nota": "Ítem 50 de la ficha V.03 (MINSA, «Recibió vacuna»): fiebre amarilla, dengue y otra vacuna arboviral, cada una con dosis (1.ª/2.ª) y año. Sección creada el 2026-12-21 a pedido de los establecimientos (antes de conocer la V.03) y alineada al papel el 2026-12-23: se quitaron «Fecha de la última dosis» (pasó a año) y «Vacuna aplicada (Qdenga)». Nada obligatorio.",
           "campos": [
+            {
+              "clave": "a97_recibio_vacuna_antiamarilica",
+              "etiqueta": "Recibió vacuna antiamarílica",
+              "tipo": "SELECT",
+              "orden": 1,
+              "opciones": [
+                "Sí",
+                "No",
+                "Desconocido"
+              ]
+            },
+            {
+              "clave": "a97_vacuna_antiamarilica_dosis",
+              "etiqueta": "Dosis (fiebre amarilla)",
+              "tipo": "SELECT",
+              "orden": 2,
+              "opciones": [
+                "1 dosis",
+                "2 dosis",
+                "Desconocido"
+              ],
+              "depende_de": "Recibió vacuna antiamarílica",
+              "valor_activador": "SI"
+            },
+            {
+              "clave": "a97_ano_vacunacion",
+              "etiqueta": "Año de vacunación (antiamarílica)",
+              "tipo": "NUMERO",
+              "orden": 3,
+              "depende_de": "Recibió vacuna antiamarílica",
+              "valor_activador": "SI",
+              "minimo": 1950
+            },
             {
               "clave": "a97_vacuna_dengue",
               "etiqueta": "¿Recibió vacuna contra el dengue?",
               "tipo": "SELECT",
-              "orden": 1,
+              "orden": 4,
               "opciones": [
                 "Sí",
                 "No",
@@ -286,7 +362,7 @@
               "clave": "a97_vacuna_dengue_dosis",
               "etiqueta": "N.° de dosis recibidas (dengue)",
               "tipo": "SELECT",
-              "orden": 2,
+              "orden": 5,
               "opciones": [
                 "1 dosis",
                 "2 dosis",
@@ -296,31 +372,19 @@
               "valor_activador": "SI"
             },
             {
-              "clave": "a97_vacuna_dengue_fecha",
-              "etiqueta": "Fecha de la última dosis (dengue)",
-              "tipo": "FECHA",
-              "orden": 3,
+              "clave": "a97_vacuna_dengue_anio",
+              "etiqueta": "Año de vacunación (dengue)",
+              "tipo": "NUMERO",
+              "orden": 6,
               "depende_de": "¿Recibió vacuna contra el dengue?",
-              "valor_activador": "SI"
+              "valor_activador": "SI",
+              "minimo": 1950
             },
             {
-              "clave": "a97_vacuna_dengue_nombre",
-              "etiqueta": "Vacuna aplicada (dengue)",
+              "clave": "a97_otra_vacuna_arboviral",
+              "etiqueta": "¿Recibió otra vacuna arboviral?",
               "tipo": "SELECT",
-              "orden": 4,
-              "opciones": [
-                "Qdenga (TAK-003)",
-                "Otra",
-                "Desconocida"
-              ],
-              "depende_de": "¿Recibió vacuna contra el dengue?",
-              "valor_activador": "SI"
-            },
-            {
-              "clave": "a97_recibio_vacuna_antiamarilica",
-              "etiqueta": "Recibió vacuna antiamarílica",
-              "tipo": "SELECT",
-              "orden": 5,
+              "orden": 7,
               "opciones": [
                 "Sí",
                 "No",
@@ -328,12 +392,34 @@
               ]
             },
             {
-              "clave": "a97_ano_vacunacion",
-              "etiqueta": "Año de vacunación (antiamarílica)",
-              "tipo": "NUMERO",
-              "orden": 6,
-              "depende_de": "Recibió vacuna antiamarílica",
+              "clave": "a97_otra_vacuna_arboviral_cual",
+              "etiqueta": "¿Cuál? (otra vacuna arboviral)",
+              "tipo": "TEXTO",
+              "orden": 8,
+              "depende_de": "¿Recibió otra vacuna arboviral?",
               "valor_activador": "SI"
+            },
+            {
+              "clave": "a97_otra_vacuna_arboviral_dosis",
+              "etiqueta": "Dosis (otra vacuna arboviral)",
+              "tipo": "SELECT",
+              "orden": 9,
+              "opciones": [
+                "1 dosis",
+                "2 dosis",
+                "Desconocido"
+              ],
+              "depende_de": "¿Recibió otra vacuna arboviral?",
+              "valor_activador": "SI"
+            },
+            {
+              "clave": "a97_otra_vacuna_arboviral_anio",
+              "etiqueta": "Año de vacunación (otra vacuna arboviral)",
+              "tipo": "NUMERO",
+              "orden": 10,
+              "depende_de": "¿Recibió otra vacuna arboviral?",
+              "valor_activador": "SI",
+              "minimo": 1950
             }
           ]
         },
@@ -510,7 +596,7 @@
         {
           "nombre": "Evolución de casos graves y egreso",
           "orden": 7,
-          "_nota": "Solo para casos hospitalizados.",
+          "_nota": "Ítems 62-71 de la ficha V.03. Servicio (64) y condición de egreso van en el bloque común de hospitalización (caso.hosp_*); la fecha de alta (71) es a97_fecha_de_alta (nucleo_ajustes.hospitalizacion.fecha_egreso_desde). «Falleció» ya no depende de Hospitalizado (la V.03 lo pide para todos). Tratamiento ambulatorio y su fecha de alta: dato adicional de la PNP (2026-12-23, pedido de la jefa de Epidemiología para el reporte diario a la Comandancia), no está en la ficha MINSA.",
           "campos": [
             {
               "clave": "a97_hospitalizado",
@@ -527,26 +613,42 @@
               "valor_activador": "1"
             },
             {
-              "clave": "a97_fallecio",
-              "etiqueta": "Falleció",
-              "tipo": "BOOLEANO",
+              "clave": "a97_hospital_c_s",
+              "etiqueta": "Lugar (establecimiento de salud u otros)",
+              "tipo": "TEXTO",
               "orden": 3,
               "depende_de": "Hospitalizado",
               "valor_activador": "1"
             },
             {
-              "clave": "a97_fecha_de_defuncion",
-              "etiqueta": "Fecha de defunción",
-              "tipo": "FECHA",
+              "clave": "a97_ingreso_uci",
+              "etiqueta": "Ingreso a UCI",
+              "tipo": "BOOLEANO",
               "orden": 4,
-              "depende_de": "Falleció",
+              "depende_de": "Hospitalizado",
+              "valor_activador": "1"
+            },
+            {
+              "clave": "a97_fecha_ingreso_uci",
+              "etiqueta": "Fecha de ingreso a UCI",
+              "tipo": "FECHA",
+              "orden": 5,
+              "depende_de": "Ingreso a UCI",
+              "valor_activador": "1"
+            },
+            {
+              "clave": "a97_fecha_de_alta",
+              "etiqueta": "Fecha de alta",
+              "tipo": "FECHA",
+              "orden": 6,
+              "depende_de": "Hospitalizado",
               "valor_activador": "1"
             },
             {
               "clave": "a97_fue_referido",
               "etiqueta": "Fue referido",
               "tipo": "BOOLEANO",
-              "orden": 5,
+              "orden": 7,
               "depende_de": "Hospitalizado",
               "valor_activador": "1"
             },
@@ -554,17 +656,54 @@
               "clave": "a97_fecha_de_referencia",
               "etiqueta": "Fecha de referencia",
               "tipo": "FECHA",
-              "orden": 6,
+              "orden": 8,
               "depende_de": "Fue referido",
               "valor_activador": "1"
             },
             {
-              "clave": "a97_hospital_c_s",
-              "etiqueta": "Hospital / C.S.",
-              "tipo": "TEXTO",
-              "orden": 7,
-              "depende_de": "Hospitalizado",
+              "clave": "a97_fallecio",
+              "etiqueta": "Falleció",
+              "tipo": "BOOLEANO",
+              "orden": 9
+            },
+            {
+              "clave": "a97_fecha_de_defuncion",
+              "etiqueta": "Fecha de defunción",
+              "tipo": "FECHA",
+              "orden": 10,
+              "depende_de": "Falleció",
               "valor_activador": "1"
+            },
+            {
+              "clave": "a97_fallecido_relacionado",
+              "etiqueta": "¿Fallecimiento relacionado a la arbovirosis?",
+              "tipo": "SELECT",
+              "orden": 11,
+              "opciones": [
+                "Sí",
+                "No",
+                "En investigación"
+              ],
+              "depende_de": "Falleció",
+              "valor_activador": "1"
+            },
+            {
+              "clave": "a97_tratamiento_ambulatorio",
+              "etiqueta": "¿Recibe tratamiento ambulatorio?",
+              "tipo": "SELECT",
+              "orden": 12,
+              "opciones": [
+                "Sí",
+                "No"
+              ]
+            },
+            {
+              "clave": "a97_fecha_alta_ambulatoria",
+              "etiqueta": "Fecha de alta del tratamiento ambulatorio",
+              "tipo": "FECHA",
+              "orden": 13,
+              "depende_de": "¿Recibe tratamiento ambulatorio?",
+              "valor_activador": "SI"
             }
           ]
         },

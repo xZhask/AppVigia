@@ -431,11 +431,20 @@ class EstadisticaDengue
             $filas[] = $f + [
                 'tipo'              => self::TIPOS[$c['dx']],
                 'clasificacion_txt' => datosClasificacion($c['clasificacion'])['etiqueta'],
-                // Vacuna contra el dengue (2026-12-21): vacío si la ficha no lo dice.
+                'es_descartado'     => $c['descartado'],
+                // Vacuna contra el dengue (2026-12-21; dosis y año como el ítem 50
+                // de la ficha V.03 desde el 2026-12-23): vacío si la ficha no lo dice.
                 'vacuna'            => str_replace('Í', 'I', mb_strtoupper($opcion('a97_vacuna_dengue'))),
                 'vacuna_dosis'      => $opcion('a97_vacuna_dengue_dosis'),
-                'vacuna_fecha'      => $fecha('a97_vacuna_dengue_fecha'),
-                'vacuna_nombre'     => $opcion('a97_vacuna_dengue_nombre'),
+                'vacuna_anio'       => $valor('a97_vacuna_dengue_anio'),
+                // Evolución (ítems 62-71 de la V.03) y tratamiento ambulatorio (PNP).
+                'lugar'             => $valor('a97_hospital_c_s'),
+                'uci'               => $valor('a97_ingreso_uci') === '1',
+                'fecha_uci'         => $fecha('a97_fecha_ingreso_uci'),
+                'fecha_alta_ficha'  => $fecha('a97_fecha_de_alta'),
+                'fallecido_relacionado' => $opcion('a97_fallecido_relacionado'),
+                'ambulatorio'       => $valor('a97_tratamiento_ambulatorio') === 'SI',
+                'fecha_alta_ambulatoria' => $fecha('a97_fecha_alta_ambulatoria'),
                 'es_hospitalizado'  => $c['hospitalizado'],
                 'fecha_hosp'        => $fecha('a97_fecha_de_hospitalizacion'),
                 'es_referido'       => $c['referido'],
@@ -448,5 +457,91 @@ class EstadisticaDengue
         usort($filas, fn($x, $y) => [$x['notificacion'], $x['establecimiento'], $x['id']] <=> [$y['notificacion'], $y['establecimiento'], $y['id']]);
 
         return $filas;
+    }
+
+    /** Días que se miran hacia atrás desde la fecha de corte del reporte diario. */
+    public const DIAS_REPORTE_DIARIO = 365;
+
+    /**
+     * Reporte diario para la Comandancia General (2026-12-23, pedido del Área
+     * de Epidemiología): efectivos y derechohabientes con dengue (sin
+     * particulares ni descartados) que a la fecha de corte están:
+     * - hospitalizados: ingresaron y no tienen alta (fecha de alta de la
+     *   ficha o de «Observaciones adicionales (PNP)», o condición de egreso
+     *   Alta / Retiro voluntario). Un referido sigue en la lista;
+     * - en tratamiento ambulatorio: lo marcó la IPRESS y no tiene alta de ese
+     *   tratamiento, o la tiene después del corte;
+     * - fallecidos: aparte, los del año de la fecha de corte.
+     * Mira las fichas notificadas en el último año hasta el corte.
+     *
+     * @return array{hospitalizados: list<array>, ambulatorios: list<array>, fallecidos: list<array>}
+     */
+    public static function diario(string $corte, array $filtros): array
+    {
+        $desde = (new \DateTimeImmutable($corte))->modify('-' . self::DIAS_REPORTE_DIARIO . ' days')->format('Y-m-d');
+        $filas = array_values(array_filter(
+            self::nominal($desde, $corte, $filtros),
+            fn($f) => !$f['es_descartado'] && $f['condicion_texto'] !== 'PARTICULAR'
+        ));
+        $hosp = self::datosHospitalizacion(array_map(fn($f) => (int) $f['id'], $filas));
+        $dias = fn(string $desdeFecha): ?int => $desdeFecha !== '' && $desdeFecha <= $corte
+            ? (int) (new \DateTimeImmutable($desdeFecha))->diff(new \DateTimeImmutable($corte))->days : null;
+
+        $resultado = ['hospitalizados' => [], 'ambulatorios' => [], 'fallecidos' => []];
+        foreach ($filas as $f) {
+            $h = $hosp[(int) $f['id']] ?? [];
+            $f['servicio'] = $h['servicio'] ?? '';
+            $f['cama'] = $h['cama'] ?? '';
+            $f['fecha_alta'] = $f['fecha_alta_ficha'] ?: ($h['fecha_alta'] ?? '');
+            $f['condicion_egreso'] = $h['condicion_egreso'] ?? '';
+            if ($f['es_fallecido']) {
+                $defuncion = $f['fecha_defuncion'] ?: $f['notificacion'];
+                if ($defuncion <= $corte && substr($defuncion, 0, 4) === substr($corte, 0, 4)) {
+                    $resultado['fallecidos'][] = $f;
+                }
+                continue;
+            }
+            $ingreso = $f['fecha_hosp'] ?: $f['notificacion'];
+            $conAlta = ($f['fecha_alta'] !== '' && $f['fecha_alta'] <= $corte)
+                || in_array($f['condicion_egreso'], ['ALTA', 'RETIRO_VOLUNTARIO'], true);
+            if ($f['es_hospitalizado'] && $ingreso <= $corte && !$conAlta) {
+                $f['dias'] = $dias($ingreso);
+                $f['situacion_txt'] = $f['es_referido'] || $f['condicion_egreso'] === 'REFERIDO' ? 'Referido' : 'Hospitalizado';
+                $resultado['hospitalizados'][] = $f;
+            } elseif ($f['ambulatorio'] && ($f['fecha_alta_ambulatoria'] === '' || $f['fecha_alta_ambulatoria'] > $corte)) {
+                $f['dias'] = $dias($f['inicio_sintomas'] ?: $f['notificacion']);
+                $resultado['ambulatorios'][] = $f;
+            }
+        }
+        $orden = fn($a, $b) => [$a['red'], $a['establecimiento'], $a['nombre']] <=> [$b['red'], $b['establecimiento'], $b['nombre']];
+        foreach ($resultado as &$lista) {
+            usort($lista, $orden);
+        }
+
+        return $resultado;
+    }
+
+    /** Servicio, cama, fecha de alta y condición de egreso del bloque común de hospitalización (caso.hosp_*). */
+    private static function datosHospitalizacion(array $ids): array
+    {
+        if (!$ids) {
+            return [];
+        }
+        $consulta = Database::conexion()->query(
+            'SELECT c.id, c.fecha_alta, c.hosp_condicion_egreso, c.hosp_cama, COALESCE(sh.nombre, c.hosp_servicio_otro) AS servicio
+               FROM caso c LEFT JOIN servicio_hospitalario sh ON sh.id = c.hosp_servicio_id
+              WHERE c.id IN (' . implode(',', array_map('intval', $ids)) . ')'
+        );
+        $datos = [];
+        foreach ($consulta as $fila) {
+            $datos[(int) $fila['id']] = [
+                'fecha_alta'       => (string) ($fila['fecha_alta'] ?? ''),
+                'condicion_egreso' => (string) ($fila['hosp_condicion_egreso'] ?? ''),
+                'cama'             => (string) ($fila['hosp_cama'] ?? ''),
+                'servicio'         => (string) ($fila['servicio'] ?? ''),
+            ];
+        }
+
+        return $datos;
     }
 }

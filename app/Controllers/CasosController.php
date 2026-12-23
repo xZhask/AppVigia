@@ -40,6 +40,9 @@ use Throwable;
 
 class CasosController extends Controller
 {
+    /** Años de vacunación de la ficha A97 (ítem 50 de la ficha V.03, 2026-12-23): hasta el año actual. */
+    private const CLAVES_ANIO_VACUNACION = ['a97_ano_vacunacion', 'a97_vacuna_dengue_anio', 'a97_otra_vacuna_arboviral_anio'];
+
     private const ROLES_REGISTRO = ['ADMIN', 'REGISTRADOR'];
     private const ROLES_CIERRE = ['ADMIN'];
     private const POR_PAGINA = 20;
@@ -2060,6 +2063,8 @@ class CasosController extends Controller
                         $erroresCampos[$campoId] = 'No puede ser menor que ' . $minimoNumero . '.';
                     } elseif ($maximoNumero !== null && (float) $valor > (float) $maximoNumero) {
                         $erroresCampos[$campoId] = 'No puede ser mayor que ' . $maximoNumero . '.';
+                    } elseif (in_array($campo['clave'], self::CLAVES_ANIO_VACUNACION, true) && (int) $valor > (int) date('Y')) {
+                        $erroresCampos[$campoId] = 'No puede ser posterior al año actual.';
                     } else {
                         $paraGuardar[$campoId] = $valor;
                     }
@@ -2070,8 +2075,6 @@ class CasosController extends Controller
                     $iso = $conHora ? fechaHoraIsoValida($valor) : fechaIsoValida($valor);
                     if (!$iso) {
                         $erroresCampos[$campoId] = $conHora ? 'Ingresa una fecha y hora válidas.' : 'Ingresa una fecha válida.';
-                    } elseif ($campo['clave'] === 'a97_vacuna_dengue_fecha' && $iso > date('Y-m-d')) {
-                        $erroresCampos[$campoId] = 'No puede ser posterior a hoy.';
                     } else {
                         $paraGuardar[$campoId] = $iso;
                     }

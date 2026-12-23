@@ -22,6 +22,7 @@ use App\Models\RedSalud;
 class EstadisticaDengueController extends Controller
 {
     private const REPORTE_NOMINAL = 'estadistica-dengue';
+    private const REPORTE_DIARIO = 'dengue-diario';
 
     public function index(): void
     {
@@ -144,8 +145,8 @@ class EstadisticaDengueController extends Controller
             ['titulo' => 'Sexo', 'grupo' => 'Paciente'], ['titulo' => 'Edad', 'grupo' => 'Paciente', 'tipo' => 'centro'], ['titulo' => 'Condición', 'grupo' => 'Paciente'],
             ['titulo' => 'Grado', 'grupo' => 'Paciente'], ['titulo' => 'Unidad', 'grupo' => 'Paciente', 'anchoMax' => 30],
             ['titulo' => 'Inicio de síntomas', 'tipo' => 'fecha'], ['titulo' => 'CIE-10', 'tipo' => 'centro'], ['titulo' => 'Tipo de dengue', 'anchoMax' => 26], ['titulo' => 'Clasificación'],
-            ['titulo' => 'Vacunado', 'grupo' => 'Vacuna contra el dengue', 'tipo' => 'centro'], ['titulo' => 'Dosis recibidas', 'grupo' => 'Vacuna contra el dengue', 'tipo' => 'centro'],
-            ['titulo' => 'Fecha de la última dosis', 'grupo' => 'Vacuna contra el dengue', 'tipo' => 'fecha'], ['titulo' => 'Vacuna aplicada', 'grupo' => 'Vacuna contra el dengue'],
+            ['titulo' => 'Vacunado', 'grupo' => 'Vacuna contra el dengue', 'tipo' => 'centro'], ['titulo' => 'Dosis', 'grupo' => 'Vacuna contra el dengue', 'tipo' => 'centro'],
+            ['titulo' => 'Año', 'grupo' => 'Vacuna contra el dengue', 'tipo' => 'centro'],
             ['titulo' => 'Hospitalizado', 'grupo' => 'Evolución', 'tipo' => 'centro'], ['titulo' => 'Fecha de hospitalización', 'grupo' => 'Evolución', 'tipo' => 'fecha'],
             ['titulo' => 'Referido', 'grupo' => 'Evolución', 'tipo' => 'centro'], ['titulo' => 'Fecha de referencia', 'grupo' => 'Evolución', 'tipo' => 'fecha'],
             ['titulo' => 'Hospital / C.S. de destino', 'grupo' => 'Evolución', 'anchoMax' => 30],
@@ -155,7 +156,7 @@ class EstadisticaDengueController extends Controller
             $f['codigo'], $f['notificacion'], $f['anio'], $f['semana'], $f['red'], nombreEnOracion($f['establecimiento']),
             $f['nombre'], $f['dni'], $f['cip'], $f['sexo_texto'], $f['edad'], $f['condicion_texto'], $f['grado'], $f['unidad'],
             $f['inicio_sintomas'] ?: null, $f['cie10'], $f['tipo'], $f['clasificacion_txt'],
-            $f['vacuna'], $f['vacuna_dosis'], $f['vacuna_fecha'] ?: null, $f['vacuna_nombre'],
+            $f['vacuna'], $f['vacuna_dosis'], $f['vacuna_anio'],
             $si($f['es_hospitalizado']), $f['fecha_hosp'] ?: null, $si($f['es_referido']), $f['fecha_referencia'] ?: null, $f['destino'],
             $si($f['es_fallecido']), $f['fecha_defuncion'] ?: null,
         ], $filas);
@@ -171,6 +172,151 @@ class EstadisticaDengueController extends Controller
             ->tabla($columnas, $datos, ['congelar' => true, 'filtro' => true, 'vacio' => 'Sin fichas de dengue en el periodo'])
             ->descargar('base_dengue_' . $filtros['desde'] . '_' . $filtros['hasta']);
         exit;
+    }
+
+    /**
+     * Reporte diario de dengue para la Comandancia General (2026-12-23):
+     * hospitalizados, en tratamiento ambulatorio y fallecidos a una fecha de
+     * corte, con nombres. ?imprimir=1 es la versión para imprimir o guardar en
+     * PDF: queda registrada como descarga. Ver EstadisticaDengue::diario().
+     */
+    public function diario(): void
+    {
+        Auth::exigirRol('ADMIN', 'ESTADISTICA');
+        $filtros = $this->filtrosDiario($_GET);
+        $imprimir = ($_GET['imprimir'] ?? '') === '1';
+        $listas = EstadisticaDengue::diario($filtros['corte'], $filtros);
+        if ($imprimir) {
+            DescargaNominal::registrar((int) Auth::usuario()['id'], self::REPORTE_DIARIO, 'PDF · ' . $this->detalleDiario($filtros), array_sum(array_map('count', $listas)));
+        }
+
+        $this->vista('estadistica-dengue/diario', [
+            'tituloVista' => 'Reporte diario de dengue',
+            'rutaActual'  => 'estadistica-dengue',
+            'vistaAncha'  => true,
+            'filtros'     => $filtros,
+            'listas'      => $listas,
+            'imprimir'    => $imprimir,
+            'encabezado'  => $this->encabezadoDiario($filtros),
+            'redes'       => RedSalud::ordenadas(),
+            'descargas'   => Auth::tieneRol('ADMIN') ? DescargaNominal::recientes(self::REPORTE_DIARIO, 10) : [],
+        ]);
+    }
+
+    /** Excel del reporte diario: resumen y una hoja por bloque. Queda registrado. */
+    public function exportarDiario(): void
+    {
+        Auth::exigirRol('ADMIN', 'ESTADISTICA');
+        $filtros = $this->filtrosDiario($_GET);
+        $listas = EstadisticaDengue::diario($filtros['corte'], $filtros);
+        DescargaNominal::registrar((int) Auth::usuario()['id'], self::REPORTE_DIARIO, 'Excel · ' . $this->detalleDiario($filtros), array_sum(array_map('count', $listas)));
+
+        $encabezado = $this->encabezadoDiario($filtros);
+        $libro = (new LibroXlsx('Reporte diario de dengue', (string) (Auth::usuario()['nombre'] ?? '')))
+            ->hoja('Resumen')
+            ->titulo('REPORTE DIARIO DE DENGUE: HOSPITALIZADOS Y TRATAMIENTO AMBULATORIO')
+            ->datos($encabezado, 3)
+            ->nota(self::NOTA_DIARIO)
+            ->tabla(
+                [['titulo' => 'Situación', 'anchoMax' => 40], ['titulo' => 'Personas', 'tipo' => 'entero']],
+                [['Hospitalizados', count($listas['hospitalizados'])], ['En tratamiento ambulatorio', count($listas['ambulatorios'])],
+                 ['Fallecidos en ' . substr($filtros['corte'], 0, 4) . ' (aparte)', count($listas['fallecidos'])]]
+            )
+            ->seccion('Por macrorregión / red')
+            ->tabla(
+                [['titulo' => 'Macrorregión / red', 'anchoMax' => 30], ['titulo' => 'Hospitalizados', 'tipo' => 'entero'], ['titulo' => 'Ambulatorios', 'tipo' => 'entero'], ['titulo' => 'Fallecidos', 'tipo' => 'entero']],
+                array_map(fn($r) => [$r['red'], $r['hospitalizados'], $r['ambulatorios'], $r['fallecidos']], self::porRed($listas)),
+                ['vacio' => 'Sin casos a la fecha de corte']
+            );
+
+        $comunes = [
+            ['titulo' => 'N.°', 'tipo' => 'entero'], ['titulo' => 'Macrorregión / red', 'anchoMax' => 24], ['titulo' => 'Establecimiento', 'anchoMax' => 36],
+            ['titulo' => 'Apellidos y nombres', 'grupo' => 'Paciente', 'anchoMax' => 38], ['titulo' => 'DNI', 'grupo' => 'Paciente'], ['titulo' => 'CIP', 'grupo' => 'Paciente'],
+            ['titulo' => 'Grado', 'grupo' => 'Paciente'], ['titulo' => 'Condición', 'grupo' => 'Paciente', 'anchoMax' => 24], ['titulo' => 'Edad', 'grupo' => 'Paciente', 'tipo' => 'centro'],
+            ['titulo' => 'Sexo', 'grupo' => 'Paciente'], ['titulo' => 'Unidad', 'grupo' => 'Paciente', 'anchoMax' => 30],
+            ['titulo' => 'CIE-10', 'tipo' => 'centro'], ['titulo' => 'Tipo de dengue', 'anchoMax' => 26], ['titulo' => 'Clasificación'],
+            ['titulo' => 'Inicio de síntomas', 'tipo' => 'fecha'], ['titulo' => 'Notificación', 'tipo' => 'fecha'],
+        ];
+        $comun = fn(array $f, int $i): array => [
+            $i + 1, $f['red'], nombreEnOracion($f['establecimiento']), $f['nombre'], $f['dni'], $f['cip'], $f['grado'], self::condicionDiario($f),
+            $f['edad'], $f['sexo_texto'], $f['unidad'], $f['cie10'], $f['tipo'], $f['clasificacion_txt'], $f['inicio_sintomas'] ?: null, $f['notificacion'] ?: null,
+        ];
+        $libro->hoja('Hospitalizados')->titulo('HOSPITALIZADOS POR DENGUE')->datos($encabezado, 3)
+            ->tabla(array_merge($comunes, [
+                ['titulo' => 'Fecha de hospitalización', 'grupo' => 'Hospitalización', 'tipo' => 'fecha'], ['titulo' => 'Días', 'grupo' => 'Hospitalización', 'tipo' => 'entero'],
+                ['titulo' => 'Lugar', 'grupo' => 'Hospitalización', 'anchoMax' => 30], ['titulo' => 'Servicio', 'grupo' => 'Hospitalización', 'anchoMax' => 24],
+                ['titulo' => 'Cama', 'grupo' => 'Hospitalización'], ['titulo' => 'UCI', 'grupo' => 'Hospitalización', 'tipo' => 'centro'],
+                ['titulo' => 'Ingreso a UCI', 'grupo' => 'Hospitalización', 'tipo' => 'fecha'], ['titulo' => 'Situación', 'grupo' => 'Hospitalización'],
+            ]), array_map(fn($f, $i) => array_merge($comun($f, $i), [
+                $f['fecha_hosp'] ?: null, $f['dias'], $f['lugar'], $f['servicio'], $f['cama'], $f['uci'] ? 'SI' : 'NO', $f['fecha_uci'] ?: null, $f['situacion_txt'],
+            ]), $listas['hospitalizados'], array_keys($listas['hospitalizados'])), ['congelar' => true, 'filtro' => true, 'vacio' => 'Ningún hospitalizado a la fecha de corte']);
+        $libro->hoja('Ambulatorios')->titulo('EN TRATAMIENTO AMBULATORIO POR DENGUE')->datos($encabezado, 3)
+            ->tabla(array_merge($comunes, [['titulo' => 'Días desde el inicio de síntomas', 'tipo' => 'entero']]),
+                array_map(fn($f, $i) => array_merge($comun($f, $i), [$f['dias']]), $listas['ambulatorios'], array_keys($listas['ambulatorios'])),
+                ['congelar' => true, 'filtro' => true, 'vacio' => 'Ninguno en tratamiento ambulatorio a la fecha de corte']);
+        $libro->hoja('Fallecidos')->titulo('FALLECIDOS POR DENGUE EN ' . substr($filtros['corte'], 0, 4))->datos($encabezado, 3)
+            ->tabla(array_merge($comunes, [['titulo' => 'Fecha de defunción', 'tipo' => 'fecha'], ['titulo' => 'Relacionado a la arbovirosis', 'tipo' => 'centro'], ['titulo' => 'Lugar', 'anchoMax' => 30]]),
+                array_map(fn($f, $i) => array_merge($comun($f, $i), [$f['fecha_defuncion'] ?: null, $f['fallecido_relacionado'], $f['lugar']]), $listas['fallecidos'], array_keys($listas['fallecidos'])),
+                ['congelar' => true, 'filtro' => true, 'vacio' => 'Ningún fallecido en el año']);
+
+        $libro->descargar('dengue_diario_' . $filtros['corte']);
+        exit;
+    }
+
+    public const NOTA_DIARIO = 'Efectivos y derechohabientes con dengue (A97.0, A97.1, A97.2) de todas las IPRESS; sin particulares ni descartados. '
+        . 'Hospitalizados: con ingreso y sin alta a la fecha de corte (los referidos siguen en la lista). '
+        . 'Ambulatorios: la IPRESS marcó tratamiento ambulatorio y no registró su alta. '
+        . 'Datos personales y de salud (Ley 29733): uso exclusivo del reporte a la Comandancia General PNP.';
+
+    /** «TITULAR · ACTIVIDAD», «FAMILIAR», «ALUMNO», «CADETE»… */
+    public static function condicionDiario(array $f): string
+    {
+        $situacion = (string) ($f['situacion_pnp'] ?? '');
+
+        return $f['condicion_texto'] . ($situacion !== '' && $situacion !== 'NO APLICA' ? ' · ' . $situacion : '');
+    }
+
+    /** Totales por macrorregión / red de los tres bloques. */
+    public static function porRed(array $listas): array
+    {
+        $redes = [];
+        foreach (['hospitalizados', 'ambulatorios', 'fallecidos'] as $bloque) {
+            foreach ($listas[$bloque] as $f) {
+                $red = $f['red'] !== '' ? $f['red'] : 'Sin macrorregión / red';
+                $redes[$red] ??= ['red' => $red, 'hospitalizados' => 0, 'ambulatorios' => 0, 'fallecidos' => 0];
+                $redes[$red][$bloque]++;
+            }
+        }
+        ksort($redes);
+
+        return array_values($redes);
+    }
+
+    private function filtrosDiario(array $get): array
+    {
+        $hoy = date('Y-m-d');
+        $corte = fechaIsoValida(is_string($get['corte'] ?? null) ? $get['corte'] : '') ?? $hoy;
+        $redId = is_string($get['red'] ?? null) && ctype_digit($get['red']) ? (int) $get['red'] : null;
+
+        return ['corte' => min($corte, $hoy), 'red_id' => $redId, 'establecimiento_id' => null];
+    }
+
+    private function encabezadoDiario(array $filtros): array
+    {
+        $red = $filtros['red_id'] ? RedSalud::buscar($filtros['red_id']) : null;
+
+        return [
+            'Fecha de corte' => fechaIsoADmy($filtros['corte']),
+            'Macrorregión / red' => $red['nombre'] ?? 'Todas',
+            'Generado' => date('d/m/Y H:i'),
+        ];
+    }
+
+    private function detalleDiario(array $filtros): string
+    {
+        $e = $this->encabezadoDiario($filtros);
+
+        return 'Corte: ' . $e['Fecha de corte'] . ' · Macrorregión / red: ' . $e['Macrorregión / red'];
     }
 
     /** «Sin casos de dengue» (POST, recuadro del Panel): un día en plazo, con atención y sin fichas de dengue. */
