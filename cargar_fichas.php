@@ -258,6 +258,11 @@ const NUCLEO_AJUSTES_VALIDOS = [
     // hosp_servicio_otro, hosp_cama) y, con "fecha_ingreso", la fecha de
     // ingreso (caso.hosp_fecha_ingreso; las fichas MINSA ya traen la suya).
     'hospitalizacion' => 'hospitalizacion',
+    // A97, 2026-12-23: lista de claves FECHA de la ficha que dan
+    // caso.fecha_alta, en orden de preferencia (alta de la hospitalización o
+    // del tratamiento ambulatorio). Con ella no se pinta «Fecha de alta» en
+    // «Observaciones adicionales (PNP)» (ver clavesFechaAlta()).
+    'fecha_alta_desde' => 'clave_fecha',
 ];
 
 // Campos del núcleo cuya etiqueta una ficha puede cambiar con

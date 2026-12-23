@@ -976,6 +976,23 @@ function hospitalizacionDeFicha(array $enfermedad): ?array
 }
 
 /**
+ * nucleo_ajustes.fecha_alta_desde (A97, 2026-12-23): campos FECHA de la ficha
+ * que dan la fecha de alta, en orden de preferencia (A97: alta de la
+ * hospitalización y, si no, del tratamiento ambulatorio). Con él no se pide
+ * «Fecha de alta» en «Observaciones adicionales (PNP)»: caso.fecha_alta se
+ * copia del primero con dato (CasosController::fechaAltaDesdeFicha), así la
+ * sábana y el registro individual la siguen leyendo de caso.fecha_alta.
+ *
+ * @return string[]
+ */
+function clavesFechaAlta(array $enfermedad): array
+{
+    $claves = nucleoAjuste($enfermedad, 'fecha_alta_desde');
+
+    return is_array($claves) ? array_values(array_filter($claves, 'is_string')) : [];
+}
+
+/**
  * Condición de egreso común del bloque de hospitalización (2026-12-17,
  * caso.hosp_condicion_egreso), para las fichas que no la traen. "Fallecido"
  * no va: la defunción la marca la ficha (caso.fallecido) y la sábana la toma

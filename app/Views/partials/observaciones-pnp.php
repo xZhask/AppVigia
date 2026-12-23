@@ -36,7 +36,9 @@ $esEfectivo = in_array($condicionPaciente ?? '', ['EFECTIVO', 'EN_FORMACION'], t
           </div>
           <?php $entregaActual = (string) ($valoresFijos['resultado_entrega'] ?? ''); $errorEntrega = $erroresFijos['resultado_entrega'] ?? null; ?>
           <div class="fields thirds">
+            <?php if (!clavesFechaAlta($enfermedad ?? [])): // A97: la fecha de alta sale de la ficha (nucleo_ajustes.fecha_alta_desde). ?>
             <?php $fechaPnp('fecha_alta', 'Fecha de alta', false); ?>
+            <?php endif; ?>
             <div class="field">
               <label class="fl">Entrega del resultado de laboratorio</label>
               <div class="control <?= $errorEntrega ? 'err' : '' ?>">

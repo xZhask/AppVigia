@@ -40,8 +40,8 @@ use Throwable;
 
 class CasosController extends Controller
 {
-    /** Años de vacunación de la ficha A97 (ítem 50 de la ficha V.03, 2026-12-23): hasta el año actual. */
-    private const CLAVES_ANIO_VACUNACION = ['a97_ano_vacunacion', 'a97_vacuna_dengue_anio', 'a97_otra_vacuna_arboviral_anio'];
+    /** Años de la ficha A97 (dengue anterior y vacunas, ítems 49 y 51 de la ficha V.03, 2026-12-23): hasta el año actual. */
+    private const CLAVES_ANIO_VACUNACION = ['a97_ano_dengue_anterior', 'a97_ano_vacunacion', 'a97_vacuna_dengue_anio', 'a97_otra_vacuna_arboviral_anio'];
 
     private const ROLES_REGISTRO = ['ADMIN', 'REGISTRADOR'];
     private const ROLES_CIERRE = ['ADMIN'];
@@ -661,6 +661,7 @@ class CasosController extends Controller
         // La fecha de nacimiento del núcleo va para las reglas
         // "comparar_fechas"/"maximo_dias_entre" (P96).
         [$valoresCampos, $erroresCampos, $paraGuardar] = $this->validarCamposDinamicos($enfermedadId, $this->valoresNucleoParaReglas($valoresFijos, $fechaNacIso));
+        $observacionesPnp = $this->fechaAltaDesdeFicha($enfermedad, $paraGuardar, $observacionesPnp);
         $erroresCampos = $this->errorCie10ConFicha($enfermedad, $valoresCampos, $erroresCampos);
         $erroresCampos = $this->errorDiagnosticoSinVigilancia($enfermedad, $valoresCampos, $erroresCampos);
         $erroresCampos = $this->errorNeumoniaGraveSinDato($enfermedad, $valoresCampos, $erroresCampos, $fechaNacIso, $fechaNotifIso ?: null, $valoresFijos);
@@ -1442,6 +1443,7 @@ class CasosController extends Controller
         [$observacionesPnp, $erroresObservacionesPnp] = $this->leerObservacionesPnp($enfermedad, $valoresFijos, (string) ($datosPnp['datos']['condicion'] ?? ''));
         $erroresFijos += $erroresObservacionesPnp;
         [$valoresCampos, $erroresCampos, $paraGuardar] = $this->validarCamposDinamicos($enfermedadId, $this->valoresNucleoParaReglas($valoresFijos, $fechaNacIso));
+        $observacionesPnp = $this->fechaAltaDesdeFicha($enfermedad, $paraGuardar, $observacionesPnp);
         $erroresCampos = $this->errorCie10ConFicha($enfermedad, $valoresCampos, $erroresCampos);
         $erroresCampos = $this->errorDiagnosticoSinVigilancia($enfermedad, $valoresCampos, $erroresCampos);
         $erroresCampos = $this->errorNeumoniaGraveSinDato($enfermedad, $valoresCampos, $erroresCampos, $fechaNacIso, $fechaNotifIso ?: null, $valoresFijos);
@@ -2366,6 +2368,32 @@ class CasosController extends Controller
      *
      * @return array{0: array, 1: array<string, string>}
      */
+    /**
+     * nucleo_ajustes.fecha_alta_desde (A97, 2026-12-23): caso.fecha_alta se
+     * copia del primer campo de la ficha con fecha (ver clavesFechaAlta()).
+     */
+    private function fechaAltaDesdeFicha(array $enfermedad, array $paraGuardar, array $observacionesPnp): array
+    {
+        $claves = clavesFechaAlta($enfermedad);
+        if (!$claves || nucleoOmitido($enfermedad, 'observaciones_pnp')) {
+            return $observacionesPnp;
+        }
+        $idPorClave = [];
+        foreach (CampoDef::porEnfermedad((int) $enfermedad['id']) as $campoId => $campo) {
+            $idPorClave[$campo['clave']] = (int) $campoId;
+        }
+        $observacionesPnp['fecha_alta'] = null;
+        foreach ($claves as $clave) {
+            $fecha = fechaIsoValida((string) ($paraGuardar[$idPorClave[$clave] ?? 0] ?? ''));
+            if ($fecha) {
+                $observacionesPnp['fecha_alta'] = $fecha;
+                break;
+            }
+        }
+
+        return $observacionesPnp;
+    }
+
     private function leerObservacionesPnp(array $enfermedad, array $valoresFijos, string $condicion): array
     {
         if (nucleoOmitido($enfermedad, 'observaciones_pnp')) {

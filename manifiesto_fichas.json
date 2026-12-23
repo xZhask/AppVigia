@@ -55,10 +55,6 @@
       "_observaciones_tablas_hija": "Activadas en la recarga de A97 (Enfermedad/evento a notificar, 2026-08-12): el stub previo a esta ficha las tenía en 0. El PDF trae examenes de laboratorio (seccion VI) y un antecedente de viaje/lugar de estadia en las ultimas 2 semanas (seccion IV, repetible). caso_vacuna se activó por error en esa misma recarga (interpretando la pregunta 33-34 \"Recibió vacuna antiamarílica/Año de vacunación\" como si pidiera una tabla repetible) -- corregido 2026-08-14 (hallazgo del usuario): esas 2 preguntas ya eran campo_def simples en \"Antecedentes epidemiológicos\" desde el inicio, el PDF no trae ninguna tabla de vacunas para A97 (a diferencia de B26/A37.0). caso_vacuna -> false.",
       "_nota_laboratorio": "2026-08-14 (pedido del usuario, jerarquía/dependencias explícitas): caso_muestra (tabla genérica repetible, con el filtro de tipo_prueba de _nota_tipo_prueba original) se DESACTIVÓ para A97 y se reemplazó por una sección 'Laboratorio' propia (campo_def) con las 8 pruebas nombradas del PDF (ítem 41) como filas fijas de un MATRIZ -- así queda en su posición real (después de 'Cuadro clínico', antes de 'Evolución de casos graves y egreso', igual que en el PDF V->VI->VII) en vez de en la tarjeta genérica de Laboratorio, que siempre se renderiza al final. Ver a97_pruebas_de_laboratorio más abajo.",
       "nucleo_omitidos": [
-        "referencia_localizar",
-        "pueblo_etnico",
-        "nacionalidad",
-        "etnia",
         "nombre_tutor",
         "celular_tutor",
         "clasificacion"
@@ -186,6 +182,20 @@
           },
           "fecha_ingreso_desde": "a97_fecha_de_hospitalizacion",
           "fecha_egreso_desde": "a97_fecha_de_alta"
+        },
+        "fecha_alta_desde": [
+          "a97_fecha_de_alta",
+          "a97_fecha_alta_ambulatoria"
+        ],
+        "etiquetas": {
+          "tipo_zona": "Procedencia"
+        },
+        "investigador": {
+          "campos": {
+            "nombre": "Nombre del responsable que llenó la ficha",
+            "cargo": true,
+            "telefono": "Celular"
+          }
         }
       },
       "secciones": [
@@ -247,10 +257,17 @@
           "orden": 3,
           "campos": [
             {
+              "clave": "a97_eess_mas_cercano",
+              "etiqueta": "Establecimiento de salud más cercano a la zona de residencia",
+              "tipo": "TEXTO",
+              "orden": 1,
+              "_nota": "Ítem 36.1 de la V.03 (bloque de dirección del paciente; el núcleo no tiene dónde ponerlo)."
+            },
+            {
               "clave": "a97_caso_autoctono",
               "etiqueta": "Caso autóctono",
               "tipo": "SELECT",
-              "orden": 1,
+              "orden": 2,
               "opciones": [
                 "Sí",
                 "No",
@@ -261,7 +278,7 @@
               "clave": "a97_caso_importado",
               "etiqueta": "Caso importado",
               "tipo": "SELECT",
-              "orden": 2,
+              "orden": 3,
               "opciones": [
                 "Nacional",
                 "Internacional"
@@ -273,7 +290,7 @@
               "clave": "a97_tuvo_dengue_anteriormente",
               "etiqueta": "¿Tuvo dengue anteriormente?",
               "tipo": "SELECT",
-              "orden": 3,
+              "orden": 4,
               "opciones": [
                 "Sí",
                 "No",
@@ -284,15 +301,16 @@
               "clave": "a97_ano_dengue_anterior",
               "etiqueta": "Año (dengue anterior)",
               "tipo": "NUMERO",
-              "orden": 4,
+              "orden": 5,
               "depende_de": "¿Tuvo dengue anteriormente?",
-              "valor_activador": "SI"
+              "valor_activador": "SI",
+              "minimo": 1950
             },
             {
               "clave": "a97_tiene_comorbilidad",
               "etiqueta": "¿Tiene comorbilidad?",
               "tipo": "SELECT",
-              "orden": 5,
+              "orden": 6,
               "opciones": [
                 "Sí",
                 "No",
@@ -300,12 +318,38 @@
               ]
             },
             {
-              "clave": "a97_comorbilidad_cual",
-              "etiqueta": "Comorbilidad (cuál)",
-              "tipo": "TEXTO",
-              "orden": 6,
+              "clave": "a97_comorbilidades",
+              "etiqueta": "¿Cuál comorbilidad?",
+              "tipo": "MULTISELECT",
+              "opciones": [
+                "Hipertensión arterial",
+                "Obesidad",
+                "Diabetes",
+                "Otros"
+              ],
+              "orden": 7,
               "depende_de": "¿Tiene comorbilidad?",
-              "valor_activador": "SI"
+              "valor_activador": "SI",
+              "_nota": "Ítem 53 de la V.03. Las fichas anteriores con texto libre pasan a «Otros» con ese texto."
+            },
+            {
+              "clave": "a97_comorbilidad_cual",
+              "etiqueta": "Otras comorbilidades (especificar)",
+              "tipo": "TEXTO",
+              "orden": 8,
+              "depende_de": "¿Cuál comorbilidad?",
+              "valor_activador": "OTROS"
+            },
+            {
+              "clave": "a97_acudio_otro_eess",
+              "etiqueta": "¿Antes de acudir a este establecimiento, acudió a otro?",
+              "tipo": "SELECT",
+              "opciones": [
+                "Sí",
+                "No"
+              ],
+              "orden": 9,
+              "_nota": "Ítem 54 de la V.03."
             }
           ]
         },
@@ -446,34 +490,56 @@
               "orden": 3
             },
             {
+              "clave": "a97_fecha_evaluacion_medica",
+              "etiqueta": "Fecha de evaluación médica",
+              "tipo": "FECHA",
+              "orden": 4,
+              "_nota": "Ítem 58 de la V.03."
+            },
+            {
+              "clave": "a97_fiebre_7_dias",
+              "etiqueta": "Fiebre ≤ 7 días de evolución",
+              "tipo": "SELECT",
+              "opciones": [
+                "Sí",
+                "No"
+              ],
+              "orden": 5
+            },
+            {
               "clave": "a97_temperatura_c",
-              "etiqueta": "Temperatura (°C)",
+              "etiqueta": "Temperatura actual (°C)",
               "tipo": "NUMERO",
               "decimales": true,
-              "orden": 4
+              "orden": 6
             },
             {
               "clave": "a97_signos_y_sintomas_frecuentes",
               "etiqueta": "Signos y síntomas frecuentes",
               "tipo": "MULTISELECT",
-              "orden": 5,
+              "orden": 7,
               "opciones": [
                 "Artralgias",
                 "Mialgias",
                 "Cefalea",
                 "Dolor ocular o retroocular",
                 "Dolor lumbar",
+                "Náuseas",
+                "Vómitos",
                 "Rash/exantema",
+                "Prurito o escozor",
                 "Conjuntivitis no purulenta (ojos rojos)",
-                "Náuseas/vómitos",
+                "Fotofobia",
+                "Edema articular",
                 "Otros"
-              ]
+              ],
+              "_nota": "Ítem 59 de la V.03: Náuseas y Vómitos por separado (antes «Náuseas/vómitos»; el SQL marca las dos), más Prurito, Fotofobia y Edema articular."
             },
             {
               "clave": "a97_artralgias_localizacion",
               "etiqueta": "Localización de artralgias",
               "tipo": "MULTISELECT",
-              "orden": 6,
+              "orden": 8,
               "opciones": [
                 "Manos",
                 "Pies"
@@ -482,10 +548,31 @@
               "valor_activador": "ARTRALGIAS"
             },
             {
+              "clave": "a97_cefalea_intensidad",
+              "etiqueta": "Intensidad de la cefalea",
+              "tipo": "SELECT",
+              "opciones": [
+                "Leve",
+                "Moderada",
+                "Severa"
+              ],
+              "orden": 9,
+              "depende_de": "Signos y síntomas frecuentes",
+              "valor_activador": "CEFALEA"
+            },
+            {
+              "clave": "a97_fecha_inicio_rash",
+              "etiqueta": "Fecha de inicio del rash",
+              "tipo": "FECHA",
+              "orden": 10,
+              "depende_de": "Signos y síntomas frecuentes",
+              "valor_activador": "RASH_EXANTEMA"
+            },
+            {
               "clave": "a97_otros_sintomas_especificar",
               "etiqueta": "Otros síntomas (especificar)",
               "tipo": "TEXTO",
-              "orden": 7,
+              "orden": 11,
               "depende_de": "Signos y síntomas frecuentes",
               "valor_activador": "OTROS"
             },
@@ -493,38 +580,43 @@
               "clave": "a97_signos_de_alarma",
               "etiqueta": "Signos de alarma",
               "tipo": "MULTISELECT",
-              "orden": 8,
+              "orden": 12,
               "opciones": [
                 "Dolor abdominal intenso y continuo",
-                "Dolor torácico o disnea",
-                "Derrame seroso (ascitis o derrame pleural o pericárdico)",
                 "Vómitos persistentes",
-                "Disminución brusca de la temperatura o hipotermia",
-                "Disminución de la diuresis",
-                "Hepatomegalia",
-                "Ictericia",
-                "Estado mental alterado (somnolencia, inquietud, irritabilidad o convulsión)",
-                "Incremento del hematocrito"
-              ]
+                "Sangrado de mucosas o piel o ambas",
+                "Estado mental alterado (letargo, inquietud, irritabilidad)",
+                "Derrame seroso al examen clínico y/o por estudio de imágenes (ascitis o derrame pleural o pericárdico)",
+                "Lipotimia",
+                "Hepatomegalia mayor de 2 cm",
+                "Incremento del hematocrito",
+                "Disminución de la diuresis (disminución del volumen urinario)",
+                "Dificultad para caminar",
+                "Dolor de tórax",
+                "Ictericia"
+              ],
+              "_nota": "Lista de la V.03. Equivalencias aplicadas a las fichas anteriores: Dolor torácico o disnea → Dolor de tórax; Derrame seroso, Hepatomegalia, Disminución de la diuresis y Estado mental alterado → su texto nuevo. «Disminución brusca de la temperatura o hipotermia» ya no está en la ficha: el valor queda guardado hasta que se edite la ficha."
             },
             {
               "clave": "a97_signos_de_gravedad",
               "etiqueta": "Signos de gravedad",
               "tipo": "MULTISELECT",
-              "orden": 9,
+              "orden": 13,
               "opciones": [
                 "Pulso débil e indetectable",
                 "Extremidades frías o cianóticas",
                 "Diferencial de Presión Arterial ≤20 mmHg",
+                "Síndrome de dificultad respiratoria (por extravasación importante de plasma)",
                 "Compromiso grave de órganos",
-                "Sangrado grave"
+                "Sangrado grave",
+                "Presentaciones clínicas o trastornos neurológicos"
               ]
             },
             {
               "clave": "a97_compromiso_grave_de_organos_especificar",
               "etiqueta": "Compromiso grave de órganos (especificar)",
               "tipo": "TEXTO",
-              "orden": 10,
+              "orden": 14,
               "depende_de": "Signos de gravedad",
               "valor_activador": "COMPROMISO_GRAVE_DE_ORGANOS"
             },
@@ -532,27 +624,55 @@
               "clave": "a97_sangrado_grave_especificar",
               "etiqueta": "Sangrado grave (especificar)",
               "tipo": "TEXTO",
-              "orden": 11,
+              "orden": 15,
               "depende_de": "Signos de gravedad",
               "valor_activador": "SANGRADO_GRAVE"
+            },
+            {
+              "clave": "a97_trastornos_neurologicos_especificar",
+              "etiqueta": "Presentaciones clínicas o trastornos neurológicos (especificar)",
+              "tipo": "TEXTO",
+              "orden": 16,
+              "depende_de": "Signos de gravedad",
+              "valor_activador": "PRESENTACIONES_CLINICAS_O_TRASTORNOS_NEUROLOGICOS"
+            },
+            {
+              "clave": "a97_otras_complicaciones_graves",
+              "etiqueta": "Otras complicaciones graves",
+              "tipo": "TEXTO",
+              "orden": 17
             },
             {
               "clave": "a97_escala_de_glasgow_apertura_ocular",
               "etiqueta": "Escala de Glasgow: apertura ocular",
               "tipo": "NUMERO",
-              "orden": 12
+              "orden": 18,
+              "minimo": 1,
+              "maximo": 4
             },
             {
               "clave": "a97_escala_de_glasgow_respuesta_motora",
               "etiqueta": "Escala de Glasgow: respuesta motora",
               "tipo": "NUMERO",
-              "orden": 13
+              "orden": 19,
+              "minimo": 1,
+              "maximo": 6
             },
             {
               "clave": "a97_escala_de_glasgow_respuesta_verbal",
               "etiqueta": "Escala de Glasgow: respuesta verbal",
               "tipo": "NUMERO",
-              "orden": 14
+              "orden": 20,
+              "minimo": 1,
+              "maximo": 5
+            },
+            {
+              "clave": "a97_escala_de_glasgow_puntuacion",
+              "etiqueta": "Escala de Glasgow: puntuación final",
+              "tipo": "NUMERO",
+              "minimo": 3,
+              "maximo": 15,
+              "orden": 21
             }
           ]
         },
@@ -567,14 +687,12 @@
               "tipo": "MATRIZ",
               "orden": 1,
               "filas": [
-                "ELISA NS1-Dengue",
-                "Aislamiento viral",
-                "qRT-PCR Suero",
-                "qRT-PCR Orina",
+                "ELISA NS1 dengue",
+                "Prueba molecular suero",
+                "Prueba molecular orina",
                 "ELISA IgM (1.ª muestra)",
                 "ELISA IgM (2.ª muestra)",
-                "Otros",
-                "Muestra de tejido para inmunohistoquímica"
+                "Otros"
               ],
               "columnas": [
                 "NO REALIZADO",
@@ -582,7 +700,8 @@
                 "NEGATIVO",
                 "Fecha de resultado"
               ],
-              "_nota_gate": "matriz.php gatea 'Fecha de resultado' por fila: habilitada solo con Positivo/Negativo, deshabilitada con 'No realizado' o sin marcar (fallback nuevo del motor para MATRIZ con una columna \"negativa\" explícita que no sea \"SI\" -- ver comentario en campos/matriz.php -- cero impacto en los demás MATRIZ del sistema, todos auditados). 2026-08-14 (pedido del usuario, tras ver que Positivo/Negativo sin tercera opción no permitía declarar explícitamente que una prueba no se realizó)."
+              "_nota_gate": "matriz.php gatea 'Fecha de resultado' por fila: habilitada solo con Positivo/Negativo, deshabilitada con 'No realizado' o sin marcar (fallback nuevo del motor para MATRIZ con una columna \"negativa\" explícita que no sea \"SI\" -- ver comentario en campos/matriz.php -- cero impacto en los demás MATRIZ del sistema, todos auditados). 2026-08-14 (pedido del usuario, tras ver que Positivo/Negativo sin tercera opción no permitía declarar explícitamente que una prueba no se realizó).",
+              "_nota_v03": "Ítem 60 de la V.03: sin Aislamiento viral ni inmunohistoquímica; qRT-PCR pasa a «Prueba molecular». El SQL reordena las filas guardadas; un aislamiento o una inmunohistoquímica con resultado pasa a «Otros» si esa fila estaba libre."
             },
             {
               "clave": "a97_otros_prueba_especificar",
@@ -590,6 +709,13 @@
               "tipo": "TEXTO",
               "orden": 2,
               "_nota": "PDF ítem 41.g \"Otros:.....\". Simplificación consciente: no gateado a que la fila 'Otros' tenga resultado -- el motor depende_de no soporta hoy leer una fila específica de un MATRIZ como padre (sólo MULTISELECT/SELECT/BOOLEANO de valor plano). Queda siempre visible, justo debajo de la tabla."
+            },
+            {
+              "clave": "a97_resultado_serotipo",
+              "etiqueta": "Resultado de serotipo",
+              "tipo": "TEXTO",
+              "orden": 3,
+              "_nota": "Ítem 61 de la V.03."
             }
           ]
         },
@@ -723,7 +849,7 @@
                 "Descartado"
               ],
               "depende_de": "Enfermedad / evento a notificar",
-              "valor_activador": "DENGUE_SIN_SIGNOS_DE_ALARMA_CIE_10_A97_0,DENGUE_CON_SIGNOS_DE_ALARMA_CIE_10_A97_1,DENGUE_GRAVE_CIE_10_A97_2,CHIKUNGUNYA_CIE_10_A92_0,CHIKUNGUNYA_GRAVE_CIE_10_A92_G,MAYARO_CIE_10_A92_8,OROPOUCHE_CIE_10_A93_0"
+              "valor_activador": "DENGUE_SIN_SIGNOS_DE_ALARMA_CIE_10_A97_0,DENGUE_CON_SIGNOS_DE_ALARMA_CIE_10_A97_1,DENGUE_GRAVE_CIE_10_A97_2,CHIKUNGUNYA_CIE_10_A92_0,CHIKUNGUNYA_GRAVE_CIE_10_A92_G,MAYARO_CIE_10_A92_8,OROPOUCHE_CIE_10_A93_0,ZIKA_CIE_10_A92_5"
             },
             {
               "clave": "a97_clasificacion_zika",
@@ -736,7 +862,8 @@
                 "Descartado"
               ],
               "depende_de": "Enfermedad / evento a notificar",
-              "valor_activador": "ZIKA_CIE_10_A92_5,ZIKA_EN_GESTANTES_CIE_10_U06_G,RECIEN_NACIDO_EXPUESTO_A_ZIKA_CIE_10_U06_E,SINDROME_CONGENITO_ASOCIADO_A_ZIKA_CIE_10_P35_4"
+              "valor_activador": "ZIKA_EN_GESTANTES_CIE_10_U06_G,RECIEN_NACIDO_EXPUESTO_A_ZIKA_CIE_10_U06_E,SINDROME_CONGENITO_ASOCIADO_A_ZIKA_CIE_10_P35_4",
+              "_nota_v03": "La V.03 clasifica Zika (A92.5) como Probable/Confirmado/Descartado: pasó a a97_clasificacion. Esta queda para Zika en gestantes, recién nacido expuesto y síndrome congénito."
             },
             {
               "clave": "a97_otras_arbovirosis_especificar",
@@ -745,6 +872,58 @@
               "orden": 4,
               "depende_de": "Enfermedad / evento a notificar",
               "valor_activador": "OTRAS_ARBOVIROSIS"
+            },
+            {
+              "clave": "a97_prioridad_dx_2",
+              "etiqueta": "Prioridad diagnóstica 2",
+              "tipo": "SELECT",
+              "opciones": [
+                "Dengue sin signos de alarma",
+                "Dengue con signos de alarma",
+                "Dengue grave",
+                "Chikungunya",
+                "Chikungunya grave",
+                "Zika",
+                "Oropouche",
+                "Mayaro",
+                "Otra arbovirosis"
+              ],
+              "orden": 5,
+              "indicacion": "Ítem 80: si sospecha de dos o más enfermedades, anótelas en orden de prioridad. La 1 es la enfermedad notificada."
+            },
+            {
+              "clave": "a97_prioridad_dx_3",
+              "etiqueta": "Prioridad diagnóstica 3",
+              "tipo": "SELECT",
+              "opciones": [
+                "Dengue sin signos de alarma",
+                "Dengue con signos de alarma",
+                "Dengue grave",
+                "Chikungunya",
+                "Chikungunya grave",
+                "Zika",
+                "Oropouche",
+                "Mayaro",
+                "Otra arbovirosis"
+              ],
+              "orden": 6
+            },
+            {
+              "clave": "a97_prioridad_dx_4",
+              "etiqueta": "Prioridad diagnóstica 4",
+              "tipo": "SELECT",
+              "opciones": [
+                "Dengue sin signos de alarma",
+                "Dengue con signos de alarma",
+                "Dengue grave",
+                "Chikungunya",
+                "Chikungunya grave",
+                "Zika",
+                "Oropouche",
+                "Mayaro",
+                "Otra arbovirosis"
+              ],
+              "orden": 7
             }
           ]
         },
@@ -760,6 +939,16 @@
             }
           ]
         }
+      ],
+      "_nota_v03": "Ficha MINSA V.03 (rige desde el 24/12/2026, adaptada el 23/12): nacionalidad (9), etnia y pueblo étnico (17, 17.1) y referencia (27) dejan de omitirse; la dirección detallada (25.1 Procedencia, 26-36) va con el detalle de domicilio del núcleo (Block, Interior, Kilómetro y Sector no tienen campo: van en el domicilio o la referencia); el investigador pide nombre, cargo y celular (X). Institución de salud (7) no se pide: es Sanidad PNP. Servicio (64) es el del bloque común de hospitalización.",
+      "detalle_domicilio": [
+        "TIPO_ZONA",
+        "TIPO_ASENTAMIENTO",
+        "NOMBRE_ZONA",
+        "TIPO_VIA",
+        "NOMBRE_VIA",
+        "NUMERO",
+        "MZ_LOTE"
       ]
     },
     "A37.0": {

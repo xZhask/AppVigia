@@ -7,10 +7,11 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > `parche_reniec_sin_limite_f32d1d9.zip`, solo `config/config.php`, sin SQL).** El siguiente parche se arma desde ahí:
 > `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d 5c0edac HEAD -- app public sql config)`
 >
-> **POR SUBIR (23/12): reporte diario de dengue y ficha A97 V.03 (vacunas y evolución).**
-> Correr `sql/migraciones/set_a97_v03_vacunas_evolucion_servidor.sql` en phpMyAdmin
-> ANTES de subir los archivos (probado dos veces en MariaDB temporal; deja la ficha
-> igual que la local). Qué trae:
+> **POR SUBIR (23/12): reporte diario de dengue y ficha A97 con la V.03 completa (rige desde el 24/12).**
+> Correr `sql/migraciones/set_a97_v03_servidor.sql` (archivo completo) en phpMyAdmin
+> ANTES de subir los archivos. Probado dos veces en MariaDB temporal desde el estado
+> de producción, con fichas de prueba para cada migración: la ficha queda igual que
+> la que deja `cargar_fichas.php` con el manifiesto. Qué trae:
 > - Reporte diario para la Comandancia General (pedido de Epidemiología):
 >   `/estadistica-dengue/diario`, botón «Reporte diario» en Estadística de dengue,
 >   para ADMIN y ESTADISTICA. A una fecha de corte, hospitalizados (sin alta; los
@@ -26,9 +27,22 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 >   alimenta el bloque de hospitalización), «Falleció» para todos y si el
 >   fallecimiento se relaciona con la arbovirosis. Pedido de la jefa:
 >   «¿Recibe tratamiento ambulatorio?» con su fecha de alta.
-> - Falta adaptar el resto de la ficha a la V.03, sección por sección (preguntar
->   desde cuándo rige). Las fichas registradas antes del 23/12 no tienen la
->   pregunta de ambulatorio: hay que avisar a las IPRESS que la completen.
+> - Una sola fecha de alta en A97 (decisión del usuario): la de la ficha
+>   (`nucleo_ajustes.fecha_alta_desde`: alta de la hospitalización o del
+>   tratamiento ambulatorio), copiada a `caso.fecha_alta`; la de «Observaciones
+>   adicionales (PNP)» no se pinta. Las fichas que la tenían la pasan a la ficha.
+> - Resto de la V.03: nacionalidad, etnia, pueblo étnico, referencia y dirección
+>   detallada (Block, Interior, Km y Sector no tienen campo); EE.SS. más cercano;
+>   comorbilidades marcables; ¿acudió a otro EE.SS.?; fecha de evaluación médica,
+>   fiebre ≤ 7 días, cefalea leve/moderada/severa, náuseas y vómitos aparte, fecha
+>   de inicio del rash, signos de alarma y de gravedad de la V.03, Glasgow con
+>   límites y puntuación final; pruebas de laboratorio de la V.03 y serotipo; Zika
+>   (A92.5) como Probable/Confirmado/Descartado (Zika en gestantes, RN expuesto y
+>   síndrome congénito siguen Sospechoso/Confirmado/Descartado); lista de prioridad
+>   diagnóstica; investigador con nombre, cargo y celular. El SQL migra los datos
+>   registrados (ver sus comentarios).
+> - Las fichas registradas antes del 23/12 no tienen la pregunta de ambulatorio:
+>   hay que avisar a las IPRESS que la completen.
 >
 > **RENIEC sin límite diario por usuario (22/12).** Un establecimiento
 > reportó que el DNI no se autocompletaba: los hospitales pasan de 20

@@ -232,7 +232,8 @@ class BaseLaboratorio
             if ($nombre === 'Otros' && ($v[self::PANEL_A97['otros']]['valor'] ?? '') !== '') {
                 $nombre = 'Otros: ' . $v[self::PANEL_A97['otros']]['valor'];
             }
-            $tipo = str_contains($nombre, 'Orina') ? 'Orina' : (str_contains($nombre, 'tejido') ? 'Tejido' : 'Suero');
+            // «Prueba molecular orina» desde la ficha V.03 (2026-12-23); «qRT-PCR Orina» antes.
+            $tipo = mb_stripos($nombre, 'orina') !== false ? 'Orina' : (mb_stripos($nombre, 'tejido') !== false || mb_stripos($nombre, 'inmunohisto') !== false ? 'Tejido' : 'Suero');
             $pruebas[] = [
                 'tipo_muestra'    => $tipo,
                 'prueba'          => $nombre,

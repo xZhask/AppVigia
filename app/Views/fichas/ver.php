@@ -689,7 +689,8 @@ $accionEtiquetas = [
     <?php $observacionesPnpVer = array_filter([
         'Descanso médico 1' => $caso['descanso1_inicio'] ? fechaIsoADmy($caso['descanso1_inicio']) . ' al ' . (fechaIsoADmy($caso['descanso1_fin']) ?: '—') : '',
         'Descanso médico 2' => $caso['descanso2_inicio'] ? fechaIsoADmy($caso['descanso2_inicio']) . ' al ' . (fechaIsoADmy($caso['descanso2_fin']) ?: '—') : '',
-        'Fecha de alta'     => fechaIsoADmy($caso['fecha_alta']),
+        // A97: la fecha de alta ya se ve en la ficha (nucleo_ajustes.fecha_alta_desde).
+        'Fecha de alta'     => clavesFechaAlta($enfermedadVer ?? []) ? '' : fechaIsoADmy($caso['fecha_alta']),
         'Entrega del resultado' => isset(ENTREGAS_RESULTADO[$caso['resultado_entrega'] ?? ''])
             ? ENTREGAS_RESULTADO[$caso['resultado_entrega']] . ($caso['resultado_entrega_fecha'] ? ' · ' . fechaIsoADmy($caso['resultado_entrega_fecha']) : '')
             : '',
