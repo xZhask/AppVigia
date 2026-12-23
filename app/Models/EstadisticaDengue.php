@@ -444,6 +444,7 @@ class EstadisticaDengue
                 'fecha_alta_ficha'  => $fecha('a97_fecha_de_alta'),
                 'fallecido_relacionado' => $opcion('a97_fallecido_relacionado'),
                 'ambulatorio'       => $valor('a97_tratamiento_ambulatorio') === 'SI',
+                'ambulatorio_resp'  => $valor('a97_tratamiento_ambulatorio'),
                 'fecha_alta_ambulatoria' => $fecha('a97_fecha_alta_ambulatoria'),
                 'es_hospitalizado'  => $c['hospitalizado'],
                 'fecha_hosp'        => $fecha('a97_fecha_de_hospitalizacion'),
@@ -463,6 +464,18 @@ class EstadisticaDengue
     public const DIAS_REPORTE_DIARIO = 365;
 
     /**
+     * Fichas sin respuesta a «¿Recibe tratamiento ambulatorio?» (las anteriores
+     * al 23/12/2026 o en blanco), sin hospitalización: entran como ambulatorios
+     * «sin dato» si el inicio de síntomas (o la notificación) cae en estos
+     * últimos días antes del corte (decisión del usuario, 2026-12-23: un dengue
+     * dura unas 2 semanas; así no se arrastran casos ya curados).
+     */
+    public const DIAS_SIN_DATO = 30;
+
+    public const SIN_FECHA_ALTA = 'Sin fecha de alta registrada';
+    public const SIN_DATO_AMBULATORIO = 'Sin dato de tratamiento ambulatorio: completar la ficha';
+
+    /**
      * Reporte diario para la Comandancia General (2026-12-23, pedido del Área
      * de Epidemiología): efectivos y derechohabientes con dengue (sin
      * particulares ni descartados) que a la fecha de corte están:
@@ -470,7 +483,8 @@ class EstadisticaDengue
      *   ficha o de «Observaciones adicionales (PNP)», o condición de egreso
      *   Alta / Retiro voluntario). Un referido sigue en la lista;
      * - en tratamiento ambulatorio: lo marcó la IPRESS y no tiene alta de ese
-     *   tratamiento, o la tiene después del corte;
+     *   tratamiento, o la tiene después del corte; también, con «sin dato», los
+     *   no hospitalizados que no respondieron la pregunta (DIAS_SIN_DATO);
      * - fallecidos: aparte, los del año de la fecha de corte.
      * Mira las fichas notificadas en el último año hasta el corte.
      *
@@ -488,6 +502,7 @@ class EstadisticaDengue
             ? (int) (new \DateTimeImmutable($desdeFecha))->diff(new \DateTimeImmutable($corte))->days : null;
 
         $resultado = ['hospitalizados' => [], 'ambulatorios' => [], 'fallecidos' => []];
+        $desdeSinDato = (new \DateTimeImmutable($corte))->modify('-' . (self::DIAS_SIN_DATO - 1) . ' days')->format('Y-m-d');
         foreach ($filas as $f) {
             $h = $hosp[(int) $f['id']] ?? [];
             $f['servicio'] = $h['servicio'] ?? '';
@@ -507,9 +522,19 @@ class EstadisticaDengue
             if ($f['es_hospitalizado'] && $ingreso <= $corte && !$conAlta) {
                 $f['dias'] = $dias($ingreso);
                 $f['situacion_txt'] = $f['es_referido'] || $f['condicion_egreso'] === 'REFERIDO' ? 'Referido' : 'Hospitalizado';
+                // Alta después del corte: a esa fecha seguía hospitalizado.
+                $f['alta_txt'] = $f['fecha_alta'] !== '' ? fechaIsoADmy($f['fecha_alta']) : self::SIN_FECHA_ALTA;
+                $f['sin_dato'] = false;
                 $resultado['hospitalizados'][] = $f;
             } elseif ($f['ambulatorio'] && ($f['fecha_alta_ambulatoria'] === '' || $f['fecha_alta_ambulatoria'] > $corte)) {
                 $f['dias'] = $dias($f['inicio_sintomas'] ?: $f['notificacion']);
+                $f['alta_txt'] = $f['fecha_alta_ambulatoria'] !== '' ? fechaIsoADmy($f['fecha_alta_ambulatoria']) : self::SIN_FECHA_ALTA;
+                $f['sin_dato'] = false;
+                $resultado['ambulatorios'][] = $f;
+            } elseif ($f['ambulatorio_resp'] === '' && !$f['es_hospitalizado'] && ($f['inicio_sintomas'] ?: $f['notificacion']) >= $desdeSinDato) {
+                $f['dias'] = $dias($f['inicio_sintomas'] ?: $f['notificacion']);
+                $f['alta_txt'] = self::SIN_DATO_AMBULATORIO;
+                $f['sin_dato'] = true;
                 $resultado['ambulatorios'][] = $f;
             }
         }

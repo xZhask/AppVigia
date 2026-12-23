@@ -220,6 +220,7 @@ class EstadisticaDengueController extends Controller
             ->tabla(
                 [['titulo' => 'Situación', 'anchoMax' => 40], ['titulo' => 'Personas', 'tipo' => 'entero']],
                 [['Hospitalizados', count($listas['hospitalizados'])], ['En tratamiento ambulatorio', count($listas['ambulatorios'])],
+                 ['  de ellos, sin dato de tratamiento (completar la ficha)', count(array_filter($listas['ambulatorios'], fn($f) => $f['sin_dato']))],
                  ['Fallecidos en ' . substr($filtros['corte'], 0, 4) . ' (aparte)', count($listas['fallecidos'])]]
             )
             ->seccion('Por macrorregión / red')
@@ -247,12 +248,13 @@ class EstadisticaDengueController extends Controller
                 ['titulo' => 'Lugar', 'grupo' => 'Hospitalización', 'anchoMax' => 30], ['titulo' => 'Servicio', 'grupo' => 'Hospitalización', 'anchoMax' => 24],
                 ['titulo' => 'Cama', 'grupo' => 'Hospitalización'], ['titulo' => 'UCI', 'grupo' => 'Hospitalización', 'tipo' => 'centro'],
                 ['titulo' => 'Ingreso a UCI', 'grupo' => 'Hospitalización', 'tipo' => 'fecha'], ['titulo' => 'Situación', 'grupo' => 'Hospitalización'],
+                ['titulo' => 'Fecha de alta', 'grupo' => 'Hospitalización', 'anchoMax' => 30],
             ]), array_map(fn($f, $i) => array_merge($comun($f, $i), [
-                $f['fecha_hosp'] ?: null, $f['dias'], $f['lugar'], $f['servicio'], $f['cama'], $f['uci'] ? 'SI' : 'NO', $f['fecha_uci'] ?: null, $f['situacion_txt'],
+                $f['fecha_hosp'] ?: null, $f['dias'], $f['lugar'], $f['servicio'], $f['cama'], $f['uci'] ? 'SI' : 'NO', $f['fecha_uci'] ?: null, $f['situacion_txt'], $f['alta_txt'],
             ]), $listas['hospitalizados'], array_keys($listas['hospitalizados'])), ['congelar' => true, 'filtro' => true, 'vacio' => 'Ningún hospitalizado a la fecha de corte']);
         $libro->hoja('Ambulatorios')->titulo('EN TRATAMIENTO AMBULATORIO POR DENGUE')->datos($encabezado, 3)
-            ->tabla(array_merge($comunes, [['titulo' => 'Días desde el inicio de síntomas', 'tipo' => 'entero']]),
-                array_map(fn($f, $i) => array_merge($comun($f, $i), [$f['dias']]), $listas['ambulatorios'], array_keys($listas['ambulatorios'])),
+            ->tabla(array_merge($comunes, [['titulo' => 'Días desde el inicio de síntomas', 'tipo' => 'entero'], ['titulo' => 'Fecha de alta del tratamiento', 'anchoMax' => 40]]),
+                array_map(fn($f, $i) => array_merge($comun($f, $i), [$f['dias'], $f['alta_txt']]), $listas['ambulatorios'], array_keys($listas['ambulatorios'])),
                 ['congelar' => true, 'filtro' => true, 'vacio' => 'Ninguno en tratamiento ambulatorio a la fecha de corte']);
         $libro->hoja('Fallecidos')->titulo('FALLECIDOS POR DENGUE EN ' . substr($filtros['corte'], 0, 4))->datos($encabezado, 3)
             ->tabla(array_merge($comunes, [['titulo' => 'Fecha de defunción', 'tipo' => 'fecha'], ['titulo' => 'Relacionado a la arbovirosis', 'tipo' => 'centro'], ['titulo' => 'Lugar', 'anchoMax' => 30]]),
@@ -265,7 +267,8 @@ class EstadisticaDengueController extends Controller
 
     public const NOTA_DIARIO = 'Efectivos y derechohabientes con dengue (A97.0, A97.1, A97.2) de todas las IPRESS; sin particulares ni descartados. '
         . 'Hospitalizados: con ingreso y sin alta a la fecha de corte (los referidos siguen en la lista). '
-        . 'Ambulatorios: la IPRESS marcó tratamiento ambulatorio y no registró su alta. '
+        . 'Ambulatorios: la IPRESS marcó tratamiento ambulatorio y no registró su alta; también, como «sin dato», los no hospitalizados '
+        . 'con inicio de síntomas en los últimos ' . EstadisticaDengue::DIAS_SIN_DATO . ' días cuya ficha no responde la pregunta. '
         . 'Datos personales y de salud (Ley 29733): uso exclusivo del reporte a la Comandancia General PNP.';
 
     /** «TITULAR · ACTIVIDAD», «FAMILIAR», «ALUMNO», «CADETE»… */
