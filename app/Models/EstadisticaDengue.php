@@ -483,7 +483,10 @@ class EstadisticaDengue
      *   ficha o de «Observaciones adicionales (PNP)», o condición de egreso
      *   Alta / Retiro voluntario). Un referido sigue en la lista;
      * - en tratamiento ambulatorio: lo marcó la IPRESS y no tiene alta de ese
-     *   tratamiento, o la tiene después del corte; también, con «sin dato», los
+     *   tratamiento, o la tiene después del corte. Si además fue hospitalizado,
+     *   el tratamiento en casa terminó al internarlo (alta ambulatoria hasta la
+     *   fecha de hospitalización) o va después del alta del hospital y solo
+     *   cuenta desde esa alta; también, con «sin dato», los
      *   no hospitalizados que no respondieron la pregunta (DIAS_SIN_DATO);
      * - fallecidos: aparte, los del año de la fecha de corte.
      * Mira las fichas notificadas en el último año hasta el corte.
@@ -517,8 +520,11 @@ class EstadisticaDengue
                 continue;
             }
             $ingreso = $f['fecha_hosp'] ?: $f['notificacion'];
-            $conAlta = ($f['fecha_alta'] !== '' && $f['fecha_alta'] <= $corte)
-                || in_array($f['condicion_egreso'], ['ALTA', 'RETIRO_VOLUNTARIO'], true);
+            // La condición de egreso solo decide si no hay fecha de alta: con
+            // fecha, a un corte anterior seguía internado.
+            $conAlta = $f['fecha_alta'] !== ''
+                ? $f['fecha_alta'] <= $corte
+                : in_array($f['condicion_egreso'], ['ALTA', 'RETIRO_VOLUNTARIO'], true);
             if ($f['es_hospitalizado'] && $ingreso <= $corte && !$conAlta) {
                 $f['dias'] = $dias($ingreso);
                 $f['situacion_txt'] = $f['es_referido'] || $f['condicion_egreso'] === 'REFERIDO' ? 'Referido' : 'Hospitalizado';
@@ -526,7 +532,12 @@ class EstadisticaDengue
                 $f['alta_txt'] = $f['fecha_alta'] !== '' ? fechaIsoADmy($f['fecha_alta']) : self::SIN_FECHA_ALTA;
                 $f['sin_dato'] = false;
                 $resultado['hospitalizados'][] = $f;
-            } elseif ($f['ambulatorio'] && ($f['fecha_alta_ambulatoria'] === '' || $f['fecha_alta_ambulatoria'] > $corte)) {
+            } elseif ($f['ambulatorio'] && ($f['fecha_alta_ambulatoria'] === '' || $f['fecha_alta_ambulatoria'] > $corte)
+                // Con hospitalización, el tratamiento en casa es anterior
+                // (terminó hasta el día del internamiento) o posterior: en ese
+                // caso solo cuenta desde el alta del hospital.
+                && (!$f['es_hospitalizado'] || $conAlta
+                    || ($f['fecha_alta_ambulatoria'] !== '' && $f['fecha_alta_ambulatoria'] <= $ingreso))) {
                 $f['dias'] = $dias($f['inicio_sintomas'] ?: $f['notificacion']);
                 $f['alta_txt'] = $f['fecha_alta_ambulatoria'] !== '' ? fechaIsoADmy($f['fecha_alta_ambulatoria']) : self::SIN_FECHA_ALTA;
                 $f['sin_dato'] = false;

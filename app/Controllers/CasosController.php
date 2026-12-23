@@ -2134,8 +2134,58 @@ class CasosController extends Controller
             [$valoresCampos, $erroresCampos, $paraGuardar] = $this->aplicarReglasCampos($reglasCampos, $campos, $valoresCampos, $erroresCampos, $paraGuardar, $valoresNucleo);
         }
         [$valoresCampos, $erroresCampos, $paraGuardar] = $this->completarCategoriaDeIpress($campos, $valoresCampos, $erroresCampos, $paraGuardar);
+        $erroresCampos = $this->validarTratamientoAmbulatorio($campos, $valoresCampos, $erroresCampos);
 
         return [$valoresCampos, $erroresCampos, $paraGuardar];
+    }
+
+    /**
+     * Tratamiento ambulatorio de dengue (A97, 2026-12-23, reporte diario a la
+     * Comandancia). Solo actúa si la ficha tiene esos campos:
+     *   1. «¿Recibe tratamiento ambulatorio?» es obligatoria salvo que esté
+     *      hospitalizado, haya fallecido o la clasificación sea Descartado
+     *      (ahí la pregunta no aplica o el caso sale del reporte).
+     *   2. La hospitalización y el tratamiento en casa no se cruzan: con
+     *      hospitalización, el alta ambulatoria puede ser hasta el día en que
+     *      lo internaron (el tratamiento en casa terminó por eso) o desde el
+     *      alta del hospital (siguió en casa), nunca en medio. Si aún no tiene
+     *      alta del hospital, no puede ser posterior al internamiento.
+     */
+    private function validarTratamientoAmbulatorio(array $campos, array $valoresCampos, array $erroresCampos): array
+    {
+        $idPorClave = [];
+        foreach ($campos as $campoId => $campo) {
+            $idPorClave[$campo['clave']] = (int) $campoId;
+        }
+        $idPregunta = $idPorClave['a97_tratamiento_ambulatorio'] ?? null;
+        if ($idPregunta === null) {
+            return $erroresCampos;
+        }
+        $valor = fn(string $clave): string => is_scalar($valoresCampos[$idPorClave[$clave] ?? 0] ?? null)
+            ? trim((string) $valoresCampos[$idPorClave[$clave]]) : '';
+        $hospitalizado = $valor('a97_hospitalizado') === '1';
+        $exenta = $hospitalizado || $valor('a97_fallecio') === '1'
+            || $valor('a97_clasificacion') === 'DESCARTADO' || $valor('a97_clasificacion_zika') === 'DESCARTADO';
+        if (!$exenta && $valor('a97_tratamiento_ambulatorio') === '' && !isset($erroresCampos[$idPregunta])) {
+            $erroresCampos[$idPregunta] = 'Este campo es obligatorio si el paciente no fue hospitalizado ni falleció.';
+        }
+
+        $idAltaAmb = $idPorClave['a97_fecha_alta_ambulatoria'] ?? null;
+        $altaAmb = fechaIsoValida($valor('a97_fecha_alta_ambulatoria'));
+        $ingreso = fechaIsoValida($valor('a97_fecha_de_hospitalizacion'));
+        if (!$hospitalizado || $idAltaAmb === null || isset($erroresCampos[$idAltaAmb])
+            || $valor('a97_tratamiento_ambulatorio') !== 'SI' || !$altaAmb || !$ingreso || $altaAmb <= $ingreso) {
+            return $erroresCampos;
+        }
+        $altaHosp = fechaIsoValida($valor('a97_fecha_de_alta'));
+        if (!$altaHosp) {
+            $erroresCampos[$idAltaAmb] = 'El paciente figura hospitalizado desde ' . fechaIsoADmy($ingreso)
+                . ' y sin alta del hospital: registra primero la fecha de alta del hospital, o usa como alta ambulatoria la fecha de hospitalización si el tratamiento en casa terminó porque lo internaron.';
+        } elseif ($altaAmb < $altaHosp) {
+            $erroresCampos[$idAltaAmb] = 'En esa fecha el paciente estaba hospitalizado (' . fechaIsoADmy($ingreso) . ' al ' . fechaIsoADmy($altaHosp)
+                . '). Si el tratamiento en casa terminó porque lo internaron, usa la fecha de hospitalización; si siguió en casa después del alta, una fecha desde el ' . fechaIsoADmy($altaHosp) . '.';
+        }
+        return $erroresCampos;
     }
 
     /**
@@ -2383,6 +2433,14 @@ class CasosController extends Controller
             $idPorClave[$campo['clave']] = (int) $campoId;
         }
         $observacionesPnp['fecha_alta'] = null;
+        // Hospitalizado y sin alta del hospital: sigue internado aunque tenga
+        // alta de un tratamiento en casa anterior al internamiento.
+        $hosp = hospitalizacionDeFicha($enfermedad);
+        if ($hosp && $hosp['fecha_egreso_desde'] !== null
+            && in_array((string) ($paraGuardar[$idPorClave[$hosp['clave']] ?? 0] ?? ''), $hosp['valores'], true)
+            && !fechaIsoValida((string) ($paraGuardar[$idPorClave[$hosp['fecha_egreso_desde']] ?? 0] ?? ''))) {
+            return $observacionesPnp;
+        }
         foreach ($claves as $clave) {
             $fecha = fechaIsoValida((string) ($paraGuardar[$idPorClave[$clave] ?? 0] ?? ''));
             if ($fecha) {

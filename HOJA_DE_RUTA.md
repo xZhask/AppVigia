@@ -43,6 +43,15 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 >   registrados (ver sus comentarios).
 > - Las fichas registradas antes del 23/12 no tienen la pregunta de ambulatorio:
 >   hay que avisar a las IPRESS que la completen.
+> - «¿Recibe tratamiento ambulatorio?» obligatoria salvo hospitalizado, fallecido
+>   o Descartado (validación en `CasosController`, sin SQL). La fecha de alta
+>   ambulatoria no puede caer dentro de la hospitalización: hasta la fecha de
+>   hospitalización (terminó al internarlo) o desde el alta del hospital. Sin alta
+>   del hospital, `caso.fecha_alta` queda vacía aunque haya alta ambulatoria.
+> - Reporte diario: sin respuesta y síntomas en los últimos 30 días, figura como
+>   ambulatorio «Sin dato…»; sin alta, «Sin fecha de alta registrada». Tratamiento
+>   en casa posterior al hospital solo cuenta desde el alta del hospital; la
+>   condición de egreso «Alta» ya no adelanta el alta cuando hay fecha.
 >
 > **RENIEC sin límite diario por usuario (22/12).** Un establecimiento
 > reportó que el DNI no se autocompletaba: los hospitales pasan de 20
