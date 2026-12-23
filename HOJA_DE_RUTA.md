@@ -8,6 +8,18 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d 5c0edac HEAD -- app public sql config)`
 >
 > **POR SUBIR (23/12): reporte diario de dengue y ficha A97 con la V.03 completa (rige desde el 24/12).**
+> **Para armar el ZIP (pendiente, el usuario vuelve a pedirlo):** commits locales sin
+> push desde producción (`5c0edac`): 60b5857, 5cbc1f6, 46b5bc5, 7ee9b2f, 917c36d y
+> a12d800 (más b34d256, solo docs). Comando:
+> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d 5c0edac HEAD -- app public sql config)`
+> (21 archivos, incluye los nuevos `estadistica-dengue/seguimiento.php` y
+> `fichas/hospitalizacion.php`). Un solo SQL: `set_a97_v03_servidor.sql`, ANTES de
+> subir. Después: push y anotar aquí que producción quedó al día.
+> Avisos a las IPRESS al subir: la V.03 rige desde el 24/12; completar
+> «¿Recibe tratamiento ambulatorio?» y las fechas de alta; ya no se graba una ficha
+> duplicada sin elegir qué hacer; los hospitales que reciben referidos de dengue
+> registran la hospitalización en la ficha existente (no crean otra).
+>
 > Correr `sql/migraciones/set_a97_v03_servidor.sql` (archivo completo) en phpMyAdmin
 > ANTES de subir los archivos. Probado dos veces en MariaDB temporal desde el estado
 > de producción, con fichas de prueba para cada migración: la ficha queda igual que
@@ -56,7 +68,8 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 >   una fila por persona con buscador (nombre, DNI, CIP, código), situación de hoy
 >   (la más grave entre sus fichas) y línea de tiempo con las fechas de la ficha y
 >   la bitácora (clasificación, hospitalización de otro EE.SS., caso nuevo pese a
->   duplicado). Marca a quien tiene más de una ficha.
+>   duplicado). Marca a quien tiene más de una ficha y, bajo la IPRESS que
+>   notificó, dónde estuvo hospitalizado (a12d800).
 > - Posible duplicado obligatorio en las fichas MINSA (todas): actualizar la
 >   existente, registrar ahí la hospitalización (dengue de otro EE.SS.:
 >   `/casos/{id}/hospitalizacion`, permiso de 4 h en la sesión tras teclear el
