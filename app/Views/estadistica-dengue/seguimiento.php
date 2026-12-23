@@ -43,6 +43,7 @@ $fechaEvento = function (string $f): string {
   .sg-linea li.t-clasificacion::before{border-color:var(--accent, #3366cc)}
   .sg-linea time{display:inline-block;min-width:112px;font-family:var(--mono, monospace);font-size:11.5px;color:var(--ink-2)}
   .sg-linea .sg-sub{display:inline;margin-left:6px}
+  .sg-hospital{color:var(--ink-2);font-weight:600}
   .sg-fichas{margin:10px 0 0;font-size:12px;color:var(--ink-2)}
   .sg-aviso{margin:10px 0 0;font-size:12px;color:var(--ns-warn, #b26a00)}
 </style>
@@ -87,14 +88,16 @@ $fechaEvento = function (string $f): string {
   </div>
   <div class="dd-desplaza" style="overflow-x:auto">
   <table class="sg-tabla">
-    <thead><tr><th>Paciente</th><th>Condición · grado</th><th>IPRESS que notificó</th><th>Diagnóstico · clasificación</th><th>Situación hoy</th><th>Última actualización</th></tr></thead>
+    <thead><tr><th>Paciente</th><th>Condición · grado</th><th>IPRESS que notificó · hospitalización</th><th>Diagnóstico · clasificación</th><th>Situación hoy</th><th>Última actualización</th></tr></thead>
     <tbody>
       <?php if (!$pacientes): ?><tr><td colspan="6" class="dd-vacio" style="padding:16px">No hay pacientes con esos filtros.</td></tr><?php endif; ?>
       <?php foreach (array_slice($pacientes, 0, $maximo) as $i => $p): $a = $p['actual']; $n = count($p['fichas']); ?>
       <tr class="sg-fila" data-sg="<?= $i ?>" tabindex="0" aria-expanded="false">
         <td><b><?= e($p['nombre']) ?></b><span class="sg-sub"><?= e(implode(' · ', array_filter([$a['dni'] !== '' ? 'DNI ' . $a['dni'] : '', $a['cip'] !== '' ? 'CIP ' . $a['cip'] : '']))) ?></span></td>
         <td><?= e(EstadisticaDengueController::condicionDiario($a)) ?><?php if ($a['grado'] !== ''): ?><span class="sg-sub"><?= e($a['grado']) ?></span><?php endif; ?></td>
-        <td><?= e(nombreEnOracion($a['establecimiento'])) ?><span class="sg-sub"><?= e($a['red']) ?></span></td>
+        <?php // Dónde estuvo hospitalizado (2026-12-23): el lugar de sus fichas con hospitalización, sin repetir.
+        $hospitales = array_values(array_unique(array_filter(array_map(fn($f) => $f['es_hospitalizado'] ? trim((string) $f['lugar']) : '', $p['fichas'])))); ?>
+        <td><?= e(nombreEnOracion($a['establecimiento'])) ?><span class="sg-sub"><?= e($a['red']) ?></span><?php if ($hospitales): ?><span class="sg-sub sg-hospital">Hospitalizado en: <?= e(implode(' · ', array_map('nombreEnOracion', $hospitales))) ?></span><?php endif; ?></td>
         <td><?= e($a['tipo']) ?><span class="sg-sub"><?= e($a['clasificacion_txt']) ?><?php if ($n > 1): ?> <span class="sg-chip sg-varias"><?= $n ?> fichas</span><?php endif; ?></span></td>
         <td><span class="sg-chip <?= $clasesSituacion[$a['situacion_txt']] ?? '' ?>"><?= e($a['situacion_txt']) ?></span>
           <?php if ($a['dias'] !== null): ?><span class="sg-sub"><?= (int) $a['dias'] ?> día<?= $a['dias'] === 1 ? '' : 's' ?> <?= in_array($a['situacion_txt'], ['Hospitalizado', 'Referido'], true) ? 'internado' : 'desde el inicio' ?></span><?php endif; ?></td>
