@@ -24,6 +24,7 @@ $hoy = date('Y-m-d');
   <div class="spacer"></div>
   <div class="ed-descargas">
     <a class="btn btn-ghost btn-sm" href="/estadistica-dengue/diario<?= !empty($filtros['red_id']) ? '?red=' . (int) $filtros['red_id'] : '' ?>" title="Hospitalizados y en tratamiento ambulatorio a una fecha de corte, con nombres, para la Comandancia General PNP.">Reporte diario</a>
+    <a class="btn btn-ghost btn-sm" href="/estadistica-dengue/seguimiento<?= !empty($filtros['red_id']) ? '?red=' . (int) $filtros['red_id'] : '' ?>" title="Evolución de cada paciente con un buscador: situación de hoy y línea de tiempo.">Seguimiento de pacientes</a>
     <a class="btn btn-ghost btn-sm" data-descarga href="<?= e($url('/estadistica-dengue/exportar')) ?>" title="Indicadores, casos por IPRESS, IPRESS por día y tendencia. Sin datos de pacientes.">
       <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2.5v7M4 6.5l3 3 3-3M2 11.5h10" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Excel de cifras</a>
     <a class="btn btn-primary btn-sm" data-descarga href="<?= e($url('/estadistica-dengue/exportar-casos')) ?>" title="Una fila por ficha, con los datos del paciente. La descarga queda registrada."

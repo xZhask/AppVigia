@@ -178,6 +178,10 @@ $router->get('/estadistica-dengue/diario', function () {
 $router->get('/estadistica-dengue/diario/exportar', function () {
     (new EstadisticaDengueController())->exportarDiario();
 });
+// Seguimiento de pacientes con dengue (2026-12-23): línea de tiempo por persona.
+$router->get('/estadistica-dengue/seguimiento', function () {
+    (new EstadisticaDengueController())->seguimiento();
+});
 $router->post('/dengue/sin-casos', function () {
     (new EstadisticaDengueController())->notificarSinCasos();
 });
@@ -244,6 +248,13 @@ $router->get('/casos/importar/lotes', function () {
     (new ImportacionController())->lotes();
 });
 
+// Hospitalización registrada por otro establecimiento en una ficha de dengue (2026-12-23).
+$router->get('/casos/{id}/hospitalizacion', function ($id) {
+    (new CasosController())->hospitalizacion($id);
+});
+$router->post('/casos/{id}/hospitalizacion', function ($id) {
+    (new CasosController())->guardarHospitalizacion($id);
+});
 $router->get('/casos/{id}/editar', function ($id) {
     (new CasosController())->editar($id);
 });

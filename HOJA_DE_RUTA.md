@@ -52,6 +52,16 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 >   ambulatorio «Sin dato…»; sin alta, «Sin fecha de alta registrada». Tratamiento
 >   en casa posterior al hospital solo cuenta desde el alta del hospital; la
 >   condición de egreso «Alta» ya no adelanta el alta cuando hay fecha.
+> - Seguimiento de pacientes (`/estadistica-dengue/seguimiento`, ADMIN y ESTADISTICA):
+>   una fila por persona con buscador (nombre, DNI, CIP, código), situación de hoy
+>   (la más grave entre sus fichas) y línea de tiempo con las fechas de la ficha y
+>   la bitácora (clasificación, hospitalización de otro EE.SS., caso nuevo pese a
+>   duplicado). Marca a quien tiene más de una ficha.
+> - Posible duplicado obligatorio en las fichas MINSA (todas): actualizar la
+>   existente, registrar ahí la hospitalización (dengue de otro EE.SS.:
+>   `/casos/{id}/hospitalizacion`, permiso de 4 h en la sesión tras teclear el
+>   documento) o «Es un caso nuevo» con motivo (bitácora `DUPLICADO_NUEVO`). Los
+>   registros PNP siguen solo con aviso. Sin SQL.
 >
 > **RENIEC sin límite diario por usuario (22/12).** Un establecimiento
 > reportó que el DNI no se autocompletaba: los hospitales pasan de 20

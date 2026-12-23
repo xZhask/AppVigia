@@ -28,6 +28,22 @@ class CasoValor
         }
     }
 
+    /**
+     * Reemplaza solo algunos campos de un caso (campo_def_id => valor; null o
+     * '' lo deja vacío). Registrar la hospitalización desde otro
+     * establecimiento (2026-12-23) no toca el resto de la ficha.
+     */
+    public static function reemplazarCampos(int $casoId, array $valores): void
+    {
+        if (!$valores) {
+            return;
+        }
+        $ids = implode(',', array_map('intval', array_keys($valores)));
+        $borrar = Database::conexion()->prepare("DELETE FROM caso_valor WHERE caso_id = :caso AND campo_def_id IN ($ids)");
+        $borrar->execute(['caso' => $casoId]);
+        self::guardarTodos($casoId, array_filter($valores, fn($v) => $v !== null && $v !== ''));
+    }
+
     public static function eliminarPorCaso(int $casoId): void
     {
         $consulta = Database::conexion()->prepare('DELETE FROM caso_valor WHERE caso_id = :caso');

@@ -77,6 +77,8 @@ $accionEtiquetas = [
     'CIERRE'        => 'Cierre',
     'ANULACION'     => 'Anulación',
     'CUESTIONARIO'  => 'Cuestionario',
+    'HOSPITALIZACION' => 'Hospitalización registrada por otro establecimiento',
+    'DUPLICADO_NUEVO' => 'Caso nuevo pese a un posible duplicado',
 ];
 
 ?>

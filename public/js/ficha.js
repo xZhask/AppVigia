@@ -2029,40 +2029,151 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   }
 
-  function pintarBusquedaPaciente(datos, manual) {
+  // Posible duplicado (2026-12-23): en las fichas MINSA hay que elegir qué
+  // hacer -- actualizar la ficha existente, registrar ahí la hospitalización
+  // (dengue de otro establecimiento) o marcar «Es un caso nuevo» con el
+  // motivo. CasosController::crear() lo exige igual; esto solo lo adelanta.
+  function pintarDuplicado(d) {
     var dupeSlot = document.getElementById('dupeSlot');
-    if (dupeSlot) {
-      dupeSlot.innerHTML = '';
-      if (datos.duplicado) {
-        var d = datos.duplicado;
+    if (!dupeSlot) return;
+    dupeSlot.innerHTML = '';
+    if (!d) return;
 
-        var dupe = document.createElement('div');
-        dupe.className = 'dupe';
-        dupe.id = 'dupe';
+    var dupe = document.createElement('div');
+    dupe.className = 'dupe';
+    dupe.id = 'dupe';
+    if (d.exige_decision) dupe.dataset.exigeDecision = '1';
 
-        var icono = document.createElement('span');
-        icono.className = 'di';
-        icono.innerHTML = '<svg width="17" height="17" viewBox="0 0 17 17"><path d="M8.5 1.5 16 15H1L8.5 1.5Z" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round"/><path d="M8.5 6.5v3.5M8.5 12.3v.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
+    var icono = document.createElement('span');
+    icono.className = 'di';
+    icono.innerHTML = '<svg width="17" height="17" viewBox="0 0 17 17"><path d="M8.5 1.5 16 15H1L8.5 1.5Z" stroke="currentColor" stroke-width="1.3" fill="none" stroke-linejoin="round"/><path d="M8.5 6.5v3.5M8.5 12.3v.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
 
-        var cuerpo = document.createElement('div');
-        cuerpo.className = 'body';
-        var negrita1 = document.createElement('b');
-        negrita1.textContent = 'Posible duplicado.';
-        var enlace = document.createElement('a');
-        enlace.href = d.url;
-        enlace.textContent = 'Ver ficha ' + d.codigo;
-        cuerpo.appendChild(negrita1);
-        cuerpo.appendChild(document.createTextNode(
-          ' Ya existe una ficha (' + d.codigo + ') para este documento y esta enfermedad, notificada en la SE ' +
-          d.semana_epi + ' · ' + d.anio_epi + ' desde ' + d.establecimiento_nombre + '. Revisa antes de continuar. '
-        ));
-        cuerpo.appendChild(enlace);
+    var cuerpo = document.createElement('div');
+    cuerpo.className = 'body';
+    var negrita1 = document.createElement('b');
+    negrita1.textContent = 'Posible duplicado.';
+    cuerpo.appendChild(negrita1);
+    cuerpo.appendChild(document.createTextNode(
+      ' Ya existe la ficha ' + d.codigo + ' de esta enfermedad para este documento, notificada el ' + d.fecha_notif +
+      ' (SE ' + d.semana_epi + ' · ' + d.anio_epi + ') desde ' + d.establecimiento_nombre + '. '
+    ));
+    if (d.url) {
+      var enlace = document.createElement('a');
+      enlace.href = d.url;
+      enlace.textContent = 'Ver ficha ' + d.codigo;
+      cuerpo.appendChild(enlace);
+    }
 
-        dupe.appendChild(icono);
-        dupe.appendChild(cuerpo);
-        dupeSlot.appendChild(dupe);
+    if (d.exige_decision) {
+      var pregunta = document.createElement('div');
+      pregunta.style.margin = '8px 0 6px';
+      pregunta.textContent = 'Si es el mismo episodio, no registre otra ficha:';
+      cuerpo.appendChild(pregunta);
+      var acciones = document.createElement('div');
+      acciones.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center';
+      var boton = function (url, texto) {
+        var a = document.createElement('a');
+        a.className = 'btn btn-primary btn-sm';
+        a.href = url;
+        a.textContent = texto;
+        acciones.appendChild(a);
+      };
+      if (d.url_editar) boton(d.url_editar, 'Actualizar la ficha existente');
+      if (d.url_hospitalizacion) boton(d.url_hospitalizacion, 'Registrar la hospitalización en esa ficha');
+      if (!d.url_editar && !d.url_hospitalizacion) {
+        var coordinar = document.createElement('span');
+        coordinar.textContent = 'coordine con ' + d.establecimiento_nombre + ' para que la actualice.';
+        acciones.appendChild(coordinar);
+      }
+      cuerpo.appendChild(acciones);
+
+      var nuevo = document.createElement('label');
+      nuevo.style.cssText = 'display:flex;gap:6px;align-items:center;margin-top:10px;font-weight:600';
+      var casilla = document.createElement('input');
+      casilla.type = 'checkbox';
+      casilla.name = 'duplicado_nuevo';
+      casilla.value = '1';
+      casilla.id = 'duplicadoNuevo';
+      casilla.checked = !!d.nuevo;
+      nuevo.appendChild(casilla);
+      nuevo.appendChild(document.createTextNode('Es un caso nuevo (otro episodio): registrar esta ficha'));
+      cuerpo.appendChild(nuevo);
+
+      var oculto = document.createElement('input');
+      oculto.type = 'hidden';
+      oculto.name = 'duplicado_caso_id';
+      oculto.value = d.id;
+      cuerpo.appendChild(oculto);
+
+      var caja = document.createElement('div');
+      caja.className = 'control';
+      caja.style.marginTop = '6px';
+      var motivo = document.createElement('textarea');
+      motivo.name = 'duplicado_motivo';
+      motivo.id = 'duplicadoMotivo';
+      motivo.rows = 2;
+      motivo.maxLength = 200;
+      motivo.placeholder = 'Motivo (obligatorio): p. ej., reinfección, nuevo episodio después del alta…';
+      motivo.value = d.motivo || '';
+      caja.appendChild(motivo);
+      caja.hidden = !casilla.checked;
+      cuerpo.appendChild(caja);
+      casilla.addEventListener('change', function () {
+        caja.hidden = !casilla.checked;
+        if (casilla.checked) motivo.focus();
+      });
+
+      if (d.error) {
+        var error = document.createElement('span');
+        error.className = 'hint err';
+        error.id = 'duplicadoError';
+        error.style.display = 'block';
+        error.style.marginTop = '6px';
+        error.textContent = d.error;
+        cuerpo.appendChild(error);
       }
     }
+
+    dupe.appendChild(icono);
+    dupe.appendChild(cuerpo);
+    dupeSlot.appendChild(dupe);
+    if (d.error || d.exige_decision) dupe.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  (function () {
+    var inicial = document.getElementById('dupeInicial');
+    if (inicial) {
+      try { pintarDuplicado(JSON.parse(inicial.textContent)); } catch (e) { /* sin aviso */ }
+    }
+    var slot = document.getElementById('dupeSlot');
+    var formulario = slot ? slot.closest('form') : null;
+    if (!formulario) return;
+    formulario.addEventListener('submit', function (e) {
+      var dupe = document.getElementById('dupe');
+      if (!dupe || dupe.dataset.exigeDecision !== '1') return;
+      var casilla = document.getElementById('duplicadoNuevo');
+      var motivo = document.getElementById('duplicadoMotivo');
+      var mensaje = !casilla || !casilla.checked
+        ? 'Hay una ficha de esta enfermedad para este documento: actualícela o marque «Es un caso nuevo».'
+        : (motivo && motivo.value.trim().length < 10 ? 'Escriba el motivo por el que es un caso nuevo (al menos 10 caracteres).' : '');
+      if (!mensaje) return;
+      e.preventDefault();
+      var error = document.getElementById('duplicadoError');
+      if (!error) {
+        error = document.createElement('span');
+        error.className = 'hint err';
+        error.id = 'duplicadoError';
+        error.style.display = 'block';
+        error.style.marginTop = '6px';
+        dupe.querySelector('.body').appendChild(error);
+      }
+      error.textContent = mensaje;
+      dupe.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+  })();
+
+  function pintarBusquedaPaciente(datos, manual) {
+    pintarDuplicado(datos.duplicado || null);
 
     var found = document.getElementById('found');
     if (!datos.paciente || datos.error) {

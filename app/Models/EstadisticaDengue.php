@@ -432,6 +432,8 @@ class EstadisticaDengue
                 'tipo'              => self::TIPOS[$c['dx']],
                 'clasificacion_txt' => datosClasificacion($c['clasificacion'])['etiqueta'],
                 'es_descartado'     => $c['descartado'],
+                'persona_id'        => $c['persona_id'],
+                'clasificacion'     => $c['clasificacion'],
                 // Vacuna contra el dengue (2026-12-21; dosis y año como el ítem 50
                 // de la ficha V.03 desde el 2026-12-23): vacío si la ficha no lo dice.
                 'vacuna'            => str_replace('Í', 'I', mb_strtoupper($opcion('a97_vacuna_dengue'))),
@@ -501,52 +503,16 @@ class EstadisticaDengue
             fn($f) => !$f['es_descartado'] && $f['condicion_texto'] !== 'PARTICULAR'
         ));
         $hosp = self::datosHospitalizacion(array_map(fn($f) => (int) $f['id'], $filas));
-        $dias = fn(string $desdeFecha): ?int => $desdeFecha !== '' && $desdeFecha <= $corte
-            ? (int) (new \DateTimeImmutable($desdeFecha))->diff(new \DateTimeImmutable($corte))->days : null;
-
         $resultado = ['hospitalizados' => [], 'ambulatorios' => [], 'fallecidos' => []];
-        $desdeSinDato = (new \DateTimeImmutable($corte))->modify('-' . (self::DIAS_SIN_DATO - 1) . ' days')->format('Y-m-d');
         foreach ($filas as $f) {
-            $h = $hosp[(int) $f['id']] ?? [];
-            $f['servicio'] = $h['servicio'] ?? '';
-            $f['cama'] = $h['cama'] ?? '';
-            $f['fecha_alta'] = $f['fecha_alta_ficha'] ?: ($h['fecha_alta'] ?? '');
-            $f['condicion_egreso'] = $h['condicion_egreso'] ?? '';
-            if ($f['es_fallecido']) {
+            [$bloque, $f] = self::situacion($f, $hosp[(int) $f['id']] ?? [], $corte);
+            if ($bloque === 'fallecidos') {
                 $defuncion = $f['fecha_defuncion'] ?: $f['notificacion'];
                 if ($defuncion <= $corte && substr($defuncion, 0, 4) === substr($corte, 0, 4)) {
                     $resultado['fallecidos'][] = $f;
                 }
-                continue;
-            }
-            $ingreso = $f['fecha_hosp'] ?: $f['notificacion'];
-            // La condición de egreso solo decide si no hay fecha de alta: con
-            // fecha, a un corte anterior seguía internado.
-            $conAlta = $f['fecha_alta'] !== ''
-                ? $f['fecha_alta'] <= $corte
-                : in_array($f['condicion_egreso'], ['ALTA', 'RETIRO_VOLUNTARIO'], true);
-            if ($f['es_hospitalizado'] && $ingreso <= $corte && !$conAlta) {
-                $f['dias'] = $dias($ingreso);
-                $f['situacion_txt'] = $f['es_referido'] || $f['condicion_egreso'] === 'REFERIDO' ? 'Referido' : 'Hospitalizado';
-                // Alta después del corte: a esa fecha seguía hospitalizado.
-                $f['alta_txt'] = $f['fecha_alta'] !== '' ? fechaIsoADmy($f['fecha_alta']) : self::SIN_FECHA_ALTA;
-                $f['sin_dato'] = false;
-                $resultado['hospitalizados'][] = $f;
-            } elseif ($f['ambulatorio'] && ($f['fecha_alta_ambulatoria'] === '' || $f['fecha_alta_ambulatoria'] > $corte)
-                // Con hospitalización, el tratamiento en casa es anterior
-                // (terminó hasta el día del internamiento) o posterior: en ese
-                // caso solo cuenta desde el alta del hospital.
-                && (!$f['es_hospitalizado'] || $conAlta
-                    || ($f['fecha_alta_ambulatoria'] !== '' && $f['fecha_alta_ambulatoria'] <= $ingreso))) {
-                $f['dias'] = $dias($f['inicio_sintomas'] ?: $f['notificacion']);
-                $f['alta_txt'] = $f['fecha_alta_ambulatoria'] !== '' ? fechaIsoADmy($f['fecha_alta_ambulatoria']) : self::SIN_FECHA_ALTA;
-                $f['sin_dato'] = false;
-                $resultado['ambulatorios'][] = $f;
-            } elseif ($f['ambulatorio_resp'] === '' && !$f['es_hospitalizado'] && ($f['inicio_sintomas'] ?: $f['notificacion']) >= $desdeSinDato) {
-                $f['dias'] = $dias($f['inicio_sintomas'] ?: $f['notificacion']);
-                $f['alta_txt'] = self::SIN_DATO_AMBULATORIO;
-                $f['sin_dato'] = true;
-                $resultado['ambulatorios'][] = $f;
+            } elseif ($bloque !== null) {
+                $resultado[$bloque][] = $f;
             }
         }
         $orden = fn($a, $b) => [$a['red'], $a['establecimiento'], $a['nombre']] <=> [$b['red'], $b['establecimiento'], $b['nombre']];
@@ -555,6 +521,249 @@ class EstadisticaDengue
         }
 
         return $resultado;
+    }
+
+    /**
+     * Dónde está un paciente a la fecha de corte (reporte diario y
+     * seguimiento): 'hospitalizados', 'ambulatorios' (también «sin dato»),
+     * 'fallecidos' o null (de alta o sin seguimiento). Completa la fila con
+     * servicio, cama, fecha de alta, días, alta_txt, sin_dato y situacion_txt.
+     * $h: datosHospitalizacion() del caso.
+     *
+     * @return array{0: ?string, 1: array}
+     */
+    private static function situacion(array $f, array $h, string $corte): array
+    {
+        $dias = fn(string $desdeFecha): ?int => $desdeFecha !== '' && $desdeFecha <= $corte
+            ? (int) (new \DateTimeImmutable($desdeFecha))->diff(new \DateTimeImmutable($corte))->days : null;
+        $desdeSinDato = (new \DateTimeImmutable($corte))->modify('-' . (self::DIAS_SIN_DATO - 1) . ' days')->format('Y-m-d');
+        $f['servicio'] = $h['servicio'] ?? '';
+        $f['cama'] = $h['cama'] ?? '';
+        $f['fecha_alta'] = $f['fecha_alta_ficha'] ?: ($h['fecha_alta'] ?? '');
+        $f['condicion_egreso'] = $h['condicion_egreso'] ?? '';
+        $f['dias'] = null;
+        $f['alta_txt'] = '';
+        $f['sin_dato'] = false;
+        $f['situacion_txt'] = '';
+        if ($f['es_fallecido']) {
+            $f['situacion_txt'] = 'Fallecido';
+            return ['fallecidos', $f];
+        }
+        $ingreso = $f['fecha_hosp'] ?: $f['notificacion'];
+        // La condición de egreso solo decide si no hay fecha de alta: con
+        // fecha, a un corte anterior seguía internado.
+        $conAlta = $f['fecha_alta'] !== ''
+            ? $f['fecha_alta'] <= $corte
+            : in_array($f['condicion_egreso'], ['ALTA', 'RETIRO_VOLUNTARIO'], true);
+        if ($f['es_hospitalizado'] && $ingreso <= $corte && !$conAlta) {
+            $f['dias'] = $dias($ingreso);
+            $f['situacion_txt'] = $f['es_referido'] || $f['condicion_egreso'] === 'REFERIDO' ? 'Referido' : 'Hospitalizado';
+            // Alta después del corte: a esa fecha seguía hospitalizado.
+            $f['alta_txt'] = $f['fecha_alta'] !== '' ? fechaIsoADmy($f['fecha_alta']) : self::SIN_FECHA_ALTA;
+            return ['hospitalizados', $f];
+        }
+        if ($f['ambulatorio'] && ($f['fecha_alta_ambulatoria'] === '' || $f['fecha_alta_ambulatoria'] > $corte)
+            // Con hospitalización, el tratamiento en casa es anterior
+            // (terminó hasta el día del internamiento) o posterior: en ese
+            // caso solo cuenta desde el alta del hospital.
+            && (!$f['es_hospitalizado'] || $conAlta
+                || ($f['fecha_alta_ambulatoria'] !== '' && $f['fecha_alta_ambulatoria'] <= $ingreso))) {
+            $f['dias'] = $dias($f['inicio_sintomas'] ?: $f['notificacion']);
+            $f['situacion_txt'] = 'En tratamiento ambulatorio';
+            $f['alta_txt'] = $f['fecha_alta_ambulatoria'] !== '' ? fechaIsoADmy($f['fecha_alta_ambulatoria']) : self::SIN_FECHA_ALTA;
+            return ['ambulatorios', $f];
+        }
+        if ($f['ambulatorio_resp'] === '' && !$f['es_hospitalizado'] && ($f['inicio_sintomas'] ?: $f['notificacion']) >= $desdeSinDato) {
+            $f['dias'] = $dias($f['inicio_sintomas'] ?: $f['notificacion']);
+            $f['situacion_txt'] = 'Sin dato de tratamiento';
+            $f['alta_txt'] = self::SIN_DATO_AMBULATORIO;
+            $f['sin_dato'] = true;
+            return ['ambulatorios', $f];
+        }
+        $f['situacion_txt'] = 'Sin seguimiento activo';
+        return [null, $f];
+    }
+
+    /** Días por defecto del seguimiento de pacientes (por fecha de notificación). */
+    public const DIAS_SEGUIMIENTO = 90;
+
+    /** Gravedad de la situación de una ficha (menor = más grave), para elegir la de una persona con varias fichas. */
+    private const GRAVEDAD_SITUACION = [
+        'Fallecido' => 0, 'Hospitalizado' => 1, 'Referido' => 1, 'En tratamiento ambulatorio' => 2,
+        'Sin dato de tratamiento' => 3, 'Sin seguimiento activo' => 4, 'Descartado' => 5,
+    ];
+
+    /** Estados del filtro del seguimiento => situacion_txt que abarcan. */
+    public const ESTADOS_SEGUIMIENTO = [
+        'HOSPITALIZADO' => ['Hospitalizado', 'Referido'],
+        'AMBULATORIO'   => ['En tratamiento ambulatorio'],
+        'SIN_DATO'      => ['Sin dato de tratamiento'],
+        'ALTA'          => ['Sin seguimiento activo'],
+        'FALLECIDO'     => ['Fallecido'],
+    ];
+
+    /**
+     * Seguimiento de pacientes con dengue (2026-12-23, pedido de
+     * Epidemiología): una entrada por persona con sus fichas A97 del periodo
+     * (por fecha de notificación), su situación de hoy (misma regla que el
+     * reporte diario) y una línea de tiempo armada con las fechas de la ficha
+     * y la bitácora (cambios de clasificación, hospitalización registrada por
+     * otro establecimiento, caso nuevo pese a un posible duplicado). Más de
+     * una ficha de la misma persona queda a la vista (posible duplicado).
+     * Filtros: desde, hasta, red_id, q (nombre, documento, CIP o código),
+     * estado (ESTADOS_SEGUIMIENTO), clasificacion ('' = probables y
+     * confirmados, TODAS incluye descartados), varias (solo con más de una).
+     *
+     * @return list<array{persona_id: int, nombre: string, fichas: list<array>, actual: array, eventos: list<array>, ultima: string}>
+     */
+    public static function seguimiento(array $filtros): array
+    {
+        $hoy = date('Y-m-d');
+        $filas = self::nominal($filtros['desde'], $filtros['hasta'], $filtros);
+        if (($filtros['clasificacion'] ?? '') !== 'TODAS') {
+            $filas = array_values(array_filter($filas, fn($f) => ($filtros['clasificacion'] ?? '') === ''
+                ? !$f['es_descartado'] : $f['clasificacion'] === $filtros['clasificacion']));
+        }
+        if (!$filas) {
+            return [];
+        }
+        $ids = array_map(fn($f) => (int) $f['id'], $filas);
+        $hosp = self::datosHospitalizacion($ids);
+        $bitacora = self::bitacoraSeguimiento($ids);
+
+        $personas = [];
+        foreach ($filas as $f) {
+            [, $f] = self::situacion($f, $hosp[(int) $f['id']] ?? [], $hoy);
+            if ($f['es_descartado']) {
+                $f['situacion_txt'] = 'Descartado';
+            }
+            $f['bitacora'] = $bitacora[(int) $f['id']] ?? [];
+            $personas[$f['persona_id']][] = $f;
+        }
+
+        $q = self::sinTildes(trim((string) ($filtros['q'] ?? '')));
+        $estados = self::ESTADOS_SEGUIMIENTO[$filtros['estado'] ?? ''] ?? null;
+        $resultado = [];
+        foreach ($personas as $personaId => $fichas) {
+            usort($fichas, fn($a, $b) => [$a['notificacion'], $a['id']] <=> [$b['notificacion'], $b['id']]);
+            // Situación de hoy: la más grave entre sus fichas (un fallecido o
+            // un hospitalizado no deja de serlo por tener otra ficha más
+            // reciente); a igual gravedad, la más reciente.
+            $actual = end($fichas);
+            foreach ($fichas as $f) {
+                if ((self::GRAVEDAD_SITUACION[$f['situacion_txt']] ?? 9) <= (self::GRAVEDAD_SITUACION[$actual['situacion_txt']] ?? 9)
+                    && ((self::GRAVEDAD_SITUACION[$f['situacion_txt']] ?? 9) < (self::GRAVEDAD_SITUACION[$actual['situacion_txt']] ?? 9) || $f['id'] > $actual['id'])) {
+                    $actual = $f;
+                }
+            }
+            if ($q !== '') {
+                $texto = self::sinTildes(implode(' ', array_merge(
+                    [$actual['nombre'], $actual['dni'], $actual['cip']],
+                    array_column($fichas, 'codigo')
+                )));
+                if (!str_contains($texto, $q)) {
+                    continue;
+                }
+            }
+            if ($estados !== null && !in_array($actual['situacion_txt'], $estados, true)) {
+                continue;
+            }
+            if (!empty($filtros['varias']) && count($fichas) < 2) {
+                continue;
+            }
+            $eventos = [];
+            $ultima = '';
+            foreach ($fichas as $f) {
+                foreach (self::eventosFicha($f) as $evento) {
+                    $eventos[] = $evento;
+                }
+                foreach ($f['bitacora'] as $b) {
+                    $ultima = max($ultima, $b['fecha']);
+                }
+            }
+            usort($eventos, fn($a, $b) => [$a['fecha'], $a['orden']] <=> [$b['fecha'], $b['orden']]);
+            $resultado[] = [
+                'persona_id' => (int) $personaId,
+                'nombre'     => $actual['nombre'],
+                'fichas'     => $fichas,
+                'actual'     => $actual,
+                'eventos'    => $eventos,
+                'ultima'     => $ultima,
+            ];
+        }
+        // Primero los que siguen en atención, luego por días y nombre.
+        $peso = ['Hospitalizado' => 0, 'Referido' => 0, 'En tratamiento ambulatorio' => 1, 'Sin dato de tratamiento' => 2,
+                 'Sin seguimiento activo' => 3, 'Fallecido' => 4, 'Descartado' => 5];
+        usort($resultado, fn($a, $b) => [$peso[$a['actual']['situacion_txt']] ?? 9, -($a['actual']['dias'] ?? -1), $a['nombre']]
+            <=> [$peso[$b['actual']['situacion_txt']] ?? 9, -($b['actual']['dias'] ?? -1), $b['nombre']]);
+
+        return $resultado;
+    }
+
+    /** Hitos de una ficha para la línea de tiempo: fecha (Y-m-d o Y-m-d H:i), orden dentro del día, texto y detalle. */
+    private static function eventosFicha(array $f): array
+    {
+        $eventos = [];
+        $agregar = function (string $fecha, int $orden, string $texto, string $detalle = '', string $tipo = '') use (&$eventos, $f) {
+            if ($fecha !== '') {
+                $eventos[] = ['fecha' => $fecha, 'orden' => $orden, 'texto' => $texto, 'detalle' => $detalle, 'tipo' => $tipo, 'codigo' => $f['codigo'], 'caso_id' => (int) $f['id']];
+            }
+        };
+        $agregar($f['inicio_sintomas'], 1, 'Inicio de síntomas');
+        $agregar($f['notificacion'], 2, 'Notificado: ' . $f['tipo'], nombreEnOracion($f['establecimiento']) . ' · ficha ' . $f['codigo'], 'notificacion');
+        $agregar($f['fecha_hosp'], 3, 'Hospitalizado', $f['lugar'], 'hospital');
+        $agregar($f['fecha_uci'], 4, 'Ingreso a UCI', '', 'grave');
+        $agregar($f['fecha_referencia'], 5, 'Referido', '', 'hospital');
+        $agregar($f['fecha_alta'], 6, 'Alta del hospital', $f['condicion_egreso'] !== '' ? (CONDICIONES_EGRESO[$f['condicion_egreso']] ?? '') : '', 'alta');
+        $agregar($f['fecha_alta_ambulatoria'], 7, 'Alta del tratamiento ambulatorio', '', 'alta');
+        $agregar($f['fecha_defuncion'], 8, 'Fallecido', $f['fallecido_relacionado'] !== '' ? 'Relacionado a la arbovirosis: ' . $f['fallecido_relacionado'] : '', 'grave');
+        foreach ($f['bitacora'] as $b) {
+            $texto = match ($b['accion']) {
+                'CLASIFICACION'   => 'Cambio de clasificación',
+                'HOSPITALIZACION' => 'Hospitalización registrada por otro establecimiento',
+                'DUPLICADO_NUEVO' => 'Registrada como caso nuevo pese a un posible duplicado',
+                default           => null,
+            };
+            if ($texto !== null) {
+                $agregar(substr($b['fecha'], 0, 16), 9, $texto, self::detalleBitacora($b), $b['accion'] === 'CLASIFICACION' ? 'clasificacion' : '');
+            }
+        }
+        return $eventos;
+    }
+
+    /** «De PROBABLE a CONFIRMADO.» con las etiquetas de la clasificación, más quién lo hizo. */
+    private static function detalleBitacora(array $b): string
+    {
+        $detalle = (string) $b['detalle'];
+        if ($b['accion'] === 'CLASIFICACION' && preg_match('/^De (\w+) a (\w+)\.?$/u', $detalle, $m)) {
+            $detalle = datosClasificacion($m[1])['etiqueta'] . ' → ' . datosClasificacion($m[2])['etiqueta'];
+        }
+        return trim($detalle . ($b['usuario'] !== '' ? ' · ' . $b['usuario'] : ''));
+    }
+
+    /** Movimientos de bitácora que importan al seguimiento, por caso. */
+    private static function bitacoraSeguimiento(array $ids): array
+    {
+        $consulta = Database::conexion()->query(
+            "SELECT b.caso_id, b.accion, b.detalle, b.fecha, COALESCE(u.nombre, '') AS usuario
+               FROM caso_bitacora b LEFT JOIN usuario u ON u.id = b.usuario_id
+              WHERE b.caso_id IN (" . implode(',', array_map('intval', $ids)) . ")
+                AND b.accion IN ('CREACION', 'EDICION', 'CLASIFICACION', 'HOSPITALIZACION', 'DUPLICADO_NUEVO')
+           ORDER BY b.fecha, b.id"
+        );
+        $datos = [];
+        foreach ($consulta as $fila) {
+            $datos[(int) $fila['caso_id']][] = [
+                'accion' => (string) $fila['accion'], 'detalle' => (string) $fila['detalle'],
+                'fecha' => (string) $fila['fecha'], 'usuario' => (string) $fila['usuario'],
+            ];
+        }
+        return $datos;
+    }
+
+    private static function sinTildes(string $texto): string
+    {
+        return strtr(mb_strtolower($texto), ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u', 'ñ' => 'n']);
     }
 
     /** Servicio, cama, fecha de alta y condición de egreso del bloque común de hospitalización (caso.hosp_*). */

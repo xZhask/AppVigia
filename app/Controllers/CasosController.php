@@ -559,6 +559,30 @@ class CasosController extends Controller
             $erroresFijos['nombres'] = 'Ingresa los nombres.';
         }
 
+        // Posible duplicado (2026-12-23, pedido de Epidemiología): en las
+        // fichas MINSA ya no basta el aviso. Con otra ficha de la misma
+        // enfermedad y documento a ±30 días, solo se graba si el registrador
+        // eligió «Es un caso nuevo» para ESA ficha y escribió el motivo; si no,
+        // debe actualizar la existente (o registrar ahí la hospitalización).
+        [$duplicadoInicial, $motivoDuplicado] = [null, null];
+        if (($enfermedad['modalidad'] ?? 'FICHA') === 'FICHA' && !$sinDocumento && $valoresFijos['num_doc'] !== '' && $fechaNotifIso) {
+            $dup = Caso::buscarDuplicado((int) $enfermedad['id'], $valoresFijos['tipo_doc'], $valoresFijos['num_doc'], $fechaNotifIso);
+            if ($dup) {
+                $duplicadoInicial = $this->datosDuplicado($dup, $enfermedad);
+                $motivo = trim((string) ($_POST['duplicado_motivo'] ?? ''));
+                $duplicadoInicial['nuevo'] = ($_POST['duplicado_nuevo'] ?? '') === '1';
+                $duplicadoInicial['motivo'] = mb_substr($motivo, 0, 200);
+                if (!$duplicadoInicial['nuevo'] || (int) ($_POST['duplicado_caso_id'] ?? 0) !== (int) $dup['id']) {
+                    $erroresFijos['duplicado'] = 'Ya existe la ficha ' . $dup['codigo'] . ' de esta enfermedad para este documento. Si es el mismo episodio, actualice esa ficha; si es un caso nuevo, márquelo y escriba el motivo.';
+                } elseif (mb_strlen($motivo) < 10) {
+                    $erroresFijos['duplicado'] = 'Escriba el motivo por el que es un caso nuevo (al menos 10 caracteres).';
+                } else {
+                    $motivoDuplicado = 'Caso nuevo pese a la ficha ' . $dup['codigo'] . ': ' . $duplicadoInicial['motivo'];
+                }
+                $duplicadoInicial['error'] = $erroresFijos['duplicado'] ?? null;
+            }
+        }
+
         // fecha_nac_desconocida (A50, 2026-09-14): con "Desconocido" marcado,
         // y solo si la rama elegida lo ofrece, la fecha no se guarda aunque
         // llegue en el POST; sin la casilla, la marca no se guarda.
@@ -745,6 +769,7 @@ class CasosController extends Controller
                 'erroresExamen'  => $erroresExamen,
                 'valoresSujetoPorRol' => $this->valoresSujetoPorRolDesdePost($enfermedad),
                 'casoOrigen'    => $casoOrigen,
+                'duplicadoInicial' => $duplicadoInicial,
             ], $this->datosVinculoCasoVista(
                 $enfermedad,
                 ((int) ($_POST['caso_vinculado_id'] ?? 0)) ?: null,
@@ -832,6 +857,9 @@ class CasosController extends Controller
             CasoSujeto::guardarSujetos($casoId, $sujetos);
 
             CasoBitacora::registrar($casoId, (int) $usuario['id'], 'CREACION', 'Ficha registrada.');
+            if ($motivoDuplicado !== null) {
+                CasoBitacora::registrar($casoId, (int) $usuario['id'], 'DUPLICADO_NUEVO', mb_substr($motivoDuplicado, 0, 255));
+            }
 
             $pdo->commit();
             EnvioUnico::registrado('/casos/' . $casoId, sprintf('F-%05d ya quedó registrada con el primer clic; no se guardó otra vez.', $casoId));
@@ -1006,14 +1034,9 @@ class CasosController extends Controller
 
             if ($enfermedadId && $fechaNotifIso) {
                 $dup = Caso::buscarDuplicado($enfermedadId, $tipoDoc, $numDoc, $fechaNotifIso);
-                if ($dup) {
-                    $duplicado = [
-                        'codigo'       => $dup['codigo'],
-                        'semana_epi'   => $dup['semana_epi'],
-                        'anio_epi'     => $dup['anio_epi'],
-                        'establecimiento_nombre' => $dup['establecimiento_nombre'],
-                        'url'          => '/casos/' . $dup['id'],
-                    ];
+                $enfermedadDup = $dup ? Enfermedad::buscar($enfermedadId) : null;
+                if ($dup && $enfermedadDup) {
+                    $duplicado = $this->datosDuplicado($dup, $enfermedadDup);
                 }
             }
         }
@@ -5301,6 +5324,269 @@ class CasosController extends Controller
         }
 
         return in_array(trim((string) ($_POST['campo_' . (int) $condicion['campo']['id']] ?? '')), $condicion['valores'], true);
+    }
+
+    /** Minutos que dura el permiso de registrar la hospitalización en una ficha ajena, tras encontrarla como posible duplicado. */
+    private const MINUTOS_PERMISO_HOSPITALIZACION = 240;
+
+    /** Fichas en las que otro establecimiento puede registrar la hospitalización (2026-12-23: dengue). */
+    private const CIE10_HOSPITALIZACION_AJENA = ['A97'];
+
+    /** Claves de la ficha de dengue que toca el formulario de hospitalización. */
+    private const CLAVES_HOSPITALIZACION_A97 = [
+        'hospitalizado' => 'a97_hospitalizado', 'ingreso' => 'a97_fecha_de_hospitalizacion', 'lugar' => 'a97_hospital_c_s',
+        'uci' => 'a97_ingreso_uci', 'fecha_uci' => 'a97_fecha_ingreso_uci', 'alta' => 'a97_fecha_de_alta',
+        'fallecio' => 'a97_fallecio', 'defuncion' => 'a97_fecha_de_defuncion', 'relacionado' => 'a97_fallecido_relacionado',
+        'ambulatorio' => 'a97_tratamiento_ambulatorio', 'alta_ambulatoria' => 'a97_fecha_alta_ambulatoria',
+        'inicio' => 'a97_fecha_de_inicio_de_sintomas',
+    ];
+
+    /**
+     * Aviso de posible duplicado (2026-12-23): qué puede hacer el usuario con
+     * la ficha existente. Si es suya, actualizarla; si es de otro
+     * establecimiento y es de dengue, registrar ahí la hospitalización (el
+     * permiso queda en la sesión: solo se llega a una ficha ajena tecleando el
+     * documento del paciente); si no, coordinar con la IPRESS que la notificó.
+     */
+    private function datosDuplicado(array $dup, array $enfermedad): array
+    {
+        $caso = Caso::conDetalle((int) $dup['id']);
+        $puedeEditar = $caso && $this->puedeEditarCaso($caso);
+        $puedeHospitalizar = !$puedeEditar && $caso && $this->puedeRegistrarHospitalizacion($caso);
+        if ($puedeHospitalizar) {
+            $_SESSION['hospitalizacion_permitida'][(int) $dup['id']] = time();
+        }
+
+        return [
+            'id'                     => (int) $dup['id'],
+            'codigo'                 => $dup['codigo'],
+            'semana_epi'             => $dup['semana_epi'],
+            'anio_epi'               => $dup['anio_epi'],
+            'fecha_notif'            => fechaIsoADmy((string) $dup['fecha_notif']),
+            'establecimiento_nombre' => $dup['establecimiento_nombre'],
+            'url'                    => $caso && $this->puedeVerCaso($caso) ? '/casos/' . (int) $dup['id'] : null,
+            'url_editar'             => $puedeEditar ? '/casos/' . (int) $dup['id'] . '/editar' : null,
+            'url_hospitalizacion'    => $puedeHospitalizar ? '/casos/' . (int) $dup['id'] . '/hospitalizacion' : null,
+            'exige_decision'         => ($enfermedad['modalidad'] ?? 'FICHA') === 'FICHA',
+        ];
+    }
+
+    /** ¿Puede el usuario registrar la hospitalización en esta ficha (dengue, abierta, sin ser él el paciente)? */
+    private function puedeRegistrarHospitalizacion(array $caso): bool
+    {
+        $usuario = Auth::usuario();
+        $enfermedad = Enfermedad::buscar((int) $caso['enfermedad_id']);
+
+        return in_array($usuario['rol'], self::ROLES_REGISTRO, true)
+            && $usuario['establecimiento_id'] !== null
+            && !$caso['anulado'] && $caso['estado'] === 'ABIERTA'
+            && in_array($caso['cie10'] ?? '', self::CIE10_HOSPITALIZACION_AJENA, true)
+            && $enfermedad && hospitalizacionDeFicha($enfermedad) !== null
+            && !Caso::esPrivada($caso)
+            && ($usuario['persona_id'] === null || (int) $usuario['persona_id'] !== (int) $caso['persona_id']);
+    }
+
+    /**
+     * Ficha a la que el usuario puede agregar la hospitalización, o corta con
+     * un aviso. La suya se edita completa; una ajena, solo con el permiso de
+     * la sesión (posible duplicado encontrado hace menos de
+     * MINUTOS_PERMISO_HOSPITALIZACION) o siendo ADMIN.
+     */
+    private function casoParaHospitalizacion(string $id): array
+    {
+        Auth::exigirRol(...self::ROLES_REGISTRO);
+        $caso = Caso::conDetalle((int) $id);
+        if ($caso && $this->puedeEditarCaso($caso) && !Auth::tieneRol('ADMIN')) {
+            header('Location: /casos/' . (int) $id . '/editar');
+            exit;
+        }
+        $momento = (int) ($_SESSION['hospitalizacion_permitida'][(int) $id] ?? 0);
+        $vigente = Auth::tieneRol('ADMIN') || ($momento && time() - $momento <= self::MINUTOS_PERMISO_HOSPITALIZACION * 60);
+        if (!$caso || !$vigente || !$this->puedeRegistrarHospitalizacion($caso)) {
+            Flash::set('No puede registrar la hospitalización en esa ficha. Vuelva a buscar al paciente por su documento en «Nueva ficha».');
+            header('Location: /casos/nuevo');
+            exit;
+        }
+
+        return $caso;
+    }
+
+    /**
+     * Registrar la hospitalización en una ficha de dengue de otro
+     * establecimiento (2026-12-23, pedido de Epidemiología): el hospital que
+     * recibe a un paciente ya notificado (referido) no crea otra ficha; agrega
+     * la hospitalización a la existente. Solo ve la identificación del caso y
+     * los datos de la hospitalización.
+     */
+    public function hospitalizacion(string $id): void
+    {
+        $caso = $this->casoParaHospitalizacion($id);
+        $this->vistaHospitalizacion($caso, $this->valoresHospitalizacion($caso), []);
+    }
+
+    public function guardarHospitalizacion(string $id): void
+    {
+        if (!Csrf::valido($_POST['csrf_token'] ?? null)) {
+            Flash::set('La sesión del formulario expiró. Vuelve a intentarlo.');
+            header('Location: /casos/nuevo');
+            exit;
+        }
+        $caso = $this->casoParaHospitalizacion($id);
+        $usuario = Auth::usuario();
+        $actual = $this->valoresHospitalizacion($caso);
+        $hoy = date('Y-m-d');
+        $post = fn(string $k): string => is_string($_POST[$k] ?? null) ? trim($_POST[$k]) : '';
+        $v = [
+            'ingreso' => $post('ingreso'), 'lugar' => mb_substr($post('lugar'), 0, 150), 'uci' => $post('uci') === '1' ? '1' : '0',
+            'fecha_uci' => $post('fecha_uci'), 'alta' => $post('alta'), 'fallecio' => $post('fallecio') === '1' ? '1' : '0',
+            'defuncion' => $post('defuncion'), 'hosp_servicio_id' => $post('hosp_servicio_id'), 'hosp_servicio_otro' => mb_substr($post('hosp_servicio_otro'), 0, 80),
+            'hosp_cama' => mb_substr($post('hosp_cama'), 0, 20), 'hosp_condicion_egreso' => $post('hosp_condicion_egreso'),
+        ];
+        $errores = [];
+        $fecha = function (string $clave, bool $obligatoria) use (&$v, &$errores, $hoy): ?string {
+            if ($v[$clave] === '') {
+                if ($obligatoria) {
+                    $errores[$clave] = 'Ingresa la fecha.';
+                }
+                return null;
+            }
+            $iso = fechaIsoValida($v[$clave]);
+            if (!$iso) {
+                $errores[$clave] = 'Ingresa una fecha válida.';
+            } elseif ($iso > $hoy) {
+                $errores[$clave] = 'No puede ser una fecha futura.';
+            }
+            return $iso;
+        };
+        $ingreso = $fecha('ingreso', true);
+        $fechaUci = $v['uci'] === '1' ? $fecha('fecha_uci', false) : null;
+        $alta = $fecha('alta', false);
+        $defuncion = $v['fallecio'] === '1' ? $fecha('defuncion', true) : null;
+        $inicio = fechaIsoValida($actual['inicio']);
+        $antesDelIngreso = function (?string $f, string $clave) use ($ingreso, &$errores): void {
+            if ($ingreso && $f && $f < $ingreso && !isset($errores[$clave])) {
+                $errores[$clave] = 'No puede ser anterior a la fecha de hospitalización.';
+            }
+        };
+        if ($ingreso && $inicio && $ingreso < $inicio && !isset($errores['ingreso'])) {
+            $errores['ingreso'] = 'No puede ser anterior al inicio de síntomas (' . fechaIsoADmy($inicio) . ').';
+        }
+        $antesDelIngreso($alta, 'alta');
+        $antesDelIngreso($fechaUci, 'fecha_uci');
+        $antesDelIngreso($defuncion, 'defuncion');
+        if ($v['hosp_condicion_egreso'] !== '' && !isset(CONDICIONES_EGRESO[$v['hosp_condicion_egreso']])) {
+            $errores['hosp_condicion_egreso'] = 'Selecciona una condición de la lista.';
+        } elseif ($v['hosp_condicion_egreso'] !== '' && !$alta && !isset($errores['alta'])) {
+            $errores['alta'] = 'Con condición de egreso, registra la fecha de alta.';
+        }
+        $servicioId = null;
+        $servicioOtro = null;
+        if ($v['hosp_servicio_id'] === ServicioHospitalario::OTRO) {
+            $servicioOtro = $v['hosp_servicio_otro'] !== '' ? $v['hosp_servicio_otro'] : null;
+            if ($servicioOtro === null) {
+                $errores['hosp_servicio_otro'] = 'Escribe el nombre del servicio.';
+            }
+        } elseif ($v['hosp_servicio_id'] !== '') {
+            $servicioId = ctype_digit($v['hosp_servicio_id']) && ServicioHospitalario::buscar((int) $v['hosp_servicio_id']) ? (int) $v['hosp_servicio_id'] : null;
+            if ($servicioId === null) {
+                $errores['hosp_servicio_id'] = 'Selecciona un servicio de la lista.';
+            }
+        }
+        if ($errores) {
+            $this->vistaHospitalizacion($caso, array_merge($actual, $v), $errores);
+            return;
+        }
+
+        // Tratamiento en casa abierto o que se cruza con la hospitalización:
+        // terminó el día del internamiento (misma regla que la ficha).
+        $altaAmbulatoria = fechaIsoValida($actual['alta_ambulatoria']);
+        $cerrarAmbulatorio = $actual['ambulatorio'] === 'SI'
+            && (!$altaAmbulatoria || ($altaAmbulatoria > $ingreso && (!$alta || $altaAmbulatoria < $alta)));
+
+        $k = self::CLAVES_HOSPITALIZACION_A97;
+        $nuevos = [
+            $k['hospitalizado'] => '1', $k['ingreso'] => $ingreso, $k['lugar'] => $v['lugar'] !== '' ? $v['lugar'] : null,
+            $k['uci'] => $v['uci'], $k['fecha_uci'] => $fechaUci, $k['alta'] => $alta, $k['fallecio'] => $v['fallecio'], $k['defuncion'] => $defuncion,
+        ];
+        if ($cerrarAmbulatorio) {
+            $nuevos[$k['alta_ambulatoria']] = $ingreso;
+        }
+        // Un paciente vivo no lleva «¿relacionado a la arbovirosis?».
+        if ($v['fallecio'] !== '1') {
+            $nuevos[$k['relacionado']] = null;
+        }
+        $porId = [];
+        foreach (CampoDef::porEnfermedad((int) $caso['enfermedad_id']) as $campoId => $campo) {
+            if (array_key_exists($campo['clave'], $nuevos)) {
+                $porId[(int) $campoId] = $nuevos[$campo['clave']];
+            }
+        }
+
+        $pdo = Database::conexion();
+        $pdo->beginTransaction();
+        try {
+            CasoValor::reemplazarCampos((int) $caso['id'], $porId);
+            Caso::actualizar((int) $caso['id'], [
+                'hospitalizado'         => 1,
+                'fallecido'             => $v['fallecio'] === '1' ? 1 : 0,
+                'fecha_alta'            => $alta,
+                'hosp_servicio_id'      => $servicioId,
+                'hosp_servicio_otro'    => $servicioOtro,
+                'hosp_cama'             => $v['hosp_cama'] !== '' ? $v['hosp_cama'] : null,
+                'hosp_condicion_egreso' => $v['hosp_condicion_egreso'] !== '' ? $v['hosp_condicion_egreso'] : null,
+            ]);
+            $establecimiento = Establecimiento::buscar((int) $usuario['establecimiento_id']);
+            $detalle = 'Por ' . ($establecimiento['nombre'] ?? 'otro establecimiento') . ': ingreso ' . fechaIsoADmy($ingreso)
+                . ($alta ? ', alta ' . fechaIsoADmy($alta) : ', sigue hospitalizado')
+                . ($v['fallecio'] === '1' ? ', falleció ' . fechaIsoADmy($defuncion) : '')
+                . ($cerrarAmbulatorio ? '; tratamiento ambulatorio cerrado al internarlo' : '') . '.';
+            CasoBitacora::registrar((int) $caso['id'], (int) $usuario['id'], 'HOSPITALIZACION', mb_substr($detalle, 0, 255));
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            $pdo->rollBack();
+            throw $e;
+        }
+
+        Flash::set('Hospitalización registrada en la ficha ' . $caso['codigo'] . '. Para anotar después el alta, vuelva a buscar al paciente por su documento en «Nueva ficha».');
+        header('Location: /casos/nuevo');
+        exit;
+    }
+
+    /** Valores actuales de la hospitalización de la ficha (nombres de CLAVES_HOSPITALIZACION_A97 y caso.hosp_*). */
+    private function valoresHospitalizacion(array $caso): array
+    {
+        $guardados = CasoValor::porCaso((int) $caso['id']);
+        $valores = array_fill_keys(array_keys(self::CLAVES_HOSPITALIZACION_A97), '');
+        foreach (CampoDef::porEnfermedad((int) $caso['enfermedad_id']) as $campoId => $campo) {
+            $nombre = array_search($campo['clave'], self::CLAVES_HOSPITALIZACION_A97, true);
+            if ($nombre !== false) {
+                $valores[$nombre] = (string) ($guardados[$campoId] ?? '');
+            }
+        }
+        // Primera vez: el lugar es el establecimiento del que registra.
+        if ($valores['hospitalizado'] !== '1' && $valores['lugar'] === '') {
+            $establecimiento = Establecimiento::buscar((int) (Auth::usuario()['establecimiento_id'] ?? 0));
+            $valores['lugar'] = $establecimiento['nombre'] ?? '';
+        }
+
+        return $valores + [
+            'hosp_servicio_id'      => $caso['hosp_servicio_id'] !== null ? (string) $caso['hosp_servicio_id'] : (($caso['hosp_servicio_otro'] ?? '') !== '' ? ServicioHospitalario::OTRO : ''),
+            'hosp_servicio_otro'    => (string) ($caso['hosp_servicio_otro'] ?? ''),
+            'hosp_cama'             => (string) ($caso['hosp_cama'] ?? ''),
+            'hosp_condicion_egreso' => (string) ($caso['hosp_condicion_egreso'] ?? ''),
+        ];
+    }
+
+    private function vistaHospitalizacion(array $caso, array $valores, array $errores): void
+    {
+        $this->vista('fichas/hospitalizacion', [
+            'tituloVista' => 'Registrar hospitalización',
+            'rutaActual'  => 'casos/nuevo',
+            'caso'        => $caso,
+            'valores'     => $valores,
+            'errores'     => $errores,
+            'servicios'   => ServicioHospitalario::paraFormulario(ctype_digit($valores['hosp_servicio_id']) ? (int) $valores['hosp_servicio_id'] : null),
+        ]);
     }
 
     public function puedeVerCaso(array $caso): bool

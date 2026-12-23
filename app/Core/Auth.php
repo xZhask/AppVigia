@@ -20,7 +20,7 @@ class Auth
     // todo el país. También lista cerrada. '' (el Panel) redirige a su pantalla.
     private const RUTAS_ESTADISTICA = [
         '', 'estadistica-dengue', 'estadistica-dengue/exportar', 'estadistica-dengue/exportar-casos',
-        'estadistica-dengue/diario', 'estadistica-dengue/diario/exportar',
+        'estadistica-dengue/diario', 'estadistica-dengue/diario/exportar', 'estadistica-dengue/seguimiento',
         'perfil', 'perfil/contrasena', 'perfil/completar', 'ayuda/estadistica',
         'login', 'login/olvide', 'login/restablecer', 'logout',
     ];

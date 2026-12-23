@@ -100,7 +100,7 @@ class ResumenCatalogo
      */
     public static function actividad(int $limite = 6): array
     {
-        $acciones = ['CREACION' => 'Registró la ficha', 'EDICION' => 'Editó la ficha', 'ACTUALIZACION' => 'Editó la ficha', 'ANULACION' => 'Anuló la ficha', 'CAMBIO_ESTADO' => 'Cambió el estado de la ficha'];
+        $acciones = ['CREACION' => 'Registró la ficha', 'EDICION' => 'Editó la ficha', 'ACTUALIZACION' => 'Editó la ficha', 'ANULACION' => 'Anuló la ficha', 'CAMBIO_ESTADO' => 'Cambió el estado de la ficha', 'HOSPITALIZACION' => 'Registró la hospitalización en', 'DUPLICADO_NUEVO' => 'Registró como caso nuevo pese a un posible duplicado'];
         $eventos = [];
         foreach (Database::conexion()->query(
             'SELECT b.usuario_id, b.accion, b.fecha, c.codigo, e.nombre_corto, e.nombre

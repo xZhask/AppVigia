@@ -295,6 +295,40 @@ class EstadisticaDengueController extends Controller
         return array_values($redes);
     }
 
+    /**
+     * Seguimiento de pacientes con dengue (2026-12-23): una fila por persona
+     * con su situación de hoy y su línea de tiempo. Ver
+     * EstadisticaDengue::seguimiento().
+     */
+    public function seguimiento(): void
+    {
+        Auth::exigirRol('ADMIN', 'ESTADISTICA');
+        $hoy = date('Y-m-d');
+        $texto = fn(string $k): string => is_string($_GET[$k] ?? null) ? trim($_GET[$k]) : '';
+        $hasta = min(fechaIsoValida($texto('hasta')) ?? $hoy, $hoy);
+        $desde = fechaIsoValida($texto('desde'))
+            ?? (new \DateTimeImmutable($hasta))->modify('-' . EstadisticaDengue::DIAS_SEGUIMIENTO . ' days')->format('Y-m-d');
+        $filtros = [
+            'desde'              => min($desde, $hasta),
+            'hasta'              => $hasta,
+            'red_id'             => ctype_digit($texto('red')) ? (int) $texto('red') : null,
+            'establecimiento_id' => null,
+            'q'                  => mb_substr($texto('q'), 0, 80),
+            'estado'             => isset(EstadisticaDengue::ESTADOS_SEGUIMIENTO[$texto('estado')]) ? $texto('estado') : '',
+            'clasificacion'      => in_array($texto('clasificacion'), ['PROBABLE', 'CONFIRMADO', 'DESCARTADO', 'TODAS'], true) ? $texto('clasificacion') : '',
+            'varias'             => $texto('varias') === '1',
+        ];
+
+        $this->vista('estadistica-dengue/seguimiento', [
+            'tituloVista' => 'Seguimiento de pacientes con dengue',
+            'rutaActual'  => 'estadistica-dengue',
+            'vistaAncha'  => true,
+            'filtros'     => $filtros,
+            'pacientes'   => EstadisticaDengue::seguimiento($filtros),
+            'redes'       => RedSalud::ordenadas(),
+        ]);
+    }
+
     private function filtrosDiario(array $get): array
     {
         $hoy = date('Y-m-d');

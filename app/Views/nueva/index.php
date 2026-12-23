@@ -182,6 +182,7 @@ ob_start(); ?>
   <div class="grid form-grid">
     <div>
       <div id="dupeSlot"></div>
+      <?php if (!empty($duplicadoInicial)): ?><script type="application/json" id="dupeInicial"><?= json_encode($duplicadoInicial, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script><?php endif; ?>
       <?php if ($casoOrigen): ?>
         <div class="dupe" style="margin-bottom:16px">
           <span class="di"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></span>
