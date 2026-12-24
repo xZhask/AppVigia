@@ -7,7 +7,7 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > 11 archivos, sin SQL; pusheado).** El siguiente parche se arma desde ahí:
 > `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d a815859 HEAD -- app public sql config)`
 >
-> **POR SUBIR (24/12): «Confirmados recientes» de dengue (sin SQL).** Último pedido de la jefa. Pantalla
+> **ZIP ARMADO, POR SUBIR (24/12): `parche_d9bfdc7.zip` (7 archivos, sin SQL), «Confirmados recientes» de dengue.** Último pedido de la jefa. Pantalla
 > /estadistica-dengue/confirmados (ADMIN y ESTADISTICA; botón en Estadística de dengue) y su Excel (registrado
 > en descarga_nominal como `dengue-confirmados`): fichas A97 hoy confirmadas con fecha de confirmación = último
 > «De X a CONFIRMADO» de caso_bitacora o, si nunca cambió, la de registro. ZIP desde `a815859`.
