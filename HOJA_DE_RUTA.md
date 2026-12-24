@@ -7,7 +7,7 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > 12 archivos, con `set_a97_lugar_sugerencias_servidor.sql` antes; pusheado).** El siguiente parche se arma desde ahí:
 > `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d 169f171 HEAD -- app public sql config)`
 >
-> **POR SUBIR (24/12): aviso de probables de dengue hace más de 14 días y autóctono/importado en la sábana (sin SQL).** Pedido de la jefa
+> **ZIP ARMADO, POR SUBIR (24/12): `parche_d2b473c.zip` (11 archivos, sin SQL), aviso de probables de dengue hace más de 14 días y autóctono/importado en la sábana.** Pedido de la jefa
 > («probables sin cerrar desde la SE 48»). Ficha A97 en «Probable» más de 14 días después de la notificación:
 > recuadro «Dengue» del Panel de la IPRESS que notificó (hasta 10, con «y N más»; mira el último año) y,
 > en Seguimiento, aviso de cabecera, filtro «Probables hace más de 14 días», aviso en la fila y en la línea
