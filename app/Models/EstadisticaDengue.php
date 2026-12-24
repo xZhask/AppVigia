@@ -636,6 +636,9 @@ class EstadisticaDengue
             [, $f] = self::situacion($f, $hosp[(int) $f['id']] ?? [], $hoy);
             if ($f['es_descartado']) {
                 $f['situacion_txt'] = 'Descartado';
+                $f['dias'] = null;
+                $f['sin_dato'] = false;
+                $f['alta_txt'] = '';
             }
             $f['bitacora'] = $bitacora[(int) $f['id']] ?? [];
             $personas[$f['persona_id']][] = $f;

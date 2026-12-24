@@ -2105,9 +2105,12 @@ document.addEventListener('DOMContentLoaded', function () {
       oculto.value = d.id;
       cuerpo.appendChild(oculto);
 
+      // El envoltorio se oculta (un .control con display propio ignoraría hidden).
       var caja = document.createElement('div');
-      caja.className = 'control';
       caja.style.marginTop = '6px';
+      var marco = document.createElement('div');
+      marco.className = 'control';
+      caja.appendChild(marco);
       var motivo = document.createElement('textarea');
       motivo.name = 'duplicado_motivo';
       motivo.id = 'duplicadoMotivo';
@@ -2115,7 +2118,7 @@ document.addEventListener('DOMContentLoaded', function () {
       motivo.maxLength = 200;
       motivo.placeholder = 'Motivo (obligatorio): p. ej., reinfección, nuevo episodio después del alta…';
       motivo.value = d.motivo || '';
-      caja.appendChild(motivo);
+      marco.appendChild(motivo);
       caja.hidden = !casilla.checked;
       cuerpo.appendChild(caja);
       casilla.addEventListener('change', function () {
