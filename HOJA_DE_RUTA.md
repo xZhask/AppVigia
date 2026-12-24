@@ -2,8 +2,8 @@
 
 Punto de partida para retomar desde cualquier estación. `PENDIENTES.md` es la
 bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
-
-> **PRODUCCIÓN AL DÍA HASTA `4fcb5c7` (subido el 23/12/2026, `parche_4fcb5c7.zip`,
+> **PRODUCCIÓN AL DÍA HASTA `169f171` (subido el 24/12/2026, `parche_6a7ab63.zip`,
+> 12 archivos, con `set_a97_lugar_sugerencias_servidor.sql` antes; pusheado).** El siguiente parche se arma desde ahí:
 > 22 archivos, con `set_a97_v03_servidor.sql` antes; pusheado).** El siguiente parche se arma desde ahí:
 > `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d 4fcb5c7 HEAD -- app public sql config)`
 >
