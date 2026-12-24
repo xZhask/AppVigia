@@ -7,8 +7,8 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > 22 archivos, con `set_a97_v03_servidor.sql` antes; pusheado).** El siguiente parche se arma desde ahí:
 > `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d 4fcb5c7 HEAD -- app public sql config)`
 >
-> **POR SUBIR (23/12, noche): `aa19106`, aviso de internados sin alta y sugerencias del lugar.**
-> 11 archivos con el comando de arriba. SQL ANTES de subir: `set_a97_lugar_sugerencias_servidor.sql`
+> **ZIP ARMADO, POR SUBIR (23/12, noche): `parche_6a7ab63.zip` (aa19106 + 6a7ab63), aviso de internados sin alta y sugerencias del lugar.**
+> 12 archivos (11 + el SQL). SQL ANTES de subir: `set_a97_lugar_sugerencias_servidor.sql`
 > (un UPDATE de `campo_def.config` de `a97_hospital_c_s`; sin él, el campo sigue como texto libre
 > sin sugerencias). Trae: aviso y filtro «Internados hace más de 10 días sin alta» en Seguimiento;
 > en el Panel del registrador, sus pacientes internados más de 10 días sin alta; sugerencias de
