@@ -23,6 +23,7 @@ class EstadisticaDengueController extends Controller
 {
     private const REPORTE_NOMINAL = 'estadistica-dengue';
     private const REPORTE_DIARIO = 'dengue-diario';
+    private const REPORTE_CONFIRMADOS = 'dengue-confirmados';
 
     public function index(): void
     {
@@ -327,6 +328,94 @@ class EstadisticaDengueController extends Controller
             'pacientes'   => EstadisticaDengue::seguimiento($filtros),
             'redes'       => RedSalud::ordenadas(),
         ]);
+    }
+
+    /**
+     * Confirmados recientes (2026-12-24): fichas de dengue confirmadas en un
+     * rango de fechas de confirmación, la más reciente primero. Ver
+     * EstadisticaDengue::confirmados().
+     */
+    public function confirmados(): void
+    {
+        Auth::exigirRol('ADMIN', 'ESTADISTICA');
+        $filtros = $this->filtrosConfirmados();
+
+        $this->vista('estadistica-dengue/confirmados', [
+            'tituloVista' => 'Confirmados recientes de dengue',
+            'rutaActual'  => 'estadistica-dengue',
+            'vistaAncha'  => true,
+            'filtros'     => $filtros,
+            'filas'       => EstadisticaDengue::confirmados($filtros),
+            'redes'       => RedSalud::ordenadas(),
+            'descargas'   => Auth::tieneRol('ADMIN') ? DescargaNominal::recientes(self::REPORTE_CONFIRMADOS, 10) : [],
+        ]);
+    }
+
+    /** Los confirmados recientes en Excel, con nombres: la descarga queda registrada. */
+    public function exportarConfirmados(): void
+    {
+        Auth::exigirRol('ADMIN', 'ESTADISTICA');
+        $filtros = $this->filtrosConfirmados();
+        $filas = EstadisticaDengue::confirmados($filtros);
+        $red = $filtros['red_id'] ? RedSalud::buscar($filtros['red_id']) : null;
+        $encabezado = [
+            'Confirmados del' => fechaIsoADmy($filtros['desde']) . ' al ' . fechaIsoADmy($filtros['hasta']),
+            'Macrorregión / red' => $red['nombre'] ?? 'Todas',
+        ];
+        if ($filtros['q'] !== '') {
+            $encabezado['Búsqueda'] = $filtros['q'];
+        }
+        DescargaNominal::registrar((int) Auth::usuario()['id'], self::REPORTE_CONFIRMADOS, implode(' · ', array_map(
+            fn($k, $v) => $k . ': ' . $v, array_keys($encabezado), $encabezado
+        )), count($filas));
+
+        $columnas = [
+            ['titulo' => 'Fecha de confirmación', 'tipo' => 'fecha'], ['titulo' => 'Hora', 'tipo' => 'centro'],
+            ['titulo' => 'Cómo se confirmó', 'anchoMax' => 28], ['titulo' => 'Usuario', 'anchoMax' => 30],
+            ['titulo' => 'Código'], ['titulo' => 'Apellidos y nombres', 'grupo' => 'Paciente', 'anchoMax' => 38],
+            ['titulo' => 'DNI', 'grupo' => 'Paciente'], ['titulo' => 'CIP', 'grupo' => 'Paciente'],
+            ['titulo' => 'Edad', 'grupo' => 'Paciente', 'tipo' => 'centro'], ['titulo' => 'Condición', 'grupo' => 'Paciente', 'anchoMax' => 30],
+            ['titulo' => 'Grado', 'grupo' => 'Paciente'],
+            ['titulo' => 'Macrorregión / red', 'anchoMax' => 24], ['titulo' => 'Establecimiento que notificó', 'anchoMax' => 40],
+            ['titulo' => 'Tipo de dengue', 'anchoMax' => 26], ['titulo' => 'CIE-10', 'tipo' => 'centro'], ['titulo' => 'Autóctono / importado'],
+            ['titulo' => 'Inicio de síntomas', 'tipo' => 'fecha'], ['titulo' => 'Fecha de notificación', 'tipo' => 'fecha'],
+            ['titulo' => 'Situación hoy', 'anchoMax' => 28],
+        ];
+        $datos = array_map(fn($f) => [
+            substr($f['fecha_confirmacion'], 0, 10), substr($f['fecha_confirmacion'], 11, 5), $f['origen_confirmacion'], $f['confirmado_por'],
+            $f['codigo'], $f['nombre'], $f['dni'], $f['cip'], $f['edad'], self::condicionDiario($f), $f['grado'],
+            $f['red'], nombreEnOracion($f['establecimiento']), $f['tipo'], $f['cie10'], $f['autoctono'],
+            $f['inicio_sintomas'] ?: null, $f['notificacion'] ?: null, $f['situacion_txt'],
+        ], $filas);
+
+        (new LibroXlsx('Confirmados recientes de dengue', (string) (Auth::usuario()['nombre'] ?? '')))
+            ->titulo('CONFIRMADOS RECIENTES DE DENGUE')
+            ->datos($encabezado, 3)
+            ->nota('Fecha de confirmación: la del último cambio de la ficha a «Confirmado» o, si se registró ya confirmada, la de su registro. Solo fichas que hoy siguen confirmadas.')
+            ->nota('Contiene datos personales y de salud (Ley 29733): uso exclusivo de la función estadística, no compartir.')
+            ->tabla($columnas, $datos, ['congelar' => true, 'filtro' => true, 'vacio' => 'Sin confirmados en el periodo'])
+            ->descargar('dengue_confirmados_' . $filtros['desde'] . '_' . $filtros['hasta']);
+        exit;
+    }
+
+    /** Filtros de los confirmados recientes: desde y hasta (fecha de confirmación), red y búsqueda. */
+    private function filtrosConfirmados(): array
+    {
+        $hoy = date('Y-m-d');
+        $texto = fn(string $k): string => is_string($_GET[$k] ?? null) ? trim($_GET[$k]) : '';
+        $hasta = min(fechaIsoValida($texto('hasta')) ?? $hoy, $hoy);
+        $desde = fechaIsoValida($texto('desde'))
+            ?? (new \DateTimeImmutable($hasta))->modify('-' . (EstadisticaDengue::DIAS_CONFIRMADOS - 1) . ' days')->format('Y-m-d');
+        $desde = min($desde, $hasta);
+        // Un rango de más de un año no se pide en la práctica y haría lenta la página.
+        $desde = max($desde, (new \DateTimeImmutable($hasta))->modify('-1 year')->format('Y-m-d'));
+
+        return [
+            'desde'  => $desde,
+            'hasta'  => $hasta,
+            'red_id' => ctype_digit($texto('red')) ? (int) $texto('red') : null,
+            'q'      => mb_substr($texto('q'), 0, 80),
+        ];
     }
 
     private function filtrosDiario(array $get): array

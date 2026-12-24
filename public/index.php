@@ -182,6 +182,13 @@ $router->get('/estadistica-dengue/diario/exportar', function () {
 $router->get('/estadistica-dengue/seguimiento', function () {
     (new EstadisticaDengueController())->seguimiento();
 });
+// Confirmados recientes de dengue (2026-12-24): con la fecha de confirmación.
+$router->get('/estadistica-dengue/confirmados', function () {
+    (new EstadisticaDengueController())->confirmados();
+});
+$router->get('/estadistica-dengue/confirmados/exportar', function () {
+    (new EstadisticaDengueController())->exportarConfirmados();
+});
 $router->post('/dengue/sin-casos', function () {
     (new EstadisticaDengueController())->notificarSinCasos();
 });

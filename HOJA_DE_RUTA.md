@@ -7,6 +7,11 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > 11 archivos, sin SQL; pusheado).** El siguiente parche se arma desde ahí:
 > `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d a815859 HEAD -- app public sql config)`
 >
+> **POR SUBIR (24/12): «Confirmados recientes» de dengue (sin SQL).** Último pedido de la jefa. Pantalla
+> /estadistica-dengue/confirmados (ADMIN y ESTADISTICA; botón en Estadística de dengue) y su Excel (registrado
+> en descarga_nominal como `dengue-confirmados`): fichas A97 hoy confirmadas con fecha de confirmación = último
+> «De X a CONFIRMADO» de caso_bitacora o, si nunca cambió, la de registro. ZIP desde `a815859`.
+>
 > **SUBIDO EL 24/12: `parche_d2b473c.zip` (11 archivos, sin SQL), aviso de probables de dengue hace más de 14 días y autóctono/importado en la sábana.** Pedido de la jefa
 > («probables sin cerrar desde la SE 48»). Ficha A97 en «Probable» más de 14 días después de la notificación:
 > recuadro «Dengue» del Panel de la IPRESS que notificó (hasta 10, con «y N más»; mira el último año) y,

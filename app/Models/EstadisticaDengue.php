@@ -826,6 +826,102 @@ class EstadisticaDengue
         return $resultado;
     }
 
+    /** Días por defecto de la lista de confirmados recientes (por fecha de confirmación). */
+    public const DIAS_CONFIRMADOS = 30;
+
+    /**
+     * Confirmados recientes (2026-12-24, pedido de la jefa de Epidemiología:
+     * «la última actualización de casos confirmados»): fichas de dengue que
+     * hoy están en «Confirmado», con la fecha en que se confirmaron. Esa
+     * fecha es la del último cambio de clasificación a Confirmado de la
+     * bitácora (se registra desde julio de 2026, antes de la primera subida);
+     * si la ficha nunca cambió de clasificación, se registró ya confirmada y
+     * vale la fecha de registro. Filtros: desde y hasta (fecha de
+     * confirmación), red_id, q (nombre, documento, CIP o código).
+     *
+     * @return list<array> filas de nominal() con fecha_confirmacion (Y-m-d H:i:s),
+     *         origen_confirmacion, confirmado_por y situacion_txt; la más reciente primero
+     */
+    public static function confirmados(array $filtros): array
+    {
+        $hoy = date('Y-m-d');
+        // Se confirma después de notificar: basta mirar las notificaciones
+        // del año anterior a «desde» hasta «hasta».
+        $desdeNotif = (new \DateTimeImmutable($filtros['desde']))->modify('-' . self::DIAS_REPORTE_DIARIO . ' days')->format('Y-m-d');
+        $filtrosCasos = ['red_id' => $filtros['red_id'] ?? null];
+        $candidatos = array_filter(self::casos($desdeNotif, $filtros['hasta'], $filtrosCasos), fn($c) => $c['clasificacion'] === 'CONFIRMADO');
+        if (!$candidatos) {
+            return [];
+        }
+        $ids = array_map(fn($c) => (int) $c['id'], $candidatos);
+        $confirmacion = self::fechasConfirmacion($ids);
+        $enRango = [];
+        foreach ($confirmacion as $id => $dato) {
+            $dia = substr($dato['fecha'], 0, 10);
+            if ($dia >= $filtros['desde'] && $dia <= $filtros['hasta']) {
+                $enRango[$id] = $dato;
+            }
+        }
+        if (!$enRango) {
+            return [];
+        }
+        $q = self::sinTildes(trim((string) ($filtros['q'] ?? '')));
+        $filas = array_values(array_filter(self::nominal($desdeNotif, $filtros['hasta'], $filtrosCasos), fn($f) => isset($enRango[(int) $f['id']])));
+        $hosp = self::datosHospitalizacion(array_map(fn($f) => (int) $f['id'], $filas));
+        $resultado = [];
+        foreach ($filas as $f) {
+            if ($q !== '' && !str_contains(self::sinTildes(implode(' ', [$f['nombre'], $f['dni'], $f['cip'], $f['codigo']])), $q)) {
+                continue;
+            }
+            [, $f] = self::situacion($f, $hosp[(int) $f['id']] ?? [], $hoy);
+            $dato = $enRango[(int) $f['id']];
+            $resultado[] = $f + [
+                'fecha_confirmacion'  => $dato['fecha'],
+                'origen_confirmacion' => $dato['origen'],
+                'confirmado_por'      => $dato['usuario'],
+            ];
+        }
+        usort($resultado, fn($a, $b) => [$b['fecha_confirmacion'], $b['id']] <=> [$a['fecha_confirmacion'], $a['id']]);
+
+        return $resultado;
+    }
+
+    /**
+     * Fecha, forma y usuario de la confirmación de cada ficha: el último
+     * «De X a CONFIRMADO» de la bitácora o, si no cambió nunca, el registro.
+     *
+     * @return array<int, array{fecha: string, origen: string, usuario: string}>
+     */
+    private static function fechasConfirmacion(array $ids): array
+    {
+        $consulta = Database::conexion()->query(
+            "SELECT b.caso_id, b.accion, b.detalle, b.fecha, COALESCE(u.nombre, '') AS usuario
+               FROM caso_bitacora b LEFT JOIN usuario u ON u.id = b.usuario_id
+              WHERE b.caso_id IN (" . implode(',', array_map('intval', $ids)) . ")
+                AND b.accion IN ('CREACION', 'CLASIFICACION')
+           ORDER BY b.fecha, b.id"
+        );
+        $creacion = [];
+        $cambio = [];
+        foreach ($consulta as $fila) {
+            $id = (int) $fila['caso_id'];
+            if ($fila['accion'] === 'CREACION') {
+                $creacion[$id] ??= ['fecha' => (string) $fila['fecha'], 'origen' => 'Registrada como confirmada', 'usuario' => (string) $fila['usuario']];
+            } elseif (preg_match('/^De (\w+) a CONFIRMADO\.?$/u', (string) $fila['detalle'], $m)) {
+                $cambio[$id] = ['fecha' => (string) $fila['fecha'], 'origen' => 'De ' . datosClasificacion($m[1])['etiqueta'] . ' a Confirmado', 'usuario' => (string) $fila['usuario']];
+            }
+        }
+        // Fichas sin bitácora de registro (no debería haber): su fecha de creación.
+        $faltan = array_diff(array_map('intval', $ids), array_keys($creacion), array_keys($cambio));
+        if ($faltan) {
+            foreach (Database::conexion()->query('SELECT id, creado_en FROM caso WHERE id IN (' . implode(',', $faltan) . ')') as $fila) {
+                $creacion[(int) $fila['id']] = ['fecha' => (string) $fila['creado_en'], 'origen' => 'Registrada como confirmada', 'usuario' => ''];
+            }
+        }
+
+        return $cambio + $creacion;
+    }
+
     /** Hitos de una ficha para la línea de tiempo: fecha (Y-m-d o Y-m-d H:i), orden dentro del día, texto y detalle. */
     private static function eventosFicha(array $f): array
     {

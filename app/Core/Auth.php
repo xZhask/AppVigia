@@ -21,6 +21,7 @@ class Auth
     private const RUTAS_ESTADISTICA = [
         '', 'estadistica-dengue', 'estadistica-dengue/exportar', 'estadistica-dengue/exportar-casos',
         'estadistica-dengue/diario', 'estadistica-dengue/diario/exportar', 'estadistica-dengue/seguimiento',
+        'estadistica-dengue/confirmados', 'estadistica-dengue/confirmados/exportar',
         'perfil', 'perfil/contrasena', 'perfil/completar', 'ayuda/estadistica',
         'login', 'login/olvide', 'login/restablecer', 'logout',
     ];
