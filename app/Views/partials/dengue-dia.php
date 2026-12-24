@@ -52,4 +52,16 @@ $campoFecha = fn(string $fecha): string => Csrf::campoOculto() . '<input type="h
       </ul>
     </div>
   <?php endif; ?>
+  <?php if (!empty($probablesSinCerrar)): $diasAlertaProbable = \App\Models\EstadisticaDengue::DIAS_ALERTA_PROBABLE; $nProb = count($probablesSinCerrar); $maxProb = 10; ?>
+    <div class="dengue-sin-alta dengue-probables" role="alert">
+      <b><?= $nProb ?> ficha<?= $nProb === 1 ? '' : 's' ?> de dengue en «Probable» hace más de <?= $diasAlertaProbable ?> días.</b>
+      Con el resultado de laboratorio, abra la ficha, pulse «Editar» y cambie la clasificación a «Confirmado» o «Descartado». Si aún no hay resultado, no haga nada.
+      <ul>
+        <?php foreach (array_slice($probablesSinCerrar, 0, $maxProb) as $pac): ?>
+          <li><a href="/casos/<?= (int) $pac['id'] ?>"><?= e($pac['codigo']) ?></a> · <?= e($pac['nombre']) ?> · notificada el <?= e(fechaIsoADmy($pac['notificacion'])) ?> (<?= (int) $pac['dias'] ?> días)</li>
+        <?php endforeach; ?>
+        <?php if ($nProb > $maxProb): ?><li>y <?= $nProb - $maxProb ?> más.</li><?php endif; ?>
+      </ul>
+    </div>
+  <?php endif; ?>
 </div>

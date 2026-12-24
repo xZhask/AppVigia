@@ -37,8 +37,10 @@ class PanelController extends Controller
             ? DengueSinCasos::recuadro((int) $usuario['establecimiento_id']) : null;
         // Pacientes de dengue internados hace más de 10 días sin alta (2026-12-23).
         $internadosSinAlta = $recuadroDengue !== null ? EstadisticaDengue::internadosSinAlta((int) $usuario['establecimiento_id']) : [];
+        // Fichas de dengue en probable hace más de 14 días (2026-12-24): confirmar o descartar.
+        $probablesSinCerrar = $recuadroDengue !== null ? EstadisticaDengue::probablesSinCerrar((int) $usuario['establecimiento_id']) : [];
         if (Caso::contarTodos() === 0) {
-            $this->vista('panel/index', ['tituloVista' => 'Panel de vigilancia', 'rutaActual' => '', 'totalFichas' => 0, 'recuadroDengue' => $recuadroDengue, 'internadosSinAlta' => $internadosSinAlta]);
+            $this->vista('panel/index', ['tituloVista' => 'Panel de vigilancia', 'rutaActual' => '', 'totalFichas' => 0, 'recuadroDengue' => $recuadroDengue, 'internadosSinAlta' => $internadosSinAlta, 'probablesSinCerrar' => $probablesSinCerrar]);
             return;
         }
 
@@ -162,6 +164,7 @@ class PanelController extends Controller
             'esRegistrador' => $usuario['rol'] === 'REGISTRADOR',
             'recuadroDengue' => $recuadroDengue,
             'internadosSinAlta' => $internadosSinAlta,
+            'probablesSinCerrar' => $probablesSinCerrar,
         ]);
     }
 

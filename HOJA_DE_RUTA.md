@@ -7,6 +7,13 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > 12 archivos, con `set_a97_lugar_sugerencias_servidor.sql` antes; pusheado).** El siguiente parche se arma desde ahí:
 > `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d 169f171 HEAD -- app public sql config)`
 >
+> **POR SUBIR (24/12): aviso de probables de dengue hace más de 14 días (sin SQL).** Pedido de la jefa
+> («probables sin cerrar desde la SE 48»). Ficha A97 en «Probable» más de 14 días después de la notificación:
+> recuadro «Dengue» del Panel de la IPRESS que notificó (hasta 10, con «y N más»; mira el último año) y,
+> en Seguimiento, aviso de cabecera, filtro «Probables hace más de 14 días», aviso en la fila y en la línea
+> de tiempo. Guías de registrador y estadística actualizadas. ZIP con el comando de arriba (base 169f171).
+> Siguen abiertos de la jefa: autóctono/importado en la sábana.
+>
 > **SUBIDO EL 24/12: `parche_6a7ab63.zip` (aa19106 + 6a7ab63), aviso de internados sin alta y sugerencias del lugar.**
 > 12 archivos (11 + el SQL). SQL ANTES de subir: `set_a97_lugar_sugerencias_servidor.sql`
 > (un UPDATE de `campo_def.config` de `a97_hospital_c_s`; sin él, el campo sigue como texto libre

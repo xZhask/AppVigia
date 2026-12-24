@@ -2023,6 +2023,7 @@ html[data-theme="dark"]{--dg0:#84422A;--dg1:#C8582A;--dg2:#F2A27A}
 .dengue-sin-alta b{color:var(--s-confirmado)}
 .dengue-sin-alta ul{margin:6px 0 0;padding-left:18px}
 .dengue-sin-alta li{margin:2px 0}
+.dengue-sin-alta + .dengue-probables{margin-top:8px}
 .dengue-dia-lista li{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--line-2);border-radius:10px;background:var(--surface-2)}
 .dengue-dia-lista form{margin-left:auto}
 .dengue-dia-fecha{display:inline-flex;align-items:baseline;gap:6px;min-width:84px}

@@ -13,6 +13,8 @@ $total = count($pacientes);
 $conVarias = count(array_filter($pacientes, fn($p) => count($p['fichas']) > 1));
 $diasAlerta = \App\Models\EstadisticaDengue::DIAS_ALERTA_ALTA;
 $conAlertaAlta = count(array_filter($pacientes, fn($p) => $p['actual']['alerta_alta']));
+$diasAlertaProbable = \App\Models\EstadisticaDengue::DIAS_ALERTA_PROBABLE;
+$conProbableVencido = count(array_filter($pacientes, fn($p) => $p['probables_vencidas']));
 $clasesSituacion = [
     'Hospitalizado' => 'sg-hosp', 'Referido' => 'sg-hosp', 'En tratamiento ambulatorio' => 'sg-amb',
     'Sin dato de tratamiento' => 'sg-sindato', 'Fallecido' => 'sg-fall', 'Descartado' => 'sg-desc',
@@ -70,7 +72,7 @@ $fechaEvento = function (string $f): string {
     </select></div></label>
   <label class="ed-campo"><span>Situación hoy</span>
     <div class="filtro-caja"><select name="estado">
-      <?php foreach (['' => 'Todas', 'HOSPITALIZADO' => 'Hospitalizados', 'SIN_ALTA' => 'Internados hace más de ' . $diasAlerta . ' días sin alta', 'AMBULATORIO' => 'En tratamiento ambulatorio', 'SIN_DATO' => 'Sin dato de tratamiento', 'ALTA' => 'Sin seguimiento activo (de alta)', 'FALLECIDO' => 'Fallecidos'] as $valor => $texto): ?>
+      <?php foreach (['' => 'Todas', 'HOSPITALIZADO' => 'Hospitalizados', 'SIN_ALTA' => 'Internados hace más de ' . $diasAlerta . ' días sin alta', 'PROBABLE_PLAZO' => 'Probables hace más de ' . $diasAlertaProbable . ' días', 'AMBULATORIO' => 'En tratamiento ambulatorio', 'SIN_DATO' => 'Sin dato de tratamiento', 'ALTA' => 'Sin seguimiento activo (de alta)', 'FALLECIDO' => 'Fallecidos'] as $valor => $texto): ?>
         <option value="<?= e($valor) ?>" <?= seleccionado($filtros['estado'], $valor) ?>><?= e($texto) ?></option>
       <?php endforeach; ?>
     </select></div></label>
@@ -89,6 +91,7 @@ $fechaEvento = function (string $f): string {
     <b><?= $total ?></b> paciente<?= $total === 1 ? '' : 's' ?> con ficha de dengue notificada del <?= e(fechaIsoADmy($filtros['desde'])) ?> al <?= e(fechaIsoADmy($filtros['hasta'])) ?>.
     <?php if ($conVarias): ?><span class="sg-chip sg-varias"><?= $conVarias ?> con más de una ficha: revise si son duplicados</span><?php endif; ?>
     <?php if ($conAlertaAlta && $filtros['estado'] !== 'SIN_ALTA'): ?><a class="sg-chip sg-alerta" href="?<?= e(http_build_query(['q' => $filtros['q'], 'desde' => $filtros['desde'], 'hasta' => $filtros['hasta'], 'red' => $filtros['red_id'] ?? '', 'estado' => 'SIN_ALTA', 'clasificacion' => $filtros['clasificacion']])) ?>"><?= $conAlertaAlta ?> internado<?= $conAlertaAlta === 1 ? '' : 's' ?> hace más de <?= $diasAlerta ?> días sin alta</a><?php endif; ?>
+    <?php if ($conProbableVencido && $filtros['estado'] !== 'PROBABLE_PLAZO'): ?><a class="sg-chip sg-alerta" href="?<?= e(http_build_query(['q' => $filtros['q'], 'desde' => $filtros['desde'], 'hasta' => $filtros['hasta'], 'red' => $filtros['red_id'] ?? '', 'estado' => 'PROBABLE_PLAZO', 'clasificacion' => $filtros['clasificacion']])) ?>"><?= $conProbableVencido ?> en probable hace más de <?= $diasAlertaProbable ?> días</a><?php endif; ?>
     <span class="sg-sub">La situación de hoy sigue la misma regla que el reporte diario. Haga clic en un paciente para ver su línea de tiempo.</span>
   </div>
   <div class="dd-desplaza" style="overflow-x:auto">
@@ -103,7 +106,8 @@ $fechaEvento = function (string $f): string {
         <?php // Dónde estuvo hospitalizado (2026-12-23): el lugar de sus fichas con hospitalización, sin repetir.
         $hospitales = array_values(array_unique(array_filter(array_map(fn($f) => $f['es_hospitalizado'] ? trim((string) $f['lugar']) : '', $p['fichas'])))); ?>
         <td><?= e(nombreEnOracion($a['establecimiento'])) ?><span class="sg-sub"><?= e($a['red']) ?></span><?php if ($hospitales): ?><span class="sg-sub sg-hospital">Hospitalizado en: <?= e(implode(' · ', array_map('nombreEnOracion', $hospitales))) ?></span><?php endif; ?></td>
-        <td><?= e($a['tipo']) ?><span class="sg-sub"><?= e($a['clasificacion_txt']) ?><?php if ($n > 1): ?> <span class="sg-chip sg-varias"><?= $n ?> fichas</span><?php endif; ?></span></td>
+        <td><?= e($a['tipo']) ?><span class="sg-sub"><?= e($a['clasificacion_txt']) ?><?php if ($n > 1): ?> <span class="sg-chip sg-varias"><?= $n ?> fichas</span><?php endif; ?></span>
+          <?php if ($p['probables_vencidas']): ?><span class="sg-alerta-txt">⚠ Probable, notificada hace <?= (int) $p['probables_vencidas'][0]['dias_probable'] ?> días: pedir que confirme o descarte</span><?php endif; ?></td>
         <td><span class="sg-chip <?= $clasesSituacion[$a['situacion_txt']] ?? '' ?>"><?= e($a['situacion_txt']) ?></span>
           <?php if ($a['dias'] !== null): ?><span class="sg-sub"><?= (int) $a['dias'] ?> día<?= $a['dias'] === 1 ? '' : 's' ?> <?= in_array($a['situacion_txt'], ['Hospitalizado', 'Referido'], true) ? 'internado' : 'desde el inicio' ?></span><?php endif; ?>
           <?php if ($a['alerta_alta']): ?><span class="sg-alerta-txt">⚠ Sin alta hace más de <?= $diasAlerta ?> días: confirmar con la IPRESS</span><?php endif; ?></td>
@@ -123,6 +127,7 @@ $fechaEvento = function (string $f): string {
           <?php if ($a['sin_dato']): ?><p class="sg-aviso">La ficha no responde «¿Recibe tratamiento ambulatorio?»: la IPRESS debe completarla.</p><?php endif; ?>
           <?php if ($a['alerta_alta']): ?><p class="sg-aviso">Lleva <?= (int) $a['dias'] ?> días internado sin fecha de alta. Confirme con <?= e(nombreEnOracion($a['establecimiento'])) ?> si ya salió y pida que anote el alta en la ficha.</p>
           <?php elseif ($a['alta_txt'] === \App\Models\EstadisticaDengue::SIN_FECHA_ALTA): ?><p class="sg-aviso">Sin fecha de alta registrada: si ya salió de alta, la IPRESS debe anotarla.</p><?php endif; ?>
+          <?php foreach ($p['probables_vencidas'] as $pv): ?><p class="sg-aviso">La ficha <?= e($pv['codigo']) ?> sigue en «Probable» desde su notificación hace <?= (int) $pv['dias_probable'] ?> días. Pida a <?= e(nombreEnOracion($pv['establecimiento'])) ?> el resultado de laboratorio y que confirme o descarte el caso.</p><?php endforeach; ?>
         </td>
       </tr>
       <?php endforeach; ?>

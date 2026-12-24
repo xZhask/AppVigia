@@ -608,10 +608,34 @@ class EstadisticaDengue
             && $f['fecha_alta'] === '' && $f['dias'] !== null && $f['dias'] > self::DIAS_ALERTA_ALTA;
     }
 
-    /** Estados del filtro del seguimiento => situacion_txt que abarcan (SIN_ALTA: además, alertaAlta()). */
+    /**
+     * Días en «Probable» desde la notificación a partir de los cuales se avisa
+     * (2026-12-24, pedido de la jefa de Epidemiología): para entonces el
+     * resultado de laboratorio ya debería estar y la ficha, confirmada o
+     * descartada.
+     */
+    public const DIAS_ALERTA_PROBABLE = 14;
+
+    /** Días desde la notificación de una ficha en «Probable» si pasan de DIAS_ALERTA_PROBABLE; si no, null. */
+    private static function diasProbable(array $f, string $hoy): ?int
+    {
+        if ($f['clasificacion'] !== 'PROBABLE' || !fechaIsoValida((string) $f['notificacion']) || $f['notificacion'] > $hoy) {
+            return null;
+        }
+        $dias = (int) (new \DateTimeImmutable($f['notificacion']))->diff(new \DateTimeImmutable($hoy))->days;
+
+        return $dias > self::DIAS_ALERTA_PROBABLE ? $dias : null;
+    }
+
+    /**
+     * Estados del filtro del seguimiento => situacion_txt que abarcan
+     * (SIN_ALTA: además, alertaAlta(); PROBABLE_PLAZO: cualquier situación
+     * con alguna ficha en probable más allá del plazo).
+     */
     public const ESTADOS_SEGUIMIENTO = [
         'HOSPITALIZADO' => ['Hospitalizado', 'Referido'],
         'SIN_ALTA'      => ['Hospitalizado', 'Referido'],
+        'PROBABLE_PLAZO' => ['Fallecido', 'Hospitalizado', 'Referido', 'En tratamiento ambulatorio', 'Sin dato de tratamiento', 'Sin seguimiento activo'],
         'AMBULATORIO'   => ['En tratamiento ambulatorio'],
         'SIN_DATO'      => ['Sin dato de tratamiento'],
         'ALTA'          => ['Sin seguimiento activo'],
@@ -657,6 +681,7 @@ class EstadisticaDengue
                 $f['alta_txt'] = '';
             }
             $f['alerta_alta'] = self::alertaAlta($f);
+            $f['dias_probable'] = self::diasProbable($f, $hoy);
             $f['bitacora'] = $bitacora[(int) $f['id']] ?? [];
             $personas[$f['persona_id']][] = $f;
         }
@@ -691,6 +716,11 @@ class EstadisticaDengue
             if (($filtros['estado'] ?? '') === 'SIN_ALTA' && !$actual['alerta_alta']) {
                 continue;
             }
+            // Fichas de la persona que siguen en probable pasado el plazo (la más antigua primero).
+            $probablesVencidas = array_values(array_filter($fichas, fn($f) => $f['dias_probable'] !== null));
+            if (($filtros['estado'] ?? '') === 'PROBABLE_PLAZO' && !$probablesVencidas) {
+                continue;
+            }
             if (!empty($filtros['varias']) && count($fichas) < 2) {
                 continue;
             }
@@ -712,6 +742,7 @@ class EstadisticaDengue
                 'actual'     => $actual,
                 'eventos'    => $eventos,
                 'ultima'     => $ultima,
+                'probables_vencidas' => $probablesVencidas,
             ];
         }
         // Primero los que siguen en atención, luego por días y nombre.
@@ -756,6 +787,41 @@ class EstadisticaDengue
             ];
         }
         usort($resultado, fn($a, $b) => $b['dias'] <=> $a['dias']);
+
+        return $resultado;
+    }
+
+    /**
+     * Fichas de dengue de un establecimiento (las que notificó) que siguen en
+     * «Probable» más de DIAS_ALERTA_PROBABLE días después de la notificación:
+     * el aviso del Panel del registrador para que confirme o descarte. Mira
+     * el último año; las más antiguas primero.
+     *
+     * @return list<array{id: int, codigo: string, nombre: string, notificacion: string, dias: int}>
+     */
+    public static function probablesSinCerrar(int $establecimientoId): array
+    {
+        $hoy = date('Y-m-d');
+        $desde = (new \DateTimeImmutable($hoy))->modify('-' . self::DIAS_REPORTE_DIARIO . ' days')->format('Y-m-d');
+        $hasta = (new \DateTimeImmutable($hoy))->modify('-' . (self::DIAS_ALERTA_PROBABLE + 1) . ' days')->format('Y-m-d');
+        $filtros = ['establecimiento_id' => $establecimientoId];
+        $candidatos = array_filter(self::casos($desde, $hasta, $filtros), fn($c) => $c['clasificacion'] === 'PROBABLE');
+        if (!$candidatos) {
+            return [];
+        }
+        $idsCandidatos = array_flip(array_column($candidatos, 'id'));
+        $resultado = [];
+        foreach (self::nominal($desde, $hasta, $filtros) as $f) {
+            $dias = isset($idsCandidatos[(int) $f['id']]) ? self::diasProbable($f, $hoy) : null;
+            if ($dias === null) {
+                continue;
+            }
+            $resultado[] = [
+                'id' => (int) $f['id'], 'codigo' => (string) $f['codigo'], 'nombre' => (string) $f['nombre'],
+                'notificacion' => (string) $f['notificacion'], 'dias' => $dias,
+            ];
+        }
+        usort($resultado, fn($a, $b) => [$b['dias'], $a['id']] <=> [$a['dias'], $b['id']]);
 
         return $resultado;
     }
