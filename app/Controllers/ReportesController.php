@@ -456,7 +456,7 @@ class ReportesController extends Controller
         $filas = [];
         foreach ($casos as $i => $c) {
             $filas[] = [
-                $i + 1, $c['condicion_texto'], $c['grado'], $c['situacion_pnp'], $c['nombre'], $c['edad'], $c['edad_anios'], $c['sexo_texto'],
+                $i + 1, $c['condicion_texto'], $c['grado'], $c['situacion_pnp'], $c['nombre'], $c['edad'], $c['sexo_texto'],
                 $c['cip'], $c['dni'], $c['red'], $c['establecimiento'], $c['categoria'], $c['localidad'], $c['direccion'],
                 $c['cie10'], $c['diagnostico'], $c['tipo_dx'], $c['protegido'],
                 $c['inicio_sintomas'], $c['difusion'], $c['notificacion'], $c['investigacion'], $c['vigilancia'],
@@ -476,7 +476,7 @@ class ReportesController extends Controller
         $libro->hoja('Individual')
             ->tabla([
                 $entero('N.°'), $centro('Condición'), $centro('Grado'), $centro('Situación'), $texto('Apellidos y nombres', 36),
-                $centro('Edad'), $entero('Edad (años)'), $centro('Sexo'), $texto('CIP'), $texto('Documento de identidad'),
+                $centro('Edad'), $centro('Sexo'), $texto('CIP'), $texto('Documento de identidad'),
                 $texto('Macrorregión / red', 30), $texto('Establecimiento', 36), $centro('Categoría'), $texto('Localidad', 24), $texto('Dirección', 40),
                 $centro('CIE-10'), $texto('Diagnóstico', 40), $centro('Tipo de Dx (P, C, D)'), $centro('Vacuna (protegido)'),
                 $fecha('Inicio de síntomas'), $fecha('Difusión'), $fecha('Notificación'), $centro('Ficha de investigación'), $centro('Vigilancia (PAS, ACT)'),
@@ -611,7 +611,7 @@ class ReportesController extends Controller
         foreach ($filas as $i => $f) {
             $datos[] = [
                 $i + 1, $f['codigo'], $f['establecimiento'], $f['anio'], $f['mes'], $f['semana'], $f['historia'],
-                $f['nombre'], $f['dni'], $f['sexo'], $f['edad'], $f['edad_anios'], $f['condicion'], $f['grado'], $f['situacion_pnp'], $f['unidad'],
+                $f['nombre'], $f['dni'], $f['sexo'], $f['edad'], $f['condicion'], $f['grado'], $f['situacion_pnp'], $f['unidad'],
                 $f['telefono'], $f['direccion'], $f['distrito'], $f['departamento'], $f['lugar_infeccion'],
                 $f['cie10'], $f['diagnostico'], $f['tipo_dx'], $f['inicio_sintomas'], $f['notificacion'],
                 $f['hospitalizado'], $f['fecha_ingreso'], $f['servicio'], $f['cama'], $f['fecha_egreso'], $f['condicion_egreso'],
@@ -628,7 +628,7 @@ class ReportesController extends Controller
         $libro->hoja('Laboratorio')
             ->tabla([
                 $entero('N.°'), $texto('Ficha VIGÍA SPNP'), $texto('Establecimiento', 36), $entero('Año'), $centro('Mes'), $entero('SE'), $texto('H.C.'),
-                $texto('Apellidos y nombres', 36), $texto('DNI'), $centro('Sexo'), $centro('Edad'), $entero('Edad (años)'), $centro('Condición'), $centro('Grado'), $centro('Situación'), $texto('Unidad', 30),
+                $texto('Apellidos y nombres', 36), $texto('DNI'), $centro('Sexo'), $centro('Edad'), $centro('Condición'), $centro('Grado'), $centro('Situación'), $texto('Unidad', 30),
                 $texto('Teléfono'), $texto('Dirección', 40), $texto('Distrito (domicilio)', 24), $texto('Departamento (domicilio)', 20), $texto('Lugar probable de infección', 36),
                 $centro('CIE-10'), $texto('Enfermedad', 40), $centro('Tipo de diagnóstico'), $fecha('Inicio de síntomas'), $fecha('Notificación'),
                 $centro('Hospitalizado'), $fecha('Fecha de ingreso'), $texto('Servicio', 26), $centro('N.° de cama'), $fecha('Fecha de egreso'), $centro('Condición de egreso'),

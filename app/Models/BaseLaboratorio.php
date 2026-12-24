@@ -94,7 +94,6 @@ class BaseLaboratorio
                 'dni'             => $c['dni'],
                 'sexo'            => $c['sexo_texto'],
                 'edad'            => $c['edad'],
-                'edad_anios'      => $c['edad_anios'],
                 'condicion'       => $c['condicion_texto'],
                 'grado'           => $c['grado'],
                 'situacion_pnp'   => $c['situacion_pnp'],
