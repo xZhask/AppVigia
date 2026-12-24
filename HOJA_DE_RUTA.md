@@ -10,7 +10,7 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > **POR SUBIR (23/12): reporte diario de dengue y ficha A97 con la V.03 completa (rige desde el 24/12).**
 > **Para armar el ZIP (pendiente, el usuario vuelve a pedirlo):** commits locales sin
 > push desde producción (`5c0edac`): 60b5857, 5cbc1f6, 46b5bc5, 7ee9b2f, 917c36d y
-> a12d800 (más b34d256, solo docs). Comando:
+> a12d800 y fc6e852 (más b34d256 y 271cf41, solo docs). Comando:
 > `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d 5c0edac HEAD -- app public sql config)`
 > (21 archivos, incluye los nuevos `estadistica-dengue/seguimiento.php` y
 > `fichas/hospitalizacion.php`). Un solo SQL: `set_a97_v03_servidor.sql`, ANTES de
