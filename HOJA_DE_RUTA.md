@@ -12,7 +12,7 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > push desde producción (`5c0edac`): 60b5857, 5cbc1f6, 46b5bc5, 7ee9b2f, 917c36d y
 > a12d800, fc6e852 y 5240d5f (más b34d256, 271cf41 y ee100f8, solo docs). Comando:
 > `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d 5c0edac HEAD -- app public sql config)`
-> (21 archivos, incluye los nuevos `estadistica-dengue/seguimiento.php` y
+> (22 archivos, incluye los nuevos `estadistica-dengue/seguimiento.php` y
 > `fichas/hospitalizacion.php`). Un solo SQL: `set_a97_v03_servidor.sql`, ANTES de
 > subir. Después: push y anotar aquí que producción quedó al día.
 > Avisos a las IPRESS al subir: la V.03 rige desde el 24/12; completar
