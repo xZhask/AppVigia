@@ -13,7 +13,7 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > VALIDACION (`puedeRegistrarHospitalizacion`). La edición completa sigue bloqueada en validación.
 > `consulta_a97_en_validacion_servidor.sql` (solo lee) dio en producción 58 fichas A97 en validación
 > de 18 IPRESS (Moyobamba 16). `reabrir_a97_en_validacion_servidor.sql` las devuelve a Abierta con
-> bitácora: **pendiente de decisión del usuario; anotar aquí si se corre.** Mensaje para la
+> bitácora: **corrido en producción el 24/12** (decisión del usuario; las 58 quedaron en Abierta). Mensaje para la
 > capacitación del 24/12: no enviar fichas de dengue a validación mientras el caso siga en curso.
 >
 > **Antes, `0f18169`.**
