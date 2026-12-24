@@ -12,7 +12,7 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > (un UPDATE de `campo_def.config` de `a97_hospital_c_s`; sin él, el campo sigue como texto libre
 > sin sugerencias). Trae: aviso y filtro «Internados hace más de 10 días sin alta» en Seguimiento;
 > en el Panel del registrador, sus pacientes internados más de 10 días sin alta; sugerencias de
-> establecimientos y lugares ya escritos en «Lugar» de la A97 y en el formulario de hospitalización.
+> hospitales PNP (I-4, II y III; no postas ni policlínicos) y lugares ya escritos en «Lugar» de la A97 y en el formulario de hospitalización.
 > Pendiente aparte (con visto bueno del usuario): corregir los lugares mal escritos ya registrados.
 >
 > **SUBIDO EL 23/12: reporte diario de dengue y ficha A97 con la V.03 completa (rige desde el 24/12).**

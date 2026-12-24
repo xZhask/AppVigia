@@ -24,11 +24,13 @@ class Establecimiento extends Model
 
     /**
      * Sugerencias para los campos «Lugar (establecimiento de salud u otros)»
-     * (2026-12-23): los establecimientos PNP activos y los lugares que ya se
-     * escribieron en los campos con {"sugerencias":"lugares_salud"}, para que
-     * el registrador elija uno en vez de teclearlo con otra ortografía. Las
-     * variantes que solo difieren en mayúsculas, tildes, espacios o signos van
-     * juntas: gana el nombre del padrón y, si no, la forma más usada.
+     * (2026-12-23): los establecimientos PNP activos que internan pacientes
+     * (tieneHospitalizacion()) y los lugares que ya se escribieron en los
+     * campos con {"sugerencias":"lugares_salud"}, para que el registrador
+     * elija uno en vez de teclearlo con otra ortografía. Las variantes que
+     * solo difieren en mayúsculas, tildes, espacios o signos van juntas: gana
+     * el nombre del padrón y, si no, la forma más usada. Lo escrito que
+     * coincide con una posta o un policlínico PNP no se sugiere.
      *
      * @return list<string>
      */
@@ -38,10 +40,16 @@ class Establecimiento extends Model
         $clave = fn(string $texto): string => preg_replace('/[^a-z0-9]+/', '', strtr(mb_strtolower($texto),
             ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u', 'ñ' => 'n']));
         $elegidos = [];
-        foreach ($bd->query('SELECT nombre FROM establecimiento WHERE activo = 1') as $fila) {
+        $sinInternamiento = [];
+        foreach ($bd->query('SELECT nombre, categoria FROM establecimiento WHERE activo = 1') as $fila) {
             $nombre = nombreEnOracion((string) $fila['nombre']);
-            if (($k = $clave($nombre)) !== '') {
+            if (($k = $clave($nombre)) === '') {
+                continue;
+            }
+            if (self::tieneHospitalizacion((string) $fila['categoria'])) {
                 $elegidos[$k] = $nombre;
+            } else {
+                $sinInternamiento[$k] = true;
             }
         }
         // Se cuentan en PHP (sin GROUP BY por expresión, que el MariaDB del servidor no tolera igual).
@@ -61,7 +69,7 @@ class Establecimiento extends Model
         uksort($usados, fn($a, $b) => [$usados[$b], $a] <=> [$usados[$a], $b]);
         foreach (array_keys($usados) as $valor) {
             $k = $clave((string) $valor);
-            if ($k !== '' && !isset($elegidos[$k])) {
+            if ($k !== '' && !isset($elegidos[$k]) && !isset($sinInternamiento[$k])) {
                 $elegidos[$k] = (string) $valor;
             }
         }
@@ -69,6 +77,18 @@ class Establecimiento extends Model
         usort($lista, fn($a, $b) => strcoll(mb_strtolower($a), mb_strtolower($b)));
 
         return $lista;
+    }
+
+    /**
+     * ¿La categoría RENIPRESS tiene internamiento? I-4 (centro de salud con
+     * internamiento) y los niveles II y III; I-1 a I-3 (postas, policlínicos)
+     * no hospitalizan. Sin categoría registrada, no.
+     */
+    public static function tieneHospitalizacion(string $categoria): bool
+    {
+        $categoria = strtoupper(trim($categoria));
+
+        return $categoria === 'I-4' || str_starts_with($categoria, 'II') || str_starts_with($categoria, 'III');
     }
 
     /**

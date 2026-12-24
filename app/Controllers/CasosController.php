@@ -5563,10 +5563,13 @@ class CasosController extends Controller
                 $valores[$nombre] = (string) ($guardados[$campoId] ?? '');
             }
         }
-        // Primera vez: el lugar es el establecimiento del que registra.
+        // Primera vez: el lugar es el establecimiento del que registra, si
+        // interna pacientes (un policlínico o una posta no hospitaliza).
         if ($valores['hospitalizado'] !== '1' && $valores['lugar'] === '') {
             $establecimiento = Establecimiento::buscar((int) (Auth::usuario()['establecimiento_id'] ?? 0));
-            $valores['lugar'] = $establecimiento['nombre'] ?? '';
+            if ($establecimiento && Establecimiento::tieneHospitalizacion((string) ($establecimiento['categoria'] ?? ''))) {
+                $valores['lugar'] = nombreEnOracion((string) $establecimiento['nombre']);
+            }
         }
 
         return $valores + [
