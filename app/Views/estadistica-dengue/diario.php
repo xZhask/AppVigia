@@ -46,6 +46,7 @@ $paciente = function (array $f): string {
   .dd-tabla tr{break-inside:avoid}
   .dd-sub{display:block;font-size:10.5px;color:var(--muted);margin-top:1px}
   .dd-vacio{color:var(--muted)}
+  .dd-recibido{color:var(--ink-2);font-weight:600}
   .dd-uci{font-weight:700;color:var(--s-confirmado)}
   .dd-falta{color:var(--muted);font-style:italic}
   .dd-sindato{color:var(--ns-warn, #b26a00);font-weight:600;font-style:normal}
@@ -69,7 +70,7 @@ $paciente = function (array $f): string {
 <div class="page-head no-imprimir">
   <div>
     <div class="page-title">Reporte diario de dengue</div>
-    <div class="page-desc">Hospitalizados y en tratamiento ambulatorio, para la Comandancia General PNP · <a href="/estadistica-dengue">Volver a la estadística</a></div>
+    <div class="page-desc">Hospitalizados y en tratamiento ambulatorio, para la Comandancia General PNP · <a href="/estadistica-dengue">Volver a la estadística</a><?php if (!empty($alcance['fijo'])): ?> · <b><?= e($alcance['texto']) ?></b><?php endif; ?></div>
   </div>
   <div class="spacer"></div>
   <div class="ed-descargas">
@@ -84,11 +85,13 @@ $paciente = function (array $f): string {
 
 <form class="card ed-filtros no-imprimir" method="get" action="/estadistica-dengue/diario">
   <label class="ed-campo"><span>Fecha de corte</span><input type="date" name="corte" value="<?= e($filtros['corte']) ?>" max="<?= e($hoy) ?>"></label>
+  <?php if (empty($alcance['fijo'])): ?>
   <label class="ed-campo"><span>Macrorregión / red</span>
     <div class="filtro-caja"><select name="red" onchange="this.form.submit()">
       <option value="">Todas</option>
       <?php foreach ($redes as $red): ?><option value="<?= (int) $red['id'] ?>" <?= seleccionado((string) ($filtros['red_id'] ?? ''), $red['id']) ?>><?= e($red['nombre']) ?></option><?php endforeach; ?>
     </select></div></label>
+  <?php endif; ?>
   <button type="submit" class="btn btn-primary btn-sm">Aplicar</button>
 </form>
 
@@ -96,7 +99,7 @@ $paciente = function (array $f): string {
   <div class="dd-hoja">
     <p class="dd-titulo">DIRECCIÓN DE SANIDAD POLICIAL · ÁREA DE EPIDEMIOLOGÍA</p>
     <p class="dd-subtitulo">Reporte diario de casos de dengue en efectivos y derechohabientes · hospitalizados y en tratamiento ambulatorio<br>
-      Fecha de corte: <b><?= e(fechaIsoADmy($filtros['corte'])) ?></b> · Macrorregión / red: <b><?= e($encabezado['Macrorregión / red']) ?></b> · Generado: <?= e($encabezado['Generado']) ?></p>
+      Fecha de corte: <b><?= e(fechaIsoADmy($filtros['corte'])) ?></b> · Macrorregión / red: <b><?= e($encabezado['Macrorregión / red']) ?></b><?php if (isset($encabezado['Establecimiento'])): ?> · Establecimiento: <b><?= e($encabezado['Establecimiento']) ?></b><?php endif; ?> · Generado: <?= e($encabezado['Generado']) ?></p>
 
     <div class="dd-resumen">
       <div><span>Hospitalizados</span><b><?= count($listas['hospitalizados']) ?></b></div>
@@ -132,8 +135,8 @@ $paciente = function (array $f): string {
           <?php if (!$lista): ?><tr><td colspan="12" class="dd-vacio" style="padding:12px">Ninguno a la fecha de corte.</td></tr><?php endif; ?>
           <?php foreach ($lista as $i => $f): ?>
           <tr>
-            <td class="mono"><a class="no-imprimir-enlace" href="/casos/<?= (int) $f['id'] ?>" title="Abrir la ficha <?= e($f['codigo']) ?>"><?= $i + 1 ?></a></td>
-            <td><?= $dato($f['red']) ?><span class="dd-sub"><?= e(nombreEnOracion($f['establecimiento'])) ?></span></td>
+            <td class="mono"><?php if (empty($f['recibido'])): ?><a class="no-imprimir-enlace" href="/casos/<?= (int) $f['id'] ?>" title="Abrir la ficha <?= e($f['codigo']) ?>"><?= $i + 1 ?></a><?php else: ?><span title="Ficha <?= e($f['codigo']) ?> de otra IPRESS"><?= $i + 1 ?></span><?php endif; ?></td>
+            <td><?= $dato($f['red']) ?><span class="dd-sub"><?= e(nombreEnOracion($f['establecimiento'])) ?></span><?php if (!empty($f['recibido'])): ?><span class="dd-sub dd-recibido">Referido a su IPRESS · ficha <?= e($f['codigo']) ?></span><?php endif; ?></td>
             <td><?= $paciente($f) ?></td>
             <td><?= $dato($f['grado']) ?><?php if ($f['unidad'] !== ''): ?><span class="dd-sub"><?= e($f['unidad']) ?></span><?php endif; ?></td>
             <td><?= e(EstadisticaDengueController::condicionDiario($f)) ?></td>
@@ -161,6 +164,9 @@ $paciente = function (array $f): string {
     </section>
     <?php endforeach; ?>
 
+    <?php if (($alcance['fijo'] ?? null) === 'IPRESS'): ?>
+    <p class="dd-pie">Incluye, en hospitalizados y fallecidos, a los pacientes que su IPRESS hospitalizó en fichas de otra («Referido a su IPRESS»): la ficha sigue siendo de quien notificó.</p>
+    <?php endif; ?>
     <p class="dd-pie"><?= e(EstadisticaDengueController::NOTA_DIARIO) ?></p>
     <div class="dd-firmas"><span>Firma y sello</span></div>
   </div>

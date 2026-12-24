@@ -19,7 +19,7 @@ $hoy = date('Y-m-d');
 <div class="page-head">
   <div>
     <div class="page-title">Estadística de dengue</div>
-    <div class="page-desc">Fichas de dengue que registran las IPRESS · por fecha de notificación · <?= e($periodoTxt) ?></div>
+    <div class="page-desc">Fichas de dengue que registran las IPRESS · por fecha de notificación · <?= e($periodoTxt) ?><?php if (!empty($alcance['fijo'])): ?> · <b><?= e($alcance['texto']) ?></b><?php endif; ?></div>
   </div>
   <div class="spacer"></div>
   <div class="ed-descargas">
@@ -42,16 +42,20 @@ $hoy = date('Y-m-d');
   </nav>
   <label class="ed-campo"><span>Desde</span><input type="date" name="desde" value="<?= e($filtros['desde']) ?>" max="<?= e($hoy) ?>"></label>
   <label class="ed-campo"><span>Hasta</span><input type="date" name="hasta" value="<?= e($filtros['hasta']) ?>" max="<?= e($hoy) ?>"></label>
+  <?php if (empty($alcance['fijo'])): ?>
   <label class="ed-campo"><span>Macrorregión / red</span>
-    <div class="filtro-caja"><select name="red" onchange="this.form.establecimiento.value='';this.form.submit()">
+    <div class="filtro-caja"><select name="red" onchange="if(this.form.establecimiento)this.form.establecimiento.value='';this.form.submit()">
       <option value="">Todas</option>
       <?php foreach ($redes as $red): ?><option value="<?= (int) $red['id'] ?>" <?= seleccionado((string) ($filtros['red_id'] ?? ''), $red['id']) ?>><?= e($red['nombre']) ?></option><?php endforeach; ?>
     </select></div></label>
+  <?php endif; ?>
+  <?php if (($alcance['fijo'] ?? null) !== 'IPRESS'): ?>
   <label class="ed-campo ed-campo-ancho"><span>Establecimiento</span>
     <div class="filtro-caja"><select name="establecimiento" onchange="this.form.submit()">
       <option value="">Todos</option>
       <?php foreach ($establecimientos as $est): ?><option value="<?= (int) $est['id'] ?>" <?= seleccionado((string) ($filtros['establecimiento_id'] ?? ''), $est['id']) ?>><?= e(nombreEnOracion($est['nombre'])) ?></option><?php endforeach; ?>
     </select></div></label>
+  <?php endif; ?>
   <?php if ($filtros['agrupar'] !== ''): ?><input type="hidden" name="agrupar" value="<?= e($filtros['agrupar']) ?>"><?php endif; ?>
   <button type="submit" class="btn btn-primary btn-sm">Aplicar</button>
 </form>

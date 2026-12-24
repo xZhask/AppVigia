@@ -18,16 +18,24 @@ use App\Models\RedSalud;
  * Estadística DIRSAPOL (rol ESTADISTICA) y del ADMIN: cifras nacionales del
  * dengue con lo que ya registran las IPRESS. El botón «sin casos de dengue»
  * es del REGISTRADOR (recuadro del Panel). Ver EstadisticaDengue.
+ *
+ * Desde el 2026-12-24 también la ven el REGISTRADOR (solo su IPRESS, para su
+ * control interno) y el JEFE_RED (solo su red), con las mismas pantallas y
+ * descargas: alcance() fija el filtro y no se puede cambiar. El reporte
+ * diario de un registrador suma a los pacientes que su IPRESS hospitalizó
+ * aunque la ficha sea de otra (referidos).
  */
 class EstadisticaDengueController extends Controller
 {
+    private const ROLES = ['ADMIN', 'ESTADISTICA', 'REGISTRADOR', 'JEFE_RED'];
+
     private const REPORTE_NOMINAL = 'estadistica-dengue';
     private const REPORTE_DIARIO = 'dengue-diario';
     private const REPORTE_CONFIRMADOS = 'dengue-confirmados';
 
     public function index(): void
     {
-        Auth::exigirRol('ADMIN', 'ESTADISTICA');
+        Auth::exigirRol(...self::ROLES);
         $filtros = $this->filtros($_GET);
         $datos = EstadisticaDengue::resumen($filtros['desde'], $filtros['hasta'], $filtros, $filtros['agrupar']);
         unset($datos['casos']);
@@ -37,6 +45,7 @@ class EstadisticaDengueController extends Controller
             'rutaActual'  => 'estadistica-dengue',
             'vistaAncha'  => true,
             'filtros'     => $filtros,
+            'alcance'     => $this->alcance(),
             'redes'       => RedSalud::ordenadas(),
             'establecimientos' => NotificacionSemanal::establecimientos($filtros['red_id']),
             'descargas'   => Auth::tieneRol('ADMIN') ? DescargaNominal::recientes(self::REPORTE_NOMINAL) : [],
@@ -46,7 +55,7 @@ class EstadisticaDengueController extends Controller
     /** Excel con las cifras: indicadores, por IPRESS, IPRESS × día, tendencia y febriles sin ficha. Sin datos de pacientes. */
     public function exportar(): void
     {
-        Auth::exigirRol('ADMIN', 'ESTADISTICA');
+        Auth::exigirRol(...self::ROLES);
         $filtros = $this->filtros($_GET);
         $r = EstadisticaDengue::resumen($filtros['desde'], $filtros['hasta'], $filtros, $filtros['agrupar']);
         $i = $r['indicadores'];
@@ -134,7 +143,7 @@ class EstadisticaDengueController extends Controller
     /** Base nominal: una fila por ficha de dengue, con los datos del paciente. Queda registrado quién la descarga. */
     public function exportarCasos(): void
     {
-        Auth::exigirRol('ADMIN', 'ESTADISTICA');
+        Auth::exigirRol(...self::ROLES);
         $filtros = $this->filtros($_GET);
         $filas = EstadisticaDengue::nominal($filtros['desde'], $filtros['hasta'], $filtros);
 
@@ -183,7 +192,7 @@ class EstadisticaDengueController extends Controller
      */
     public function diario(): void
     {
-        Auth::exigirRol('ADMIN', 'ESTADISTICA');
+        Auth::exigirRol(...self::ROLES);
         $filtros = $this->filtrosDiario($_GET);
         $imprimir = ($_GET['imprimir'] ?? '') === '1';
         $listas = EstadisticaDengue::diario($filtros['corte'], $filtros);
@@ -196,6 +205,7 @@ class EstadisticaDengueController extends Controller
             'rutaActual'  => 'estadistica-dengue',
             'vistaAncha'  => true,
             'filtros'     => $filtros,
+            'alcance'     => $this->alcance(),
             'listas'      => $listas,
             'imprimir'    => $imprimir,
             'encabezado'  => $this->encabezadoDiario($filtros),
@@ -207,7 +217,7 @@ class EstadisticaDengueController extends Controller
     /** Excel del reporte diario: resumen y una hoja por bloque. Queda registrado. */
     public function exportarDiario(): void
     {
-        Auth::exigirRol('ADMIN', 'ESTADISTICA');
+        Auth::exigirRol(...self::ROLES);
         $filtros = $this->filtrosDiario($_GET);
         $listas = EstadisticaDengue::diario($filtros['corte'], $filtros);
         DescargaNominal::registrar((int) Auth::usuario()['id'], self::REPORTE_DIARIO, 'Excel · ' . $this->detalleDiario($filtros), array_sum(array_map('count', $listas)));
@@ -303,13 +313,13 @@ class EstadisticaDengueController extends Controller
      */
     public function seguimiento(): void
     {
-        Auth::exigirRol('ADMIN', 'ESTADISTICA');
+        Auth::exigirRol(...self::ROLES);
         $hoy = date('Y-m-d');
         $texto = fn(string $k): string => is_string($_GET[$k] ?? null) ? trim($_GET[$k]) : '';
         $hasta = min(fechaIsoValida($texto('hasta')) ?? $hoy, $hoy);
         $desde = fechaIsoValida($texto('desde'))
             ?? (new \DateTimeImmutable($hasta))->modify('-' . EstadisticaDengue::DIAS_SEGUIMIENTO . ' days')->format('Y-m-d');
-        $filtros = [
+        $filtros = $this->conAlcance([
             'desde'              => min($desde, $hasta),
             'hasta'              => $hasta,
             'red_id'             => ctype_digit($texto('red')) ? (int) $texto('red') : null,
@@ -318,13 +328,14 @@ class EstadisticaDengueController extends Controller
             'estado'             => isset(EstadisticaDengue::ESTADOS_SEGUIMIENTO[$texto('estado')]) ? $texto('estado') : '',
             'clasificacion'      => in_array($texto('clasificacion'), ['PROBABLE', 'CONFIRMADO', 'DESCARTADO', 'TODAS'], true) ? $texto('clasificacion') : '',
             'varias'             => $texto('varias') === '1',
-        ];
+        ]);
 
         $this->vista('estadistica-dengue/seguimiento', [
             'tituloVista' => 'Seguimiento de pacientes con dengue',
             'rutaActual'  => 'estadistica-dengue',
             'vistaAncha'  => true,
             'filtros'     => $filtros,
+            'alcance'     => $this->alcance(),
             'pacientes'   => EstadisticaDengue::seguimiento($filtros),
             'redes'       => RedSalud::ordenadas(),
         ]);
@@ -337,7 +348,7 @@ class EstadisticaDengueController extends Controller
      */
     public function confirmados(): void
     {
-        Auth::exigirRol('ADMIN', 'ESTADISTICA');
+        Auth::exigirRol(...self::ROLES);
         $filtros = $this->filtrosConfirmados();
 
         $this->vista('estadistica-dengue/confirmados', [
@@ -345,6 +356,7 @@ class EstadisticaDengueController extends Controller
             'rutaActual'  => 'estadistica-dengue',
             'vistaAncha'  => true,
             'filtros'     => $filtros,
+            'alcance'     => $this->alcance(),
             'filas'       => EstadisticaDengue::confirmados($filtros),
             'redes'       => RedSalud::ordenadas(),
             'descargas'   => Auth::tieneRol('ADMIN') ? DescargaNominal::recientes(self::REPORTE_CONFIRMADOS, 10) : [],
@@ -354,14 +366,19 @@ class EstadisticaDengueController extends Controller
     /** Los confirmados recientes en Excel, con nombres: la descarga queda registrada. */
     public function exportarConfirmados(): void
     {
-        Auth::exigirRol('ADMIN', 'ESTADISTICA');
+        Auth::exigirRol(...self::ROLES);
         $filtros = $this->filtrosConfirmados();
         $filas = EstadisticaDengue::confirmados($filtros);
-        $red = $filtros['red_id'] ? RedSalud::buscar($filtros['red_id']) : null;
+        $establecimiento = !empty($filtros['establecimiento_id']) ? Establecimiento::buscar($filtros['establecimiento_id']) : null;
+        $redId = $filtros['red_id'] ?: ($establecimiento['red_id'] ?? null);
+        $red = $redId ? RedSalud::buscar((int) $redId) : null;
         $encabezado = [
             'Confirmados del' => fechaIsoADmy($filtros['desde']) . ' al ' . fechaIsoADmy($filtros['hasta']),
             'Macrorregión / red' => $red['nombre'] ?? 'Todas',
         ];
+        if ($establecimiento) {
+            $encabezado['Establecimiento'] = nombreEnOracion($establecimiento['nombre']);
+        }
         if ($filtros['q'] !== '') {
             $encabezado['Búsqueda'] = $filtros['q'];
         }
@@ -410,12 +427,13 @@ class EstadisticaDengueController extends Controller
         // Un rango de más de un año no se pide en la práctica y haría lenta la página.
         $desde = max($desde, (new \DateTimeImmutable($hasta))->modify('-1 year')->format('Y-m-d'));
 
-        return [
+        return $this->conAlcance([
             'desde'  => $desde,
             'hasta'  => $hasta,
             'red_id' => ctype_digit($texto('red')) ? (int) $texto('red') : null,
+            'establecimiento_id' => null,
             'q'      => mb_substr($texto('q'), 0, 80),
-        ];
+        ]);
     }
 
     private function filtrosDiario(array $get): array
@@ -424,25 +442,85 @@ class EstadisticaDengueController extends Controller
         $corte = fechaIsoValida(is_string($get['corte'] ?? null) ? $get['corte'] : '') ?? $hoy;
         $redId = is_string($get['red'] ?? null) && ctype_digit($get['red']) ? (int) $get['red'] : null;
 
-        return ['corte' => min($corte, $hoy), 'red_id' => $redId, 'establecimiento_id' => null];
+        $filtros = $this->conAlcance(['corte' => min($corte, $hoy), 'red_id' => $redId, 'establecimiento_id' => null]);
+        // La IPRESS también ve a quienes hospitalizó aunque la ficha sea de otra.
+        $filtros['recibidos'] = $this->alcance()['fijo'] === 'IPRESS';
+
+        return $filtros;
     }
 
     private function encabezadoDiario(array $filtros): array
     {
         $red = $filtros['red_id'] ? RedSalud::buscar($filtros['red_id']) : null;
-
-        return [
+        $establecimiento = !empty($filtros['establecimiento_id']) ? Establecimiento::buscar($filtros['establecimiento_id']) : null;
+        $encabezado = [
             'Fecha de corte' => fechaIsoADmy($filtros['corte']),
-            'Macrorregión / red' => $red['nombre'] ?? 'Todas',
-            'Generado' => date('d/m/Y H:i'),
+            'Macrorregión / red' => $red['nombre'] ?? ($establecimiento ? (string) (RedSalud::buscar((int) $establecimiento['red_id'])['nombre'] ?? '—') : 'Todas'),
         ];
+        if ($establecimiento) {
+            $encabezado['Establecimiento'] = nombreEnOracion($establecimiento['nombre']);
+        }
+
+        return $encabezado + ['Generado' => date('d/m/Y H:i')];
     }
 
     private function detalleDiario(array $filtros): string
     {
         $e = $this->encabezadoDiario($filtros);
 
-        return 'Corte: ' . $e['Fecha de corte'] . ' · Macrorregión / red: ' . $e['Macrorregión / red'];
+        return 'Corte: ' . $e['Fecha de corte'] . ' · Macrorregión / red: ' . $e['Macrorregión / red']
+            . (isset($e['Establecimiento']) ? ' · Establecimiento: ' . $e['Establecimiento'] : '');
+    }
+
+    /**
+     * Lo que puede ver el usuario (2026-12-24): el registrador, solo su
+     * IPRESS; el jefe de red, solo su red; ADMIN y Estadística, todo.
+     *
+     * @return array{fijo: ?string, red_id: ?int, establecimiento_id: ?int, texto: string}
+     */
+    private function alcance(): array
+    {
+        $usuario = Auth::usuario();
+        if (Auth::tieneRol('REGISTRADOR') || Auth::tieneRol('JEFE_RED')) {
+            $esIpress = Auth::tieneRol('REGISTRADOR');
+            $id = (int) ($esIpress ? $usuario['establecimiento_id'] : $usuario['red_id']);
+            $fila = $id > 0 ? ($esIpress ? Establecimiento::buscar($id) : RedSalud::buscar($id)) : null;
+            if (!$fila) {
+                // Sin establecimiento o red asignados no hay nada que mostrarle.
+                Flash::set('Su usuario no tiene ' . ($esIpress ? 'establecimiento' : 'red') . ' asignado: pida al administrador que lo complete.');
+                header('Location: /');
+                exit;
+            }
+
+            return [
+                'fijo'               => $esIpress ? 'IPRESS' : 'RED',
+                'red_id'             => $esIpress ? null : $id,
+                'establecimiento_id' => $esIpress ? $id : null,
+                'texto'              => $esIpress ? nombreEnOracion($fila['nombre']) : (string) $fila['nombre'],
+            ];
+        }
+
+        return ['fijo' => null, 'red_id' => null, 'establecimiento_id' => null, 'texto' => ''];
+    }
+
+    /** Fija en los filtros la IPRESS o la red del usuario (alcance()). */
+    private function conAlcance(array $filtros): array
+    {
+        $alcance = $this->alcance();
+        if ($alcance['fijo'] === 'IPRESS') {
+            $filtros['red_id'] = null;
+            $filtros['establecimiento_id'] = $alcance['establecimiento_id'];
+        } elseif ($alcance['fijo'] === 'RED') {
+            $filtros['red_id'] = $alcance['red_id'];
+            if (!empty($filtros['establecimiento_id'])) {
+                $establecimiento = Establecimiento::buscar((int) $filtros['establecimiento_id']);
+                if (!$establecimiento || (int) $establecimiento['red_id'] !== $alcance['red_id']) {
+                    $filtros['establecimiento_id'] = null;
+                }
+            }
+        }
+
+        return $filtros;
     }
 
     /** «Sin casos de dengue» (POST, recuadro del Panel): un día en plazo, con atención y sin fichas de dengue. */
@@ -540,21 +618,23 @@ class EstadisticaDengueController extends Controller
             }
         }
 
-        return [
+        return $this->conAlcance([
             'desde'  => $desde,
             'hasta'  => $hasta,
             'red_id' => $redId,
             'establecimiento_id' => $establecimientoId,
             'agrupar' => in_array($texto('agrupar'), ['dia', 'se'], true) ? $texto('agrupar') : '',
             'rapido' => $rapido,
-        ];
+        ]);
     }
 
     /** "Periodo", "Macrorregión / red" y "Establecimiento" para los encabezados de los Excel. */
     private function encabezado(array $filtros): array
     {
-        $red = $filtros['red_id'] ? RedSalud::buscar($filtros['red_id']) : null;
         $establecimiento = $filtros['establecimiento_id'] ? Establecimiento::buscar($filtros['establecimiento_id']) : null;
+        // Con la IPRESS fija (registrador), la red es la de su establecimiento.
+        $redId = $filtros['red_id'] ?: ($establecimiento['red_id'] ?? null);
+        $red = $redId ? RedSalud::buscar((int) $redId) : null;
 
         return [
             'Periodo (fecha de notificación)' => fechaIsoADmy($filtros['desde']) . ' al ' . fechaIsoADmy($filtros['hasta']),

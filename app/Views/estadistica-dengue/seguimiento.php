@@ -57,7 +57,7 @@ $fechaEvento = function (string $f): string {
 <div class="page-head">
   <div>
     <div class="page-title">Seguimiento de pacientes con dengue</div>
-    <div class="page-desc">Situación de hoy y evolución de cada paciente · <a href="/estadistica-dengue">Volver a la estadística</a></div>
+    <div class="page-desc">Situación de hoy y evolución de cada paciente · <a href="/estadistica-dengue">Volver a la estadística</a><?php if (!empty($alcance['fijo'])): ?> · <b><?= e($alcance['texto']) ?></b><?php endif; ?></div>
   </div>
 </div>
 
@@ -65,11 +65,13 @@ $fechaEvento = function (string $f): string {
   <label class="ed-campo" style="flex:2 1 240px"><span>Buscar</span><input type="text" name="q" value="<?= e($filtros['q']) ?>" placeholder="Apellidos, nombres, DNI, CIP o código de ficha"></label>
   <label class="ed-campo"><span>Notificados desde</span><input type="date" name="desde" value="<?= e($filtros['desde']) ?>" max="<?= e($hoy) ?>"></label>
   <label class="ed-campo"><span>Hasta</span><input type="date" name="hasta" value="<?= e($filtros['hasta']) ?>" max="<?= e($hoy) ?>"></label>
+  <?php if (empty($alcance['fijo'])): ?>
   <label class="ed-campo"><span>Macrorregión / red</span>
     <div class="filtro-caja"><select name="red">
       <option value="">Todas</option>
       <?php foreach ($redes as $red): ?><option value="<?= (int) $red['id'] ?>" <?= seleccionado((string) ($filtros['red_id'] ?? ''), $red['id']) ?>><?= e($red['nombre']) ?></option><?php endforeach; ?>
     </select></div></label>
+  <?php endif; ?>
   <label class="ed-campo"><span>Situación hoy</span>
     <div class="filtro-caja"><select name="estado">
       <?php foreach (['' => 'Todas', 'HOSPITALIZADO' => 'Hospitalizados', 'SIN_ALTA' => 'Internados hace más de ' . $diasAlerta . ' días sin alta', 'PROBABLE_PLAZO' => 'Probables hace más de ' . $diasAlertaProbable . ' días', 'AMBULATORIO' => 'En tratamiento ambulatorio', 'SIN_DATO' => 'Sin dato de tratamiento', 'ALTA' => 'Sin seguimiento activo (de alta)', 'FALLECIDO' => 'Fallecidos'] as $valor => $texto): ?>

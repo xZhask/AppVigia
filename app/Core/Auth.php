@@ -12,6 +12,10 @@ class Auth
         'notificacion-semanal', 'notificacion-semanal/recordar',
         'notificacion-semanal/febriles', 'notificacion-semanal/febriles/exportar',
         'otros-diagnosticos', 'otros-diagnosticos/exportar',
+        // Estadística de dengue de su red (2026-12-24).
+        'estadistica-dengue', 'estadistica-dengue/exportar', 'estadistica-dengue/exportar-casos',
+        'estadistica-dengue/diario', 'estadistica-dengue/diario/exportar', 'estadistica-dengue/seguimiento',
+        'estadistica-dengue/confirmados', 'estadistica-dengue/confirmados/exportar',
         'perfil/contrasena', 'perfil/completar', 'ayuda/jefe-red',
         'login', 'login/olvide', 'login/restablecer', 'logout',
     ];

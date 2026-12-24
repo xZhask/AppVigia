@@ -9,6 +9,7 @@ $indice = [
     'seguimiento-red' => ['Seguimiento semanal', ['recordatorios-red' => 'Recordatorios', 'febriles-red' => 'Febriles por día']],
     'panel-red'       => ['Panel', []],
     'reportes-red'    => ['Reportes', []],
+    'dengue-red'      => ['Estadística de dengue', []],
     'otros-dx-red'    => ['Otros diagnósticos', []],
     'problemas-red'   => ['Problemas frecuentes', []],
 ];
@@ -120,6 +121,11 @@ require __DIR__ . '/_inicio.php';
           </tbody>
         </table></div>
         <p><b>Mapa</b> colorea cada departamento según sus casos: más oscuro, más casos. Cada caso se ubica en el departamento donde está la IPRESS que lo notificó, no en el de su red. Al pasar el cursor sobre un departamento verá sus casos y las IPRESS que notificaron. En el mapa no se eligen filas ni columnas, y el botón <b>Excel</b> descarga la tabla por departamento.</p>
+      </section>
+
+      <section class="guia-seccion" id="dengue-red" data-bloque>
+        <h2>Estadística de dengue <?= $ir('/estadistica-dengue', 'Abrir') ?></h2>
+        <p>Muestra los casos de dengue de las IPRESS de su red: indicadores, casos por IPRESS y por día, tendencia, el <b>reporte diario</b> (hospitalizados y en tratamiento ambulatorio), el <b>seguimiento</b> de cada paciente y los <b>confirmados recientes</b>. Puede filtrar por establecimiento. Las descargas con nombres de pacientes quedan registradas a su nombre.</p>
       </section>
 
       <section class="guia-seccion" id="otros-dx-red" data-bloque>

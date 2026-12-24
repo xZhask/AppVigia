@@ -515,12 +515,64 @@ class EstadisticaDengue
                 $resultado[$bloque][] = $f;
             }
         }
+        if (!empty($filtros['recibidos']) && !empty($filtros['establecimiento_id'])) {
+            // Referidos a esta IPRESS: cuentan mientras siguen internados (o si fallecieron).
+            $recibidos = self::recibidos((int) $filtros['establecimiento_id'], $desde, $corte);
+            $hospRecibidos = self::datosHospitalizacion(array_map(fn($f) => (int) $f['id'], $recibidos));
+            foreach ($recibidos as $f) {
+                [$bloque, $f] = self::situacion($f, $hospRecibidos[(int) $f['id']] ?? [], $corte);
+                $defuncion = $f['fecha_defuncion'] ?: $f['notificacion'];
+                if ($bloque === 'hospitalizados'
+                    || ($bloque === 'fallecidos' && $defuncion <= $corte && substr($defuncion, 0, 4) === substr($corte, 0, 4))) {
+                    $resultado[$bloque][] = $f;
+                }
+            }
+        }
         $orden = fn($a, $b) => [$a['red'], $a['establecimiento'], $a['nombre']] <=> [$b['red'], $b['establecimiento'], $b['nombre']];
         foreach ($resultado as &$lista) {
             usort($lista, $orden);
         }
 
         return $resultado;
+    }
+
+    /**
+     * Pacientes que hospitalizó un establecimiento en fichas de otro
+     * (2026-12-24, «Registrar la hospitalización en esa ficha»): filas de
+     * nominal() notificadas entre $desde y $hasta, con 'recibido' = true y
+     * 'recibido_de' (la IPRESS que notificó). Se reconocen por la bitácora
+     * HOSPITALIZACION de un usuario de ese establecimiento. Sin descartados
+     * ni particulares, como el reporte diario.
+     *
+     * @return list<array>
+     */
+    public static function recibidos(int $establecimientoId, string $desde, string $hasta): array
+    {
+        $consulta = Database::conexion()->prepare(
+            "SELECT DISTINCT c.id, c.establecimiento_id
+               FROM caso_bitacora b
+               JOIN usuario u ON u.id = b.usuario_id
+               JOIN caso c    ON c.id = b.caso_id
+              WHERE b.accion = 'HOSPITALIZACION' AND u.establecimiento_id = :est
+                AND c.establecimiento_id <> :est2 AND c.anulado = 0
+                AND c.fecha_notif BETWEEN :desde AND :hasta"
+        );
+        $consulta->execute(['est' => $establecimientoId, 'est2' => $establecimientoId, 'desde' => $desde, 'hasta' => $hasta]);
+        $porOrigen = [];
+        foreach ($consulta as $fila) {
+            $porOrigen[(int) $fila['establecimiento_id']][(int) $fila['id']] = true;
+        }
+        $filas = [];
+        // Una base nominal por IPRESS de origen (suelen ser una o dos), no del país.
+        foreach ($porOrigen as $origen => $ids) {
+            foreach (self::nominal($desde, $hasta, ['establecimiento_id' => $origen]) as $f) {
+                if (isset($ids[(int) $f['id']]) && !$f['es_descartado'] && $f['condicion_texto'] !== 'PARTICULAR') {
+                    $filas[] = $f + ['recibido' => true, 'recibido_de' => nombreEnOracion($f['establecimiento'])];
+                }
+            }
+        }
+
+        return $filas;
     }
 
     /**
@@ -848,7 +900,7 @@ class EstadisticaDengue
         // Se confirma después de notificar: basta mirar las notificaciones
         // del año anterior a «desde» hasta «hasta».
         $desdeNotif = (new \DateTimeImmutable($filtros['desde']))->modify('-' . self::DIAS_REPORTE_DIARIO . ' days')->format('Y-m-d');
-        $filtrosCasos = ['red_id' => $filtros['red_id'] ?? null];
+        $filtrosCasos = ['red_id' => $filtros['red_id'] ?? null, 'establecimiento_id' => $filtros['establecimiento_id'] ?? null];
         $candidatos = array_filter(self::casos($desdeNotif, $filtros['hasta'], $filtrosCasos), fn($c) => $c['clasificacion'] === 'CONFIRMADO');
         if (!$candidatos) {
             return [];

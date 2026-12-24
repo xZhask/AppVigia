@@ -238,12 +238,11 @@ $enIaas = fn(string $seccion) => $rutaActual === 'iaas/' . $seccion || str_start
         <svg width="17" height="17" viewBox="0 0 17 17" fill="none"><path d="M3 14V7M6.5 14V4M10 14v-5M13.5 14V3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
         Reportes
       </a>
-      <?php if ($puedeVerCatalogos): ?>
-      <a class="nav-item<?= $rutaActual === 'estadistica-dengue' ? ' active' : '' ?>" href="/estadistica-dengue" title="Estadística diaria de dengue (vista de Estadística DIRSAPOL)">
+      <?php // Estadística de dengue (2026-12-24): también el registrador (su IPRESS) y el jefe de red (su red). ?>
+      <a class="nav-item<?= $rutaActual === 'estadistica-dengue' ? ' active' : '' ?>" href="/estadistica-dengue" title="<?= e($puedeVerCatalogos ? 'Estadística diaria de dengue (vista de Estadística DIRSAPOL)' : ($esJefeRed ? 'Estadística de dengue de su red' : 'Estadística de dengue de su IPRESS')) ?>">
         <svg width="17" height="17" viewBox="0 0 17 17" fill="none"><path d="M2.5 14.5h12M4.5 11.5l3-3.5 2.5 2 4-5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
         Estadística de dengue
       </a>
-      <?php endif; ?>
 
       <a class="nav-item<?= $rutaActual === 'ayuda' ? ' active' : '' ?>" href="<?= $esJefeRed ? '/ayuda/jefe-red' : ($puedeVerCatalogos ? '/ayuda/administrador' : '/ayuda') ?>">
         <svg width="17" height="17" viewBox="0 0 17 17" fill="none" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" stroke="currentColor" stroke-width="1.4"/><path d="M6.7 6.8a1.9 1.9 0 1 1 2.9 1.6c-.7.4-1.1.9-1.1 1.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><path d="M8.5 12.2h.01" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>

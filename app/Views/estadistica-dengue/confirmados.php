@@ -32,7 +32,7 @@ $clasesSituacion = [
 <div class="page-head">
   <div>
     <div class="page-title">Confirmados recientes de dengue</div>
-    <div class="page-desc">Fichas que pasaron a «Confirmado», con la fecha y quién las confirmó · <a href="/estadistica-dengue">Volver a la estadística</a></div>
+    <div class="page-desc">Fichas que pasaron a «Confirmado», con la fecha y quién las confirmó · <a href="/estadistica-dengue">Volver a la estadística</a><?php if (!empty($alcance['fijo'])): ?> · <b><?= e($alcance['texto']) ?></b><?php endif; ?></div>
   </div>
   <div class="spacer"></div>
   <div class="ed-descargas">
@@ -46,11 +46,13 @@ $clasesSituacion = [
   <label class="ed-campo" style="flex:2 1 240px"><span>Buscar</span><input type="text" name="q" value="<?= e($filtros['q']) ?>" placeholder="Apellidos, nombres, DNI, CIP o código de ficha"></label>
   <label class="ed-campo"><span>Confirmados desde</span><input type="date" name="desde" value="<?= e($filtros['desde']) ?>" max="<?= e($hoy) ?>"></label>
   <label class="ed-campo"><span>Hasta</span><input type="date" name="hasta" value="<?= e($filtros['hasta']) ?>" max="<?= e($hoy) ?>"></label>
+  <?php if (empty($alcance['fijo'])): ?>
   <label class="ed-campo"><span>Macrorregión / red</span>
     <div class="filtro-caja"><select name="red">
       <option value="">Todas</option>
       <?php foreach ($redes as $red): ?><option value="<?= (int) $red['id'] ?>" <?= seleccionado((string) ($filtros['red_id'] ?? ''), $red['id']) ?>><?= e($red['nombre']) ?></option><?php endforeach; ?>
     </select></div></label>
+  <?php endif; ?>
   <div class="ed-campo" style="justify-content:flex-end"><button type="submit" class="btn btn-primary btn-sm">Buscar</button></div>
 </form>
 
