@@ -3,9 +3,20 @@
 Punto de partida para retomar desde cualquier estación. `PENDIENTES.md` es la
 bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 
-> **PRODUCCIÓN AL DÍA HASTA `0f18169` (subido el 24/12/2026, `parche_d9bfdc7.zip`,
-> 7 archivos, sin SQL; pusheado).** El siguiente parche se arma desde ahí:
-> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d 0f18169 HEAD -- app public sql config)`
+> **PRODUCCIÓN AL DÍA HASTA `e075de6` (subido el 24/12/2026, `parche_hosp_validacion_0f18169.zip`,
+> 4 archivos, sin SQL previo).** El siguiente parche se arma desde ahí:
+> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d e075de6 HEAD -- app public sql config)`
+>
+> **Hospitalización en fichas de dengue en validación (24/12).** Muchas IPRESS envían la ficha a
+> validación creyendo que hace falta para los reportes (no hace falta) y en validación nadie podía
+> anotar la hospitalización ni el alta. Ahora el formulario de hospitalización acepta fichas ABIERTA o
+> VALIDACION (`puedeRegistrarHospitalizacion`). La edición completa sigue bloqueada en validación.
+> `consulta_a97_en_validacion_servidor.sql` (solo lee) dio en producción 58 fichas A97 en validación
+> de 18 IPRESS (Moyobamba 16). `reabrir_a97_en_validacion_servidor.sql` las devuelve a Abierta con
+> bitácora: **pendiente de decisión del usuario; anotar aquí si se corre.** Mensaje para la
+> capacitación del 24/12: no enviar fichas de dengue a validación mientras el caso siga en curso.
+>
+> **Antes, `0f18169`.**
 >
 > **SUBIDO EL 24/12: `parche_d9bfdc7.zip` (7 archivos, sin SQL), «Confirmados recientes» de dengue.** Último pedido de la jefa. Pantalla
 > /estadistica-dengue/confirmados (ADMIN y ESTADISTICA; botón en Estadística de dengue) y su Excel (registrado
