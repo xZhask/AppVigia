@@ -461,7 +461,7 @@ class ReportesController extends Controller
                 $c['cie10'], $c['diagnostico'], $c['tipo_dx'], $c['protegido'],
                 $c['inicio_sintomas'], $c['difusion'], $c['notificacion'], $c['investigacion'], $c['vigilancia'],
                 $c['semana'], $c['mes'], $c['grupo_etario'], $c['anio'],
-                $c['lugar_provincia'], $c['lugar_distrito'], $c['lugar_localidad'],
+                $c['lugar_provincia'], $c['lugar_distrito'], $c['lugar_localidad'], $c['autoctono'],
                 $c['observaciones'], $c['hospitalizado'], $c['situacion'], $c['unidad'],
                 $c['descanso'], $c['descanso1_inicio'], $c['descanso1_fin'], $c['descanso2_inicio'], $c['descanso2_fin'], $c['dias_descanso'],
                 $c['fecha_alta'], $c['codigo'],
@@ -481,7 +481,7 @@ class ReportesController extends Controller
                 $centro('CIE-10'), $texto('Diagnóstico', 40), $centro('Tipo de Dx (P, C, D)'), $centro('Vacuna (protegido)'),
                 $fecha('Inicio de síntomas'), $fecha('Difusión'), $fecha('Notificación'), $centro('Ficha de investigación'), $centro('Vigilancia (PAS, ACT)'),
                 $entero('SE'), $centro('Mes'), $centro('Grupo etario'), $entero('Año'),
-                $texto('Lugar prob. de infección: provincia', 24), $texto('Lugar prob. de infección: distrito', 24), $texto('Lugar prob. de infección: localidad', 24),
+                $texto('Lugar prob. de infección: provincia', 24), $texto('Lugar prob. de infección: distrito', 24), $texto('Lugar prob. de infección: localidad', 24), $centro('Autóctono / importado'),
                 $texto('Observaciones', 40), $centro('Hospitalizado'), $centro('Situación del paciente'), $texto('Unidad', 30),
                 $centro('Descanso médico'), $fecha('Descanso 1: inicio'), $fecha('Descanso 1: término'), $fecha('Descanso 2: inicio'), $fecha('Descanso 2: término'),
                 $entero('Días de descanso'), $fecha('Alta médica'), $texto('Ficha VIGÍA SPNP'),
@@ -502,7 +502,8 @@ class ReportesController extends Controller
                 . 'EDA, IRA, neumonía, SOB y asma no van uno por uno: se cuentan en el consolidado. VIH/SIDA y gestante con VIH / niño expuesto van con las iniciales del paciente.')
             ->nota('Tipo de Dx: P = probable (incluye sospechoso), C = confirmado, D = descartado. Mes: el del sábado que cierra la SE. '
                 . 'Grupo etario: por quinquenios, con la edad en años a la fecha de notificación (los menores de un año van en 0-4). '
-                . 'Situación: NO APLICA para quien no es efectivo PNP.');
+                . 'Situación: NO APLICA para quien no es efectivo PNP. '
+                . 'Autóctono / importado: de la ficha de dengue y arbovirosis (caso autóctono; si no, importado nacional o internacional) y de sarampión/rubéola (fuente de infección); vacío en las demás.');
         $libro->descargar('sabana_individual_' . preg_replace('/[^0-9A-Za-z]+/', '_', $filtros['etiqueta']));
         exit;
     }

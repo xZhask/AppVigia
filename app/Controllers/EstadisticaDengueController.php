@@ -144,7 +144,7 @@ class EstadisticaDengueController extends Controller
             ['titulo' => 'Apellidos y nombres', 'grupo' => 'Paciente', 'anchoMax' => 38], ['titulo' => 'DNI', 'grupo' => 'Paciente'], ['titulo' => 'CIP', 'grupo' => 'Paciente'],
             ['titulo' => 'Sexo', 'grupo' => 'Paciente'], ['titulo' => 'Edad', 'grupo' => 'Paciente', 'tipo' => 'centro'], ['titulo' => 'Condición', 'grupo' => 'Paciente'],
             ['titulo' => 'Grado', 'grupo' => 'Paciente'], ['titulo' => 'Unidad', 'grupo' => 'Paciente', 'anchoMax' => 30],
-            ['titulo' => 'Inicio de síntomas', 'tipo' => 'fecha'], ['titulo' => 'CIE-10', 'tipo' => 'centro'], ['titulo' => 'Tipo de dengue', 'anchoMax' => 26], ['titulo' => 'Clasificación'],
+            ['titulo' => 'Inicio de síntomas', 'tipo' => 'fecha'], ['titulo' => 'CIE-10', 'tipo' => 'centro'], ['titulo' => 'Tipo de dengue', 'anchoMax' => 26], ['titulo' => 'Clasificación'], ['titulo' => 'Autóctono / importado'],
             ['titulo' => 'Vacunado', 'grupo' => 'Vacuna contra el dengue', 'tipo' => 'centro'], ['titulo' => 'Dosis', 'grupo' => 'Vacuna contra el dengue', 'tipo' => 'centro'],
             ['titulo' => 'Año', 'grupo' => 'Vacuna contra el dengue', 'tipo' => 'centro'],
             ['titulo' => 'Hospitalizado', 'grupo' => 'Evolución', 'tipo' => 'centro'], ['titulo' => 'Fecha de hospitalización', 'grupo' => 'Evolución', 'tipo' => 'fecha'],
@@ -155,7 +155,7 @@ class EstadisticaDengueController extends Controller
         $datos = array_map(fn($f) => [
             $f['codigo'], $f['notificacion'], $f['anio'], $f['semana'], $f['red'], nombreEnOracion($f['establecimiento']),
             $f['nombre'], $f['dni'], $f['cip'], $f['sexo_texto'], $f['edad'], $f['condicion_texto'], $f['grado'], $f['unidad'],
-            $f['inicio_sintomas'] ?: null, $f['cie10'], $f['tipo'], $f['clasificacion_txt'],
+            $f['inicio_sintomas'] ?: null, $f['cie10'], $f['tipo'], $f['clasificacion_txt'], $f['autoctono'],
             $f['vacuna'], $f['vacuna_dosis'], $f['vacuna_anio'],
             $si($f['es_hospitalizado']), $f['fecha_hosp'] ?: null, $si($f['es_referido']), $f['fecha_referencia'] ?: null, $f['destino'],
             $si($f['es_fallecido']), $f['fecha_defuncion'] ?: null,

@@ -357,6 +357,7 @@ class FormatoPnp
         }
 
         return self::situacion($fila) + [
+            'autoctono'     => self::autoctonoImportado($valor),
             'id'            => (int) $fila['id'],
             'codigo'        => $fila['codigo'],
             'establecimiento' => (string) $fila['establecimiento'],
@@ -392,6 +393,30 @@ class FormatoPnp
             'situacion'     => $situacion,
             'observaciones' => $valor('reg_observaciones'),
         ];
+    }
+
+    /**
+     * «Autóctono / importado» de la sábana (2026-12-24, pedido de la jefa de
+     * Epidemiología), de lo que trae la ficha: dengue y arbovirosis (ítems
+     * «Caso autóctono» y «Caso importado») y sarampión/rubéola
+     * («Clasificación según fuente de infección»). Vacío en las demás o si
+     * la ficha no lo dice.
+     */
+    private static function autoctonoImportado(callable $valor): string
+    {
+        switch ($valor('a97_caso_autoctono')) {
+            case 'SI':
+                return 'Autóctono';
+            case 'NO':
+                return ['NACIONAL' => 'Importado nacional', 'INTERNACIONAL' => 'Importado internacional'][$valor('a97_caso_importado')] ?? 'Importado';
+            case 'DESCONOCIDO':
+                return 'Desconocido';
+        }
+
+        return [
+            'LOCAL_O_AUTOCTONO' => 'Autóctono', 'IMPORTADO' => 'Importado',
+            'RELACIONADO_A_IMPORTACION' => 'Relacionado a importación', 'FUENTE_DESCONOCIDA' => 'Desconocido',
+        ][$valor('b05_clasificacion_segun_fuente_de_infeccion')] ?? '';
     }
 
     /** Columnas "Situación": grado y ACT/RET del efectivo, o F si es familiar. */
