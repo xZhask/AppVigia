@@ -3,11 +3,11 @@
 Punto de partida para retomar desde cualquier estación. `PENDIENTES.md` es la
 bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 
-> **PRODUCCIÓN AL DÍA HASTA `a815859` (subido el 24/12/2026, `parche_d2b473c.zip`,
-> 11 archivos, sin SQL; pusheado).** El siguiente parche se arma desde ahí:
-> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d a815859 HEAD -- app public sql config)`
+> **PRODUCCIÓN AL DÍA HASTA `0f18169` (subido el 24/12/2026, `parche_d9bfdc7.zip`,
+> 7 archivos, sin SQL; pusheado).** El siguiente parche se arma desde ahí:
+> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d 0f18169 HEAD -- app public sql config)`
 >
-> **ZIP ARMADO, POR SUBIR (24/12): `parche_d9bfdc7.zip` (7 archivos, sin SQL), «Confirmados recientes» de dengue.** Último pedido de la jefa. Pantalla
+> **SUBIDO EL 24/12: `parche_d9bfdc7.zip` (7 archivos, sin SQL), «Confirmados recientes» de dengue.** Último pedido de la jefa. Pantalla
 > /estadistica-dengue/confirmados (ADMIN y ESTADISTICA; botón en Estadística de dengue) y su Excel (registrado
 > en descarga_nominal como `dengue-confirmados`): fichas A97 hoy confirmadas con fecha de confirmación = último
 > «De X a CONFIRMADO» de caso_bitacora o, si nunca cambió, la de registro. ZIP desde `a815859`.
