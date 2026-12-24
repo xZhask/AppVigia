@@ -41,4 +41,15 @@ $campoFecha = fn(string $fecha): string => Csrf::campoOculto() . '<input type="h
       </li>
     <?php endforeach; ?>
   </ul>
+  <?php if (!empty($internadosSinAlta)): $diasAlertaAlta = \App\Models\EstadisticaDengue::DIAS_ALERTA_ALTA; ?>
+    <div class="dengue-sin-alta" role="alert">
+      <b><?= count($internadosSinAlta) ?> paciente<?= count($internadosSinAlta) === 1 ? '' : 's' ?> con dengue internado<?= count($internadosSinAlta) === 1 ? '' : 's' ?> hace más de <?= $diasAlertaAlta ?> días sin fecha de alta.</b>
+      Si ya salió de alta, abra la ficha, pulse «Editar» y anote la fecha de alta en «Evolución»; si sigue internado, no haga nada.
+      <ul>
+        <?php foreach ($internadosSinAlta as $pac): ?>
+          <li><a href="/casos/<?= (int) $pac['id'] ?>"><?= e($pac['codigo']) ?></a> · <?= e($pac['nombre']) ?> · <?= (int) $pac['dias'] ?> días<?= $pac['lugar'] !== '' ? ' en ' . e(nombreEnOracion($pac['lugar'])) : '' ?> (desde el <?= e(fechaIsoADmy($pac['ingreso'])) ?>)</li>
+        <?php endforeach; ?>
+      </ul>
+    </div>
+  <?php endif; ?>
 </div>

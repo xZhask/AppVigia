@@ -5,6 +5,7 @@ use App\Core\Auth;
 use App\Core\Controller;
 use App\Models\Caso;
 use App\Models\DengueSinCasos;
+use App\Models\EstadisticaDengue;
 use App\Models\NotificacionSemanal;
 use App\Models\RedSalud;
 use App\Models\Tablero;
@@ -34,8 +35,10 @@ class PanelController extends Controller
         // Recuadro «Dengue» del registrador: hoy y ayer, con el botón «sin casos».
         $recuadroDengue = $usuario['rol'] === 'REGISTRADOR' && $usuario['establecimiento_id']
             ? DengueSinCasos::recuadro((int) $usuario['establecimiento_id']) : null;
+        // Pacientes de dengue internados hace más de 10 días sin alta (2026-12-23).
+        $internadosSinAlta = $recuadroDengue !== null ? EstadisticaDengue::internadosSinAlta((int) $usuario['establecimiento_id']) : [];
         if (Caso::contarTodos() === 0) {
-            $this->vista('panel/index', ['tituloVista' => 'Panel de vigilancia', 'rutaActual' => '', 'totalFichas' => 0, 'recuadroDengue' => $recuadroDengue]);
+            $this->vista('panel/index', ['tituloVista' => 'Panel de vigilancia', 'rutaActual' => '', 'totalFichas' => 0, 'recuadroDengue' => $recuadroDengue, 'internadosSinAlta' => $internadosSinAlta]);
             return;
         }
 
@@ -158,6 +161,7 @@ class PanelController extends Controller
             'inmediatas'    => Tablero::inmediatasRecientes($usuario),
             'esRegistrador' => $usuario['rol'] === 'REGISTRADOR',
             'recuadroDengue' => $recuadroDengue,
+            'internadosSinAlta' => $internadosSinAlta,
         ]);
     }
 

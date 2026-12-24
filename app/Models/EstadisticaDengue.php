@@ -593,9 +593,25 @@ class EstadisticaDengue
         'Sin dato de tratamiento' => 3, 'Sin seguimiento activo' => 4, 'Descartado' => 5,
     ];
 
-    /** Estados del filtro del seguimiento => situacion_txt que abarcan. */
+    /**
+     * Días de internamiento sin fecha de alta a partir de los cuales se avisa
+     * (2026-12-23, pedido de Epidemiología): un dengue rara vez pasa una
+     * semana internado; más de esto suele ser un alta que nadie anotó, sobre
+     * todo si estuvo en un hospital que no usa VIGÍA.
+     */
+    public const DIAS_ALERTA_ALTA = 10;
+
+    /** Hospitalizado (o referido) hoy, sin fecha de alta, hace más de DIAS_ALERTA_ALTA días. */
+    private static function alertaAlta(array $f): bool
+    {
+        return in_array($f['situacion_txt'], ['Hospitalizado', 'Referido'], true)
+            && $f['fecha_alta'] === '' && $f['dias'] !== null && $f['dias'] > self::DIAS_ALERTA_ALTA;
+    }
+
+    /** Estados del filtro del seguimiento => situacion_txt que abarcan (SIN_ALTA: además, alertaAlta()). */
     public const ESTADOS_SEGUIMIENTO = [
         'HOSPITALIZADO' => ['Hospitalizado', 'Referido'],
+        'SIN_ALTA'      => ['Hospitalizado', 'Referido'],
         'AMBULATORIO'   => ['En tratamiento ambulatorio'],
         'SIN_DATO'      => ['Sin dato de tratamiento'],
         'ALTA'          => ['Sin seguimiento activo'],
@@ -640,6 +656,7 @@ class EstadisticaDengue
                 $f['sin_dato'] = false;
                 $f['alta_txt'] = '';
             }
+            $f['alerta_alta'] = self::alertaAlta($f);
             $f['bitacora'] = $bitacora[(int) $f['id']] ?? [];
             $personas[$f['persona_id']][] = $f;
         }
@@ -671,6 +688,9 @@ class EstadisticaDengue
             if ($estados !== null && !in_array($actual['situacion_txt'], $estados, true)) {
                 continue;
             }
+            if (($filtros['estado'] ?? '') === 'SIN_ALTA' && !$actual['alerta_alta']) {
+                continue;
+            }
             if (!empty($filtros['varias']) && count($fichas) < 2) {
                 continue;
             }
@@ -699,6 +719,43 @@ class EstadisticaDengue
                  'Sin seguimiento activo' => 3, 'Fallecido' => 4, 'Descartado' => 5];
         usort($resultado, fn($a, $b) => [$peso[$a['actual']['situacion_txt']] ?? 9, -($a['actual']['dias'] ?? -1), $a['nombre']]
             <=> [$peso[$b['actual']['situacion_txt']] ?? 9, -($b['actual']['dias'] ?? -1), $b['nombre']]);
+
+        return $resultado;
+    }
+
+    /**
+     * Fichas de dengue de un establecimiento (las que notificó) con el
+     * paciente hospitalizado hoy, sin fecha de alta, hace más de
+     * DIAS_ALERTA_ALTA días: el aviso del Panel del registrador para que
+     * actualice el alta. Mira el último año; sin descartados ni fallecidos.
+     *
+     * @return list<array{id: int, codigo: string, nombre: string, lugar: string, ingreso: string, dias: int}>
+     */
+    public static function internadosSinAlta(int $establecimientoId): array
+    {
+        $hoy = date('Y-m-d');
+        $desde = (new \DateTimeImmutable($hoy))->modify('-' . self::DIAS_REPORTE_DIARIO . ' days')->format('Y-m-d');
+        $filtros = ['establecimiento_id' => $establecimientoId];
+        // Sin hospitalizados en el año no hace falta armar la base nominal.
+        $candidatos = array_filter(self::casos($desde, $hoy, $filtros), fn($c) => $c['hospitalizado'] && !$c['descartado'] && !$c['fallecido']);
+        if (!$candidatos) {
+            return [];
+        }
+        $idsCandidatos = array_flip(array_column($candidatos, 'id'));
+        $filas = array_filter(self::nominal($desde, $hoy, $filtros), fn($f) => isset($idsCandidatos[(int) $f['id']]));
+        $hosp = self::datosHospitalizacion(array_map(fn($f) => (int) $f['id'], $filas));
+        $resultado = [];
+        foreach ($filas as $f) {
+            [, $f] = self::situacion($f, $hosp[(int) $f['id']] ?? [], $hoy);
+            if (!self::alertaAlta($f)) {
+                continue;
+            }
+            $resultado[] = [
+                'id' => (int) $f['id'], 'codigo' => (string) $f['codigo'], 'nombre' => (string) $f['nombre'],
+                'lugar' => trim((string) $f['lugar']), 'ingreso' => $f['fecha_hosp'] ?: $f['notificacion'], 'dias' => (int) $f['dias'],
+            ];
+        }
+        usort($resultado, fn($a, $b) => $b['dias'] <=> $a['dias']);
 
         return $resultado;
     }

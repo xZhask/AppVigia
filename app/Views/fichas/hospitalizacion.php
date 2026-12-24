@@ -47,7 +47,7 @@ $ambulatorioAbierto = $valores['ambulatorio'] === 'SI' && $valores['alta_ambulat
       <?= $campoFecha('ingreso', 'Fecha de hospitalización *') ?>
       <div class="field">
         <label class="fl" for="h-lugar">Lugar (establecimiento de salud u otros)</label>
-        <div class="control"><input type="text" id="h-lugar" name="lugar" value="<?= e($valores['lugar']) ?>" maxlength="150"></div>
+        <div class="control"><input type="text" id="h-lugar" name="lugar" value="<?= e($valores['lugar']) ?>" maxlength="150" list="<?= \App\Models\Establecimiento::DATALIST_LUGAR ?>" autocomplete="off" placeholder="Escriba y elija de la lista, o escriba otro"></div><?= \App\Models\Establecimiento::datalistLugar() ?>
       </div>
       <div class="field">
         <label class="fl" for="h-servicio">Servicio</label>

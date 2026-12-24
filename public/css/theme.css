@@ -2019,6 +2019,10 @@ html[data-theme="dark"]{--dg0:#84422A;--dg1:#C8582A;--dg2:#F2A27A}
 .dengue-dia-cab h3{margin:0;font-size:14.5px}
 .dengue-dia-cab .sub{font-size:12.5px;color:var(--muted);margin-top:2px}
 .dengue-dia-lista{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.dengue-sin-alta{margin-top:12px;padding:10px 12px;border:1px solid var(--s-confirmado);border-radius:9px;background:color-mix(in srgb,var(--s-confirmado) 6%,var(--surface));font-size:12.5px;color:var(--ink-2)}
+.dengue-sin-alta b{color:var(--s-confirmado)}
+.dengue-sin-alta ul{margin:6px 0 0;padding-left:18px}
+.dengue-sin-alta li{margin:2px 0}
 .dengue-dia-lista li{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 12px;border:1px solid var(--line-2);border-radius:10px;background:var(--surface-2)}
 .dengue-dia-lista form{margin-left:auto}
 .dengue-dia-fecha{display:inline-flex;align-items:baseline;gap:6px;min-width:84px}

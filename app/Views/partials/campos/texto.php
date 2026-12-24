@@ -58,12 +58,19 @@ $atributosTexto = match ($formatoTexto) {
     'cie10' => 'type="text" maxlength="10" placeholder="Código o diagnóstico (P21.9, asfixia…)" autocomplete="off" data-cie10="1" title="Escribe el código CIE-10 o parte del diagnóstico y elígelo de la lista" style="text-transform:uppercase"',
     default => 'type="text"',
 };
+// {"sugerencias": "lugares_salud"} (A97, 2026-12-23): texto libre con la lista
+// de establecimientos y lugares ya escritos (Establecimiento::sugerenciasLugar()).
+$sugerenciasTexto = (json_decode((string) ($campo['config'] ?? ''), true) ?: [])['sugerencias'] ?? null;
+if ($sugerenciasTexto === \App\Models\Establecimiento::SUGERENCIAS_LUGAR) {
+    $atributosTexto .= ' list="' . \App\Models\Establecimiento::DATALIST_LUGAR . '" autocomplete="off" maxlength="150" placeholder="Escriba y elija de la lista, o escriba otro"';
+}
 ?>
 <div class="field">
   <label class="fl"><?= e($campo['etiqueta']) ?> <?= $campo['obligatorio'] ? '<span class="req">*</span>' : '' ?></label>
   <div class="control <?= $formatoTexto !== null ? 'mono ' : '' ?><?= $error ? 'err' : '' ?>">
     <input <?= $atributosTexto ?> name="<?= e($nombreCampo) ?>" value="<?= e($valor) ?>">
   </div>
+  <?php if ($sugerenciasTexto === \App\Models\Establecimiento::SUGERENCIAS_LUGAR): ?><?= \App\Models\Establecimiento::datalistLugar() ?><?php endif; ?>
   <?php if ($formatoTexto === 'cie10'): ?><span class="hint" data-cie10-descripcion><?= $error ? '' : e(descripcionCie10((string) $valor) ?? '') ?></span><?php endif; ?>
   <?php if ($error): ?><span class="hint err"><?= e($error) ?></span><?php endif; ?>
 </div>

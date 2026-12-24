@@ -313,6 +313,10 @@ const FORMATO_DENTRO_DE = ['provincia' => 'departamento', 'distrito' => 'provinc
 // misma ficha, y su clasificación; ver imcDesdePesoTalla() en ayudantes.php.
 const CALCULOS_TEXTO = ['iniciales_fecha_nac', 'imc', 'clasificacion_imc'];
 
+// "sugerencias" (A97, 2026-12-23): TEXTO libre con un <datalist>. Hoy solo
+// "lugares_salud" (Establecimiento::sugerenciasLugar()).
+const SUGERENCIAS_TEXTO = ['lugares_salud'];
+
 // reglas_campos: datos del núcleo que puede leer la condición "si" de una regla
 // en vez de un campo_def (B24, 2026-09-14: la identidad de género y "Gestante
 // con VIH" según el sexo al nacer), con los valores que admiten.
@@ -646,6 +650,10 @@ function validarManifiesto(array $manifiesto): void
                     if (array_key_exists('formato', $campo) || !empty($campo['obligatorio']) || !empty($campo['depende_de'])) {
                         throw new RuntimeException("Manifiesto inválido: {$cie10} / \"{$etiqueta}\" es \"calculado\": no admite \"formato\", \"obligatorio\" ni \"depende_de\" (nadie lo escribe).");
                     }
+                }
+                if (array_key_exists('sugerencias', $campo)
+                    && ($tipo !== 'TEXTO' || !in_array($campo['sugerencias'], SUGERENCIAS_TEXTO, true) || array_key_exists('formato', $campo) || array_key_exists('calculado', $campo))) {
+                    throw new RuntimeException("Manifiesto inválido: {$cie10} / \"{$etiqueta}\": \"sugerencias\" va en un TEXTO libre (sin formato ni calculado). Válidos: " . implode(', ', SUGERENCIAS_TEXTO) . '.');
                 }
                 if (array_key_exists('especificar', $campo)) {
                     if ($tipo !== 'SI_NO_FECHA') {
@@ -1889,6 +1897,14 @@ function insertarCampo(PDO $pdo, int $seccionId, string $cie10, array $campo, in
     if (array_key_exists('ayuda', $campo)) {
         $config = json_encode(
             (json_decode((string) $config, true) ?: []) + ['ayuda' => $campo['ayuda']],
+            JSON_UNESCAPED_UNICODE
+        );
+    }
+
+    // "sugerencias" (A97, 2026-12-23): mismo criterio, se suma al config.
+    if (array_key_exists('sugerencias', $campo)) {
+        $config = json_encode(
+            (json_decode((string) $config, true) ?: []) + ['sugerencias' => $campo['sugerencias']],
             JSON_UNESCAPED_UNICODE
         );
     }

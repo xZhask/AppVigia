@@ -19,6 +19,79 @@ class Establecimiento extends Model
         return Database::conexion()->query($sql)->fetchAll();
     }
 
+    /** Clave de campo_def.config que pide sugerencias de lugar de atención (ver sugerenciasLugar()). */
+    public const SUGERENCIAS_LUGAR = 'lugares_salud';
+
+    /**
+     * Sugerencias para los campos «Lugar (establecimiento de salud u otros)»
+     * (2026-12-23): los establecimientos PNP activos y los lugares que ya se
+     * escribieron en los campos con {"sugerencias":"lugares_salud"}, para que
+     * el registrador elija uno en vez de teclearlo con otra ortografía. Las
+     * variantes que solo difieren en mayúsculas, tildes, espacios o signos van
+     * juntas: gana el nombre del padrón y, si no, la forma más usada.
+     *
+     * @return list<string>
+     */
+    public static function sugerenciasLugar(): array
+    {
+        $bd = Database::conexion();
+        $clave = fn(string $texto): string => preg_replace('/[^a-z0-9]+/', '', strtr(mb_strtolower($texto),
+            ['á' => 'a', 'é' => 'e', 'í' => 'i', 'ó' => 'o', 'ú' => 'u', 'ü' => 'u', 'ñ' => 'n']));
+        $elegidos = [];
+        foreach ($bd->query('SELECT nombre FROM establecimiento WHERE activo = 1') as $fila) {
+            $nombre = nombreEnOracion((string) $fila['nombre']);
+            if (($k = $clave($nombre)) !== '') {
+                $elegidos[$k] = $nombre;
+            }
+        }
+        // Se cuentan en PHP (sin GROUP BY por expresión, que el MariaDB del servidor no tolera igual).
+        $usados = [];
+        $consulta = $bd->query(
+            'SELECT cv.valor
+               FROM caso_valor cv
+               JOIN campo_def cd ON cd.id = cv.campo_def_id
+              WHERE cd.config LIKE ' . $bd->quote('%"sugerencias":"' . self::SUGERENCIAS_LUGAR . '"%')
+        );
+        foreach ($consulta as $fila) {
+            $valor = trim((string) $fila['valor']);
+            if ($valor !== '') {
+                $usados[$valor] = ($usados[$valor] ?? 0) + 1;
+            }
+        }
+        uksort($usados, fn($a, $b) => [$usados[$b], $a] <=> [$usados[$a], $b]);
+        foreach (array_keys($usados) as $valor) {
+            $k = $clave((string) $valor);
+            if ($k !== '' && !isset($elegidos[$k])) {
+                $elegidos[$k] = (string) $valor;
+            }
+        }
+        $lista = array_values($elegidos);
+        usort($lista, fn($a, $b) => strcoll(mb_strtolower($a), mb_strtolower($b)));
+
+        return $lista;
+    }
+
+    /**
+     * El <datalist> de sugerenciasLugar(), una sola vez por página: los campos
+     * lo usan con list="<?= Establecimiento::DATALIST_LUGAR ?>".
+     */
+    public const DATALIST_LUGAR = 'sugerencias-lugar-salud';
+
+    public static function datalistLugar(): string
+    {
+        static $pintado = false;
+        if ($pintado) {
+            return '';
+        }
+        $pintado = true;
+        $html = '<datalist id="' . self::DATALIST_LUGAR . '">';
+        foreach (self::sugerenciasLugar() as $lugar) {
+            $html .= '<option value="' . e($lugar) . '"></option>';
+        }
+
+        return $html . '</datalist>';
+    }
+
     /** Padrón completo con red y ubicación (distrito, provincia, departamento) para el catálogo. */
     public static function paraCatalogo(): array
     {

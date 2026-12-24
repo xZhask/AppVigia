@@ -743,6 +743,7 @@
               "etiqueta": "Lugar (establecimiento de salud u otros)",
               "tipo": "TEXTO",
               "orden": 3,
+              "sugerencias": "lugares_salud",
               "depende_de": "Hospitalizado",
               "valor_activador": "1"
             },

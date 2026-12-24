@@ -11,6 +11,8 @@ $hoy = date('Y-m-d');
 $maximo = 300;
 $total = count($pacientes);
 $conVarias = count(array_filter($pacientes, fn($p) => count($p['fichas']) > 1));
+$diasAlerta = \App\Models\EstadisticaDengue::DIAS_ALERTA_ALTA;
+$conAlertaAlta = count(array_filter($pacientes, fn($p) => $p['actual']['alerta_alta']));
 $clasesSituacion = [
     'Hospitalizado' => 'sg-hosp', 'Referido' => 'sg-hosp', 'En tratamiento ambulatorio' => 'sg-amb',
     'Sin dato de tratamiento' => 'sg-sindato', 'Fallecido' => 'sg-fall', 'Descartado' => 'sg-desc',
@@ -31,6 +33,8 @@ $fechaEvento = function (string $f): string {
   .sg-fall{color:var(--ink);background:var(--surface-2)}
   .sg-desc{color:var(--muted)}
   .sg-varias{color:var(--ns-warn, #b26a00);border-color:currentColor;margin-left:4px}
+  .sg-alerta{color:var(--s-confirmado);border-color:currentColor;margin-left:4px;text-decoration:none}
+  .sg-alerta-txt{display:block;font-size:11px;font-weight:600;color:var(--s-confirmado);margin-top:2px}
   .sg-fila{cursor:pointer}
   .sg-fila:hover td{background:var(--surface-2)}
   .sg-detalle td{background:var(--surface-2);padding:10px 14px 14px}
@@ -66,7 +70,7 @@ $fechaEvento = function (string $f): string {
     </select></div></label>
   <label class="ed-campo"><span>Situación hoy</span>
     <div class="filtro-caja"><select name="estado">
-      <?php foreach (['' => 'Todas', 'HOSPITALIZADO' => 'Hospitalizados', 'AMBULATORIO' => 'En tratamiento ambulatorio', 'SIN_DATO' => 'Sin dato de tratamiento', 'ALTA' => 'Sin seguimiento activo (de alta)', 'FALLECIDO' => 'Fallecidos'] as $valor => $texto): ?>
+      <?php foreach (['' => 'Todas', 'HOSPITALIZADO' => 'Hospitalizados', 'SIN_ALTA' => 'Internados hace más de ' . $diasAlerta . ' días sin alta', 'AMBULATORIO' => 'En tratamiento ambulatorio', 'SIN_DATO' => 'Sin dato de tratamiento', 'ALTA' => 'Sin seguimiento activo (de alta)', 'FALLECIDO' => 'Fallecidos'] as $valor => $texto): ?>
         <option value="<?= e($valor) ?>" <?= seleccionado($filtros['estado'], $valor) ?>><?= e($texto) ?></option>
       <?php endforeach; ?>
     </select></div></label>
@@ -84,6 +88,7 @@ $fechaEvento = function (string $f): string {
   <div style="padding:12px 14px;font-size:12.5px;color:var(--ink-2)">
     <b><?= $total ?></b> paciente<?= $total === 1 ? '' : 's' ?> con ficha de dengue notificada del <?= e(fechaIsoADmy($filtros['desde'])) ?> al <?= e(fechaIsoADmy($filtros['hasta'])) ?>.
     <?php if ($conVarias): ?><span class="sg-chip sg-varias"><?= $conVarias ?> con más de una ficha: revise si son duplicados</span><?php endif; ?>
+    <?php if ($conAlertaAlta && $filtros['estado'] !== 'SIN_ALTA'): ?><a class="sg-chip sg-alerta" href="?<?= e(http_build_query(['q' => $filtros['q'], 'desde' => $filtros['desde'], 'hasta' => $filtros['hasta'], 'red' => $filtros['red_id'] ?? '', 'estado' => 'SIN_ALTA', 'clasificacion' => $filtros['clasificacion']])) ?>"><?= $conAlertaAlta ?> internado<?= $conAlertaAlta === 1 ? '' : 's' ?> hace más de <?= $diasAlerta ?> días sin alta</a><?php endif; ?>
     <span class="sg-sub">La situación de hoy sigue la misma regla que el reporte diario. Haga clic en un paciente para ver su línea de tiempo.</span>
   </div>
   <div class="dd-desplaza" style="overflow-x:auto">
@@ -100,7 +105,8 @@ $fechaEvento = function (string $f): string {
         <td><?= e(nombreEnOracion($a['establecimiento'])) ?><span class="sg-sub"><?= e($a['red']) ?></span><?php if ($hospitales): ?><span class="sg-sub sg-hospital">Hospitalizado en: <?= e(implode(' · ', array_map('nombreEnOracion', $hospitales))) ?></span><?php endif; ?></td>
         <td><?= e($a['tipo']) ?><span class="sg-sub"><?= e($a['clasificacion_txt']) ?><?php if ($n > 1): ?> <span class="sg-chip sg-varias"><?= $n ?> fichas</span><?php endif; ?></span></td>
         <td><span class="sg-chip <?= $clasesSituacion[$a['situacion_txt']] ?? '' ?>"><?= e($a['situacion_txt']) ?></span>
-          <?php if ($a['dias'] !== null): ?><span class="sg-sub"><?= (int) $a['dias'] ?> día<?= $a['dias'] === 1 ? '' : 's' ?> <?= in_array($a['situacion_txt'], ['Hospitalizado', 'Referido'], true) ? 'internado' : 'desde el inicio' ?></span><?php endif; ?></td>
+          <?php if ($a['dias'] !== null): ?><span class="sg-sub"><?= (int) $a['dias'] ?> día<?= $a['dias'] === 1 ? '' : 's' ?> <?= in_array($a['situacion_txt'], ['Hospitalizado', 'Referido'], true) ? 'internado' : 'desde el inicio' ?></span><?php endif; ?>
+          <?php if ($a['alerta_alta']): ?><span class="sg-alerta-txt">⚠ Sin alta hace más de <?= $diasAlerta ?> días: confirmar con la IPRESS</span><?php endif; ?></td>
         <td class="mono"><?= $p['ultima'] !== '' ? e($fechaEvento(substr($p['ultima'], 0, 16))) : '—' ?></td>
       </tr>
       <tr class="sg-detalle" data-sg-detalle="<?= $i ?>" hidden>
@@ -115,7 +121,8 @@ $fechaEvento = function (string $f): string {
           </p>
           <?php if ($n > 1): ?><p class="sg-aviso">Este paciente tiene <?= $n ?> fichas de dengue en el periodo. Si son la misma enfermedad, coordine con las IPRESS para anular la que sobra; si es una reinfección, deben quedar las dos.</p><?php endif; ?>
           <?php if ($a['sin_dato']): ?><p class="sg-aviso">La ficha no responde «¿Recibe tratamiento ambulatorio?»: la IPRESS debe completarla.</p><?php endif; ?>
-          <?php if ($a['alta_txt'] === \App\Models\EstadisticaDengue::SIN_FECHA_ALTA): ?><p class="sg-aviso">Sin fecha de alta registrada: si ya salió de alta, la IPRESS debe anotarla.</p><?php endif; ?>
+          <?php if ($a['alerta_alta']): ?><p class="sg-aviso">Lleva <?= (int) $a['dias'] ?> días internado sin fecha de alta. Confirme con <?= e(nombreEnOracion($a['establecimiento'])) ?> si ya salió y pida que anote el alta en la ficha.</p>
+          <?php elseif ($a['alta_txt'] === \App\Models\EstadisticaDengue::SIN_FECHA_ALTA): ?><p class="sg-aviso">Sin fecha de alta registrada: si ya salió de alta, la IPRESS debe anotarla.</p><?php endif; ?>
         </td>
       </tr>
       <?php endforeach; ?>
