@@ -3,9 +3,18 @@
 Punto de partida para retomar desde cualquier estación. `PENDIENTES.md` es la
 bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 
-> **PRODUCCIÓN AL DÍA HASTA `e075de6` (subido el 24/12/2026, `parche_hosp_validacion_0f18169.zip`,
-> 4 archivos, sin SQL previo).** El siguiente parche se arma desde ahí:
-> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d e075de6 HEAD -- app public sql config)`
+> **PRODUCCIÓN AL DÍA HASTA `f197860` (subido el 24/12/2026, `parche_estadistica_dengue_ipress.zip`,
+> 10 archivos, sin SQL).** El siguiente parche se arma desde ahí:
+> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d f197860 HEAD -- app public sql config)`
+>
+> **Estadística de dengue para IPRESS y jefes de red (24/12).** Pedido de IPRESS para su control interno.
+> El REGISTRADOR la ve solo de su IPRESS y el JEFE_RED solo de su red (filtro fijo,
+> `EstadisticaDengueController::alcance()`), con las 4 pantallas y sus Excel (los nominales quedan
+> registrados). El reporte diario del registrador suma a los pacientes que su IPRESS hospitalizó en
+> fichas de otra (bitácora HOSPITALIZACION de un usuario suyo), marcados «Referido a su IPRESS», sin
+> enlace a la ficha (no tiene permiso de verla). El jefe de red no ve referidos de otras redes.
+>
+> **Antes, `e075de6`.**
 >
 > **Hospitalización en fichas de dengue en validación (24/12).** Muchas IPRESS envían la ficha a
 > validación creyendo que hace falta para los reportes (no hace falta) y en validación nadie podía
@@ -1732,6 +1741,23 @@ No tocar sin una respuesta explícita.
         secciones, 11 campos y el catálogo Sí/No no nulo.
       - Después: registrar una HTA y una obesidad de prueba, ver la lista y
         el resumen, y anular los registros de prueba.
+
+14. **¿Quitar el estado «En validación» de las fichas? (24/12) — por decidir.**
+   El aplicativo de COVID del área de tecnología no lo tiene. Hoy su único
+   efecto es bloquear la edición (la IPRESS envía a validación; solo ADMIN
+   cierra o devuelve); los reportes, el Panel y Estadística de dengue no lo
+   miran. Problemas: las IPRESS creen que es requisito para los reportes (58
+   fichas A97 juntadas, reabiertas el 24/12); bloquea alta, clasificación
+   final y laboratorio; una ficha en validación deja de figurar como
+   «pendiente de clasificación final»; depende solo del ADMIN. La bitácora ya
+   da la trazabilidad. Opciones: A) quitarla (botones, pestañas, tarjeta del
+   Panel → «Sin clasificación final», permisos, guías, SQL que devuelva a
+   Abierta con bitácora; la columna `estado` se queda); B) conservar solo
+   «Cerrada», que da Epidemiología; C) dejarla sin bloquear el seguimiento.
+   Trabajo estimado de A: unas horas, sin cambio de esquema. Antes de decidir:
+   consulta de solo lectura en producción (en validación y cerradas por
+   enfermedad) y qué hacer con las ya cerradas (reabrir o dejarlas solo para
+   ADMIN).
 
 ## 4. Pendiente — técnico, sin decisión de por medio
 
