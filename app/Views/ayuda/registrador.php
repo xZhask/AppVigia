@@ -88,7 +88,7 @@ require __DIR__ . '/_inicio.php';
         <p><b>Si aparece «Posible duplicado»:</b> ya hay una ficha de la misma enfermedad con ese documento, de unos 30 días alrededor de la fecha. En las fichas MINSA hay que elegir qué hacer antes de guardar:</p>
         <ul>
           <li><b>Actualizar la ficha existente</b>, si es de su establecimiento y es el mismo episodio.</li>
-          <li><b>Registrar la hospitalización en esa ficha</b> (dengue): si el paciente llega a su hospital ya notificado por otra IPRESS, por ejemplo referido, no cree otra ficha. Anote la fecha de hospitalización, el servicio, la cama, el ingreso a UCI y, cuando corresponda, el alta o la defunción. Si la ficha tenía un tratamiento ambulatorio abierto, se cierra con la fecha de hospitalización. Para anotar después el alta, vuelva a «Nueva ficha», escriba el documento del paciente y elija de nuevo esta opción.</li>
+          <li><b>Registrar la hospitalización en esa ficha</b> (dengue): si el paciente llega a su hospital ya notificado por otra IPRESS, por ejemplo referido, no cree otra ficha. Anote la fecha de hospitalización, el servicio, la cama, el ingreso a UCI y, cuando corresponda, el alta o la defunción. Si la ficha tenía un tratamiento ambulatorio abierto, se cierra con la fecha de hospitalización. Para anotar después el alta, vuelva a «Nueva ficha», escriba el documento del paciente y elija de nuevo esta opción. Funciona aunque la ficha esté en validación.</li>
           <li>Si la ficha es de otra IPRESS y no es de dengue, coordine con ella para que la actualice.</li>
           <li><b>Es un caso nuevo</b>: solo si es otro episodio (por ejemplo, una reinfección). Escriba el motivo; queda registrado en la ficha.</li>
         </ul>

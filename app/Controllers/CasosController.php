@@ -5371,7 +5371,12 @@ class CasosController extends Controller
         ];
     }
 
-    /** ¿Puede el usuario registrar la hospitalización en esta ficha (dengue, abierta, sin ser él el paciente)? */
+    /**
+     * ¿Puede el usuario registrar la hospitalización en esta ficha (dengue,
+     * abierta o en validación, sin ser él el paciente)? En validación desde el
+     * 2026-12-24: muchas IPRESS la envían creyendo que hace falta para los
+     * reportes, y el hospital que recibe al referido quedaba sin poder anotarla.
+     */
     private function puedeRegistrarHospitalizacion(array $caso): bool
     {
         $usuario = Auth::usuario();
@@ -5379,7 +5384,7 @@ class CasosController extends Controller
 
         return in_array($usuario['rol'], self::ROLES_REGISTRO, true)
             && $usuario['establecimiento_id'] !== null
-            && !$caso['anulado'] && $caso['estado'] === 'ABIERTA'
+            && !$caso['anulado'] && in_array($caso['estado'], ['ABIERTA', 'VALIDACION'], true)
             && in_array($caso['cie10'] ?? '', self::CIE10_HOSPITALIZACION_AJENA, true)
             && $enfermedad && hospitalizacionDeFicha($enfermedad) !== null
             && !Caso::esPrivada($caso)
