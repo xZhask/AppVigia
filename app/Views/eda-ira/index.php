@@ -150,6 +150,10 @@ $enlaceDia = fn(string $d): string => '/eda-ira?' . http_build_query(['estableci
   <?php else: ?>
     <div class="card ei-aviso warn"><b><?= $dia === date('Y-m-d') ? 'Hoy' : 'El ' . e(fechaIsoADmy($dia)) ?> aún no está reportado.</b> Llena las casillas de cada tipo de beneficiario y guarda; si no hubo casos, guarda en blanco y quedará como día sin casos.</div>
   <?php endif; ?>
+  <?php // 2026-12-26: al corregir la semana, algunas IPRESS escribían solo los casos nuevos y se perdían los ya guardados. ?>
+  <?php if ($semanal && $registro && $bloqueo === null): ?>
+    <div class="card ei-aviso warn"><b>Al guardar, estas cifras reemplazan a las anteriores: no se suman.</b> Escriba siempre el <b>total de la semana</b>. Por ejemplo, si ya guardó 1 caso y luego llegaron 2 más, escriba <b>3</b>, no 2.</div>
+  <?php endif; ?>
 
   <form method="post" action="/eda-ira" class="card" data-eda-ira>
     <?= Csrf::campoOculto() ?>
@@ -215,7 +219,7 @@ $enlaceDia = fn(string $d): string => '/eda-ira?' . http_build_query(['estableci
     <div class="ei-acciones">
       <?php if ($editable): ?><button type="submit" class="btn btn-primary"><?= $semanal ? 'Guardar la semana' : 'Guardar el día' ?></button><?php endif; ?>
       <p class="ei-nota">
-        <?php if ($semanal): ?>No se reportan pacientes particulares.<?php endif; ?>
+        <?php if ($semanal): ?><b>Cada casilla lleva el total de la semana: al volver a guardar, reemplaza lo anterior.</b> No se reportan pacientes particulares.<?php endif; ?>
         Las casillas son las de NOTI. En NOTI, SOB y asma van sumados; aquí se separan porque el consolidado del Área los pide aparte.
         IRAS de 5 años a más van por grupo de edad; el Área las recibe sumadas.
         <?php if ($iraAmpliada): ?>Este establecimiento tiene en NOTI esas casillas y SOB/ASMA de 05 años a más.
