@@ -7,6 +7,12 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > 2 archivos, sin SQL).** El siguiente parche se arma desde ahí:
 > `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d 9e08fb3 HEAD -- app public sql config)`
 >
+> **PENDIENTE DE SUBIR: `1bd2b28`, aviso en EDAs e IRAs (26/12, 1 archivo: `app/Views/eda-ira/index.php`, sin SQL).**
+> Desde la SE 51 el formulario es uno por semana y al guardar **reemplaza** lo anterior (no suma). Algunas
+> IPRESS, al llegar un caso nuevo, escribían solo ese caso y se perdían los ya guardados (p. ej. guardó 1 el
+> 20/12, llegaron 2 el 21/12 → debe escribir 3, no 2). Ahora, con la semana ya reportada, sale un aviso
+> arriba y una nota junto a «Guardar la semana». Armar el ZIP desde la base de abajo (incluirá este commit).
+>
 > **Ficha devuelta con errores (26/12).** La posta de Huacho no lograba registrar una ficha de dengue:
 > el servidor la rechazaba por un campo y el formulario volvía arriba sin aviso (lo vimos en su video).
 > Ahora `ficha.js` muestra un aviso arriba («La ficha todavía no se guardó…»), salta al primer campo con
