@@ -629,6 +629,12 @@
   .pstep:hover{background:var(--line-2)}
   .pstep.part .pd{border-color:var(--accent);background:linear-gradient(90deg,var(--accent) 50%,transparent 50%)}
   .pstep.on{background:var(--accent-soft);color:var(--ink);font-weight:600}
+  /* Formulario devuelto con errores (2026-12-26): sección en rojo en el avance y aviso arriba. */
+  .pstep.err{color:var(--s-confirmado);font-weight:600}
+  .pstep.err .pd{border-color:var(--s-confirmado);background:var(--s-confirmado)}
+  .aviso-errores-ficha{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:12px 14px;border:1px solid var(--s-confirmado);border-left-width:4px;border-radius:8px;background:color-mix(in srgb,var(--s-confirmado) 8%,var(--surface,#fff));color:var(--ink);font-size:13.5px}
+  .aviso-errores-ficha [data-aviso-texto]{flex:1 1 300px}
+  .aviso-errores-ficha.corregido{border-color:var(--accent);background:var(--accent-soft)}
   .rail-actions{display:flex;flex-direction:column;gap:9px}
   .rail-actions .btn{justify-content:center}
 

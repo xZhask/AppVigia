@@ -1501,6 +1501,89 @@ document.addEventListener('DOMContentLoaded', function () {
   var formProgreso = seccionDeLaFicha ? seccionDeLaFicha.closest('form') : null;
   var progresoFicha = document.getElementById('progresoFicha');
 
+  // ---------- Formulario devuelto con errores (2026-12-26) ----------
+  // Cuando el servidor rechaza la ficha, devuelve el mismo formulario con
+  // los campos en rojo, pero arriba y sin aviso: el usuario creía que se
+  // había guardado (caso real: una posta intentó dos veces una ficha de
+  // dengue). Ahora: aviso arriba, la pantalla va al primer error y el panel
+  // de avance marca en rojo esas secciones. Al corregir un campo, su marca
+  // se quita y el aviso se actualiza.
+  var SELECTOR_ERROR = '.hint.err, .control.err, .input-main.err, .textarea-control.err';
+
+  function marcasDeError(contenedor) {
+    return Array.prototype.filter.call(contenedor.querySelectorAll(SELECTOR_ERROR), function (el) {
+      if (el.offsetParent === null) return false;
+      return !el.classList.contains('hint') || el.textContent.trim() !== '';
+    });
+  }
+
+  // Un error por campo (.field), no por cada marca dentro de él.
+  function camposConError(contenedor) {
+    var campos = [];
+    marcasDeError(contenedor).forEach(function (el) {
+      var campo = el.closest('.field') || el;
+      if (campos.indexOf(campo) === -1) campos.push(campo);
+    });
+    return campos;
+  }
+
+  var avisoErrores = null;
+  var textoBotonGuardar = 'Registrar ficha';
+
+  function actualizarAvisoErrores() {
+    if (!avisoErrores) return;
+    var n = camposConError(formProgreso).length;
+    var texto = avisoErrores.querySelector('[data-aviso-texto]');
+    var boton = avisoErrores.querySelector('button');
+    if (n > 0) {
+      avisoErrores.classList.remove('corregido');
+      texto.innerHTML = '<b>La ficha todavía no se guardó.</b> Corrija ' + (n === 1 ? 'el campo marcado' : 'los ' + n + ' campos marcados')
+        + ' en rojo y vuelva a pulsar «' + textoBotonGuardar + '».';
+      boton.hidden = false;
+    } else {
+      avisoErrores.classList.add('corregido');
+      texto.innerHTML = 'Ya corrigió los campos marcados. Pulse «' + textoBotonGuardar + '» para guardar la ficha.';
+      boton.hidden = true;
+    }
+  }
+
+  function irAlPrimerError() {
+    var campos = camposConError(formProgreso);
+    if (!campos.length) return;
+    // Sin animación: recién cargada la página, el salto directo es más seguro.
+    campos[0].scrollIntoView({ block: 'center' });
+    var control = campos[0].querySelector('input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea:not([disabled])');
+    if (control) {
+      try { control.focus({ preventScroll: true }); } catch (e) { /* navegadores antiguos */ }
+    }
+  }
+
+  if (formProgreso && (formProgreso.getAttribute('method') || '').toLowerCase() === 'post' && camposConError(formProgreso).length) {
+    var botonGuardar = formProgreso.querySelector('button[type=submit]:not([formaction])')
+      || document.querySelector('button[type=submit][form]');
+    if (botonGuardar && botonGuardar.textContent.trim() !== '') textoBotonGuardar = botonGuardar.textContent.trim();
+    avisoErrores = document.createElement('div');
+    avisoErrores.className = 'aviso-errores-ficha';
+    avisoErrores.setAttribute('role', 'alert');
+    avisoErrores.innerHTML = '<span data-aviso-texto></span> <button type="button" class="btn btn-ghost btn-sm">Ir al campo</button>';
+    avisoErrores.querySelector('button').addEventListener('click', irAlPrimerError);
+    var primeraSeccion = formProgreso.querySelector('.card.section');
+    primeraSeccion.parentNode.insertBefore(avisoErrores, primeraSeccion);
+    actualizarAvisoErrores();
+    // Al corregir un campo, deja de contar como error.
+    ['input', 'change'].forEach(function (evento) {
+      formProgreso.addEventListener(evento, function (e) {
+        var campo = e.target.closest && e.target.closest('.field');
+        if (!campo) return;
+        campo.querySelectorAll('.control.err, .input-main.err, .textarea-control.err').forEach(function (el) { el.classList.remove('err'); });
+        campo.querySelectorAll('.hint.err').forEach(function (el) { el.hidden = true; el.classList.remove('err'); });
+        setTimeout(actualizarAvisoErrores, 0);
+      });
+    });
+    // Después de que el resto de la página termine de acomodarse.
+    setTimeout(irAlPrimerError, 300);
+  }
+
   function campoTieneValor(campo) {
     // GRUPO_SI_NO / SI_NO_FECHA / CRONOLOGIA marcan cada fila como
     // "respondido" o "pendiente"; el campo solo cuenta como lleno cuando
@@ -1583,6 +1666,8 @@ document.addEventListener('DOMContentLoaded', function () {
     seccionesDelPanel.forEach(function (seccion, i) {
       var estado = estadoSeccion(seccion);
       if (estado === 'done') completas++;
+      // Con un error del servidor sin corregir, la sección va en rojo.
+      if (avisoErrores && camposConError(seccion).length) estado = (estado ? estado + ' ' : '') + 'err';
       var marca = estado === 'done'
         ? '<svg width="9" height="9" viewBox="0 0 9 9"><path d="M1.5 4.5 4 7l3.5-4.5" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'
         : '';
