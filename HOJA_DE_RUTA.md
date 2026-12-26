@@ -3,9 +3,16 @@
 Punto de partida para retomar desde cualquier estación. `PENDIENTES.md` es la
 bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 
-> **PRODUCCIÓN AL DÍA HASTA `f197860` (subido el 24/12/2026, `parche_estadistica_dengue_ipress.zip`,
-> 10 archivos, sin SQL).** El siguiente parche se arma desde ahí:
-> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d f197860 HEAD -- app public sql config)`
+> **PRODUCCIÓN AL DÍA HASTA `9e08fb3` (subido el 26/12/2026, `parche_aviso_errores_ficha.zip`,
+> 2 archivos, sin SQL).** El siguiente parche se arma desde ahí:
+> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d 9e08fb3 HEAD -- app public sql config)`
+>
+> **Ficha devuelta con errores (26/12).** La posta de Huacho no lograba registrar una ficha de dengue:
+> el servidor la rechazaba por un campo y el formulario volvía arriba sin aviso (lo vimos en su video).
+> Ahora `ficha.js` muestra un aviso arriba («La ficha todavía no se guardó…»), salta al primer campo con
+> error y marca en rojo su sección en «Avance de la ficha». Probado en local con Edge sin interfaz.
+>
+> **Antes, `f197860`.**
 >
 > **Estadística de dengue para IPRESS y jefes de red (24/12).** Pedido de IPRESS para su control interno.
 > El REGISTRADOR la ve solo de su IPRESS y el JEFE_RED solo de su red (filtro fijo,
