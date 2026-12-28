@@ -7,11 +7,11 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > 2 archivos, sin SQL).** El siguiente parche se arma desde ahí:
 > `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d 9e08fb3 HEAD -- app public sql config)`
 >
-> **PENDIENTE DE SUBIR (28/12): «Pendiente» en las pruebas de laboratorio de la A97.** Pedido de una IPRESS
+> **ZIP ARMADO, POR SUBIR (28/12): `parche_d64c6b6.zip` (11 archivos desde 9e08fb3, incluye 1bd2b28). «Pendiente» en las pruebas de laboratorio de la A97.** Pedido de una IPRESS
 > en la reunión (como NotiWeb: prueba solicitada sin resultado). Columna PENDIENTE entre No realizado y
 > Positivo (No realizado sigue por defecto, opción A del usuario; sin las pruebas rápidas, que no están en el
 > papel). Pendiente apaga la fecha de resultado y habilita «Otros: especificar»; sale en la base de
-> laboratorio y en el aviso de probables (Panel y Seguimiento). **SQL ANTES de subir:**
+> laboratorio y en el aviso de probables (Panel y Seguimiento). **SQL justo DESPUÉS de subir los archivos:**
 > `set_a97_lab_pendiente_servidor.sql` (mueve las fechas guardadas de la clave 3 a la 4 y cambia la
 > definición; repetible; probado en MySQL local y MariaDB 11.8).
 >
