@@ -73,7 +73,7 @@ require __DIR__ . '/_inicio.php';
         <?php $captura('nueva-ficha.jpg', 'Formulario de Nueva ficha: arriba, la enfermedad y el botón Cambiar enfermedad; a la derecha, el Avance de la ficha y el botón Registrar ficha', 'Nueva ficha: arriba, la enfermedad; a la derecha, el avance y el botón para registrar.'); ?>
         <ol class="guia-pasos">
           <li>En el menú, pulse <b>Nueva ficha</b>. Se abre el registro de <b>diarrea aguda</b>, lo que más se registra.</li>
-          <li>Si la enfermedad no es la correcta, pulse <b>Cambiar enfermedad</b> y búsquela por nombre o CIE-10. Hacerlo recarga el formulario: elija la enfermedad antes de escribir.</li>
+          <li>Si la enfermedad no es la correcta, pulse <b>Cambiar enfermedad</b> y búsquela por nombre o CIE-10. Hacerlo recarga el formulario: elija la enfermedad antes de escribir. Por la coyuntura, <b>Dengue y arbovirosis</b> sale primero en la lista y es la ficha que se abre de entrada.</li>
           <li>Revise la <b>Fecha de notificación</b>. De ella sale la semana epidemiológica (SE) de la ficha.</li>
           <li>Escriba el <b>documento de identidad</b> del paciente. Con DNI, los apellidos y nombres se completan del padrón o de RENIEC; si la persona ya está registrada, se cargan sus datos. Si no se encuentra, como ocurre con los menores de edad (RENIEC no entrega sus datos), escriba los apellidos y nombres a mano.</li>
           <li>Elija la <a href="#condicion">condición del paciente</a> y complete sus datos.</li>
