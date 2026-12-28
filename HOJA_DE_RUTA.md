@@ -3,11 +3,11 @@
 Punto de partida para retomar desde cualquier estación. `PENDIENTES.md` es la
 bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 
-> **PRODUCCIÓN AL DÍA HASTA `9e08fb3` (subido el 26/12/2026, `parche_aviso_errores_ficha.zip`,
-> 2 archivos, sin SQL).** El siguiente parche se arma desde ahí:
-> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d 9e08fb3 HEAD -- app public sql config)`
+> **PRODUCCIÓN AL DÍA HASTA `00c1054` (subido el 28/12/2026, `parche_cc4de1a.zip`,
+> 13 archivos, con `set_a97_lab_pendiente_servidor.sql` corrido después: config con PENDIENTE y 0 fechas en la columna 3; pusheado).** El siguiente parche se arma desde ahí:
+> `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d 00c1054 HEAD -- app public sql config)`
 >
-> **ZIP ARMADO, POR SUBIR (28/12): `parche_cc4de1a.zip` (13 archivos desde 9e08fb3, incluye 1bd2b28). Dengue primero en Nueva ficha (`Enfermedad::DESTACADAS`, grupo «Coyuntura actual»; vaciarla al pasar la coyuntura) y «Pendiente» en las pruebas de laboratorio de la A97.** Pedido de una IPRESS
+> **SUBIDO EL 28/12: `parche_cc4de1a.zip` (13 archivos desde 9e08fb3, incluye 1bd2b28). Dengue primero en Nueva ficha (`Enfermedad::DESTACADAS`, grupo «Coyuntura actual»; vaciarla al pasar la coyuntura) y «Pendiente» en las pruebas de laboratorio de la A97.** Pedido de una IPRESS
 > en la reunión (como NotiWeb: prueba solicitada sin resultado). Columna PENDIENTE entre No realizado y
 > Positivo (No realizado sigue por defecto, opción A del usuario; sin las pruebas rápidas, que no están en el
 > papel). Pendiente apaga la fecha de resultado y habilita «Otros: especificar»; sale en la base de
@@ -15,7 +15,7 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > `set_a97_lab_pendiente_servidor.sql` (mueve las fechas guardadas de la clave 3 a la 4 y cambia la
 > definición; repetible; probado en MySQL local y MariaDB 11.8).
 >
-> **PENDIENTE DE SUBIR: `1bd2b28`, aviso en EDAs e IRAs (26/12, 1 archivo: `app/Views/eda-ira/index.php`, sin SQL).**
+> **SUBIDO EL 28/12 (en parche_cc4de1a.zip): `1bd2b28`, aviso en EDAs e IRAs (26/12, 1 archivo: `app/Views/eda-ira/index.php`, sin SQL).**
 > Desde la SE 51 el formulario es uno por semana y al guardar **reemplaza** lo anterior (no suma). Algunas
 > IPRESS, al llegar un caso nuevo, escribían solo ese caso y se perdían los ya guardados (p. ej. guardó 1 el
 > 20/12, llegaron 2 el 21/12 → debe escribir 3, no 2). Ahora, con la semana ya reportada, sale un aviso
