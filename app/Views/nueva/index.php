@@ -21,7 +21,11 @@ $nucleoIncluye = fn(string $campo): bool => in_array($campo, $nucleoIncluidos, t
 
 $enfermedadesPorGrupo = [];
 foreach ($enfermedades as $enf) {
-    $enfermedadesPorGrupo[$enf['familia'] ?? 'Otros eventos bajo vigilancia'][] = $enf;
+    // Dengue (2026-12-28): la coyuntura va en su propio grupo, primero (la
+    // consulta ya la trae primera). Ver Enfermedad::DESTACADAS.
+    $grupoEnf = in_array($enf['cie10'] ?? '', Enfermedad::DESTACADAS, true) && $enf['modalidad'] !== 'REGISTRO'
+        ? Enfermedad::GRUPO_DESTACADAS : ($enf['familia'] ?? 'Otros eventos bajo vigilancia');
+    $enfermedadesPorGrupo[$grupoEnf][] = $enf;
 }
 
 $establecimientoNombreInicial = $establecimientoUsuarioNombre;
@@ -793,6 +797,33 @@ if (nucleoAjuste($enfermedad, 'registrar_y_agregar_otra')): ?>
         <input type="text" placeholder="Buscar por nombre o CIE-10" autocomplete="off" data-buscar-enfermedad>
       </div>
       <div class="modal-lista" data-lista-enfermedades>
+        <?php // Grupos de la ventana (2026-12-28): la coyuntura (dengue) se pinta
+        // antes que el acceso a EDAs e IRAs; el resto, después, como siempre.
+        $pintarGruposModal = function (array $gruposModal) use ($registroOtras, $vigilanciaPorPar, $fichasConParEdaIra, $enfermedad): void { ?>
+        <?php foreach ($gruposModal as $familia => $lista): ?>
+          <div class="modal-grupo"><?= e($familia) ?></div>
+          <?php foreach ($lista as $enf): $pares = $registroOtras ? ($vigilanciaPorPar[$enf['cie10'] ?? ''] ?? []) : []; ?>
+            <button type="button" class="modal-item<?= (int) $enf['id'] === (int) $enfermedad['id'] ? ' actual' : '' ?>"
+                    data-id="<?= (int) $enf['id'] ?>" data-nombre="<?= e($enf['nombre_corto'] ?: $enf['nombre']) ?>"
+                    data-busqueda="<?= e(mb_strtolower(($enf['nombre_corto'] ?: $enf['nombre']) . ' ' . $enf['nombre'] . ' ' . ($enf['cie10'] ?? '') . ' ' . ($enf['palabras_clave'] ?? '') . ' ' . implode(' ', array_column($pares, 'descripcion')))) ?>"
+                    <?= (int) $enf['tiene_definicion'] === 0 ? 'disabled' : '' ?>>
+              <span class="mono modal-cie"><?= e(Enfermedad::esRegistro($enf) ? 'PNP' : ($enf['cie10'] ?? '')) ?></span>
+              <span class="modal-nombre"><?= e($enf['nombre_corto'] ?: $enf['nombre']) ?><?php if (($pares || isset($fichasConParEdaIra[$enf['cie10'] ?? ''])) && !empty($enf['criterio'])): ?><small class="modal-criterio">Ficha MINSA · <?= e($enf['criterio']) ?></small><?php endif; ?></span>
+              <?php if ($enf['tipo_notif'] === 'INMEDIATA'): ?><span class="modal-inm">Inmediata</span><?php endif; ?>
+            </button>
+            <?php foreach ($pares as $vig): ?>
+              <button type="button" class="modal-item modal-par" data-id="<?= (int) $registroOtras['id'] ?>" data-nombre="<?= e($vig['descripcion']) ?>"
+                      data-url="/casos/nuevo?<?= e(http_build_query(['enfermedad_id' => (int) $registroOtras['id'], 'cie10' => $vig['codigo']])) ?>"
+                      data-busqueda="<?= e(mb_strtolower($vig['descripcion'] . ' ' . $vig['codigo'] . ' ' . str_replace(',', ' ', $vig['prefijos']) . ' ' . ($enf['nombre_corto'] ?: $enf['nombre']) . ' ' . ($enf['palabras_clave'] ?? ''))) ?>">
+                <span class="mono modal-cie"><?= e($vig['codigo']) ?></span>
+                <span class="modal-nombre"><?= e($vig['descripcion']) ?><small class="modal-criterio">Registro PNP · <?= e($vig['indicacion']) ?></small></span>
+              </button>
+            <?php endforeach; ?>
+          <?php endforeach; ?>
+        <?php endforeach; ?>
+        <?php };
+        $gruposCoyuntura = array_intersect_key($enfermedadesPorGrupo, [Enfermedad::GRUPO_DESTACADAS => true]);
+        $pintarGruposModal($gruposCoyuntura); ?>
         <?php // EDA e IRA (2026-11-26): lo que más se registra, primero. Abre el
         // registro PNP con el grupo puesto ("J00-J06" = IRA). Desde el
         // formulario diario (2026-12-15) ya no se registran por paciente: un
@@ -815,27 +846,7 @@ if (nucleoAjuste($enfermedad, 'registrar_y_agregar_otra')): ?>
             </button>
           <?php endforeach; ?>
         <?php endif; ?>
-        <?php foreach ($enfermedadesPorGrupo as $familia => $lista): ?>
-          <div class="modal-grupo"><?= e($familia) ?></div>
-          <?php foreach ($lista as $enf): $pares = $registroOtras ? ($vigilanciaPorPar[$enf['cie10'] ?? ''] ?? []) : []; ?>
-            <button type="button" class="modal-item<?= (int) $enf['id'] === (int) $enfermedad['id'] ? ' actual' : '' ?>"
-                    data-id="<?= (int) $enf['id'] ?>" data-nombre="<?= e($enf['nombre_corto'] ?: $enf['nombre']) ?>"
-                    data-busqueda="<?= e(mb_strtolower(($enf['nombre_corto'] ?: $enf['nombre']) . ' ' . $enf['nombre'] . ' ' . ($enf['cie10'] ?? '') . ' ' . ($enf['palabras_clave'] ?? '') . ' ' . implode(' ', array_column($pares, 'descripcion')))) ?>"
-                    <?= (int) $enf['tiene_definicion'] === 0 ? 'disabled' : '' ?>>
-              <span class="mono modal-cie"><?= e(Enfermedad::esRegistro($enf) ? 'PNP' : ($enf['cie10'] ?? '')) ?></span>
-              <span class="modal-nombre"><?= e($enf['nombre_corto'] ?: $enf['nombre']) ?><?php if (($pares || isset($fichasConParEdaIra[$enf['cie10'] ?? ''])) && !empty($enf['criterio'])): ?><small class="modal-criterio">Ficha MINSA · <?= e($enf['criterio']) ?></small><?php endif; ?></span>
-              <?php if ($enf['tipo_notif'] === 'INMEDIATA'): ?><span class="modal-inm">Inmediata</span><?php endif; ?>
-            </button>
-            <?php foreach ($pares as $vig): ?>
-              <button type="button" class="modal-item modal-par" data-id="<?= (int) $registroOtras['id'] ?>" data-nombre="<?= e($vig['descripcion']) ?>"
-                      data-url="/casos/nuevo?<?= e(http_build_query(['enfermedad_id' => (int) $registroOtras['id'], 'cie10' => $vig['codigo']])) ?>"
-                      data-busqueda="<?= e(mb_strtolower($vig['descripcion'] . ' ' . $vig['codigo'] . ' ' . str_replace(',', ' ', $vig['prefijos']) . ' ' . ($enf['nombre_corto'] ?: $enf['nombre']) . ' ' . ($enf['palabras_clave'] ?? ''))) ?>">
-                <span class="mono modal-cie"><?= e($vig['codigo']) ?></span>
-                <span class="modal-nombre"><?= e($vig['descripcion']) ?><small class="modal-criterio">Registro PNP · <?= e($vig['indicacion']) ?></small></span>
-              </button>
-            <?php endforeach; ?>
-          <?php endforeach; ?>
-        <?php endforeach; ?>
+        <?php $pintarGruposModal(array_diff_key($enfermedadesPorGrupo, $gruposCoyuntura)); ?>
         <div class="modal-vacio" hidden>Ninguna enfermedad de la lista coincide.</div>
         <?php // Registros PNP (2026-10-21): los códigos del listado de
         // vigilancia PNP sin ficha MINSA abren el registro de otras

@@ -29,6 +29,15 @@ class Enfermedad extends Model
     }
 
     /**
+     * Fichas de la coyuntura (2026-12-28, dengue): salen primero en «Cambiar
+     * enfermedad», en el grupo GRUPO_DESTACADAS, y son la que abre «Nueva
+     * ficha» sin enfermedad elegida. Cuando pase la coyuntura, vaciar la lista
+     * (o cambiarla) devuelve el orden por familias.
+     */
+    public const DESTACADAS = ['A97'];
+    public const GRUPO_DESTACADAS = 'Coyuntura actual';
+
+    /**
      * Igual que activas(), agrupadas por `grupo` y con la bandera
      * `tiene_definicion` (si ya tiene al menos una seccion_def propia), para
      * el selector de "Nueva ficha": agrupar por optgroup y avisar cuáles
@@ -38,13 +47,15 @@ class Enfermedad extends Model
      */
     public static function activasConDefinicion(): array
     {
+        $destacadas = implode(', ', array_map(fn($c) => Database::conexion()->quote($c), self::DESTACADAS ?: ['']));
         return Database::conexion()->query(
             "SELECT e.*, EXISTS(
                         SELECT 1 FROM seccion_def sd WHERE sd.enfermedad_id = e.id
                     ) AS tiene_definicion
                FROM enfermedad e
               WHERE e.activo = 1 AND e.modalidad <> 'SIN_VIGILANCIA'
-           ORDER BY e.modalidad = 'REGISTRO',
+           ORDER BY e.cie10 IN ($destacadas) DESC,
+                    e.modalidad = 'REGISTRO',
                     FIELD(e.familia, 'Inmunoprevenibles', 'Metaxénicas y zoonóticas', 'Transmisión hídrica y alimentaria', 'Materno-perinatal y transmisión vertical', 'Otros eventos bajo vigilancia'),
                     tiene_definicion DESC, 
                     e.nombre_corto"
