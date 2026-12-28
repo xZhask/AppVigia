@@ -696,11 +696,13 @@
               ],
               "columnas": [
                 "NO REALIZADO",
+                "PENDIENTE",
                 "POSITIVO",
                 "NEGATIVO",
                 "Fecha de resultado"
               ],
               "_nota_gate": "matriz.php gatea 'Fecha de resultado' por fila: habilitada solo con Positivo/Negativo, deshabilitada con 'No realizado' o sin marcar (fallback nuevo del motor para MATRIZ con una columna \"negativa\" explícita que no sea \"SI\" -- ver comentario en campos/matriz.php -- cero impacto en los demás MATRIZ del sistema, todos auditados). 2026-08-14 (pedido del usuario, tras ver que Positivo/Negativo sin tercera opción no permitía declarar explícitamente que una prueba no se realizó).",
+              "_nota_pendiente": "2026-12-28 (pedido de las IPRESS, como NotiWeb: prueba solicitada sin resultado): columna PENDIENTE entre No realizado y Positivo. Como No realizado, deja apagada la Fecha de resultado; habilita «Otros: especificar». Al insertarla, la fecha pasa de la clave 3 a la 4 en caso_valor: sql/migraciones/set_a97_lab_pendiente_servidor.sql. «No realizado» sigue marcado por defecto (opción A del usuario).",
               "_nota_v03": "Ítem 60 de la V.03: sin Aislamiento viral ni inmunohistoquímica; qRT-PCR pasa a «Prueba molecular». El SQL reordena las filas guardadas; un aislamiento o una inmunohistoquímica con resultado pasa a «Otros» si esa fila estaba libre."
             },
             {

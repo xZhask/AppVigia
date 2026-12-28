@@ -2438,7 +2438,8 @@ document.addEventListener('DOMContentLoaded', function () {
           if (tieneOpcionSi) {
             esActivador = (inputSeleccionado.value === 'SI' || inputSeleccionado.value === 'SÍ');
           } else if (inputNegativo) {
-            esActivador = (inputSeleccionado.value !== 'NO REALIZADO' && inputSeleccionado.value !== 'NO_REALIZADO');
+            // «Pendiente» (A97, 2026-12-28): sin resultado todavía, sin fecha.
+            esActivador = (inputSeleccionado.value !== 'NO REALIZADO' && inputSeleccionado.value !== 'NO_REALIZADO' && inputSeleccionado.value !== 'PENDIENTE');
           } else {
             esActivador = true;
           }

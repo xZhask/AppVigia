@@ -231,7 +231,10 @@ $filasSonSoloIndice = !empty($filas) && !array_filter($filas, fn ($f) => !preg_m
               $valFilaRadio = (string) $columnas[$colNegativoIdx];
           }
           $filaEsSi = $colSiIdx !== null && (string) $valFilaRadio === (string) $columnas[$colSiIdx];
-          $filaEsNegativo = $colNegativoIdx !== null && (string) $valFilaRadio === (string) $columnas[$colNegativoIdx];
+          // «Pendiente» (A97, 2026-12-28): prueba solicitada sin resultado;
+          // como «No realizado», sin fecha de resultado.
+          $filaEsNegativo = $colNegativoIdx !== null && ((string) $valFilaRadio === (string) $columnas[$colNegativoIdx]
+              || mb_strtoupper(trim((string) $valFilaRadio)) === 'PENDIENTE');
         ?>
           <tr class="grupo-si-no-row">
             <?php if (!$filasSonSoloIndice): ?>

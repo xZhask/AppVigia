@@ -7,6 +7,14 @@ bitácora histórica (más de 7.000 líneas); esto es lo que sigue vigente.
 > 2 archivos, sin SQL).** El siguiente parche se arma desde ahí:
 > `git archive -o despliegue/parche_<commit>.zip HEAD $(git diff --name-only --diff-filter=d 9e08fb3 HEAD -- app public sql config)`
 >
+> **PENDIENTE DE SUBIR (28/12): «Pendiente» en las pruebas de laboratorio de la A97.** Pedido de una IPRESS
+> en la reunión (como NotiWeb: prueba solicitada sin resultado). Columna PENDIENTE entre No realizado y
+> Positivo (No realizado sigue por defecto, opción A del usuario; sin las pruebas rápidas, que no están en el
+> papel). Pendiente apaga la fecha de resultado y habilita «Otros: especificar»; sale en la base de
+> laboratorio y en el aviso de probables (Panel y Seguimiento). **SQL ANTES de subir:**
+> `set_a97_lab_pendiente_servidor.sql` (mueve las fechas guardadas de la clave 3 a la 4 y cambia la
+> definición; repetible; probado en MySQL local y MariaDB 11.8).
+>
 > **PENDIENTE DE SUBIR: `1bd2b28`, aviso en EDAs e IRAs (26/12, 1 archivo: `app/Views/eda-ira/index.php`, sin SQL).**
 > Desde la SE 51 el formulario es uno por semana y al guardar **reemplaza** lo anterior (no suma). Algunas
 > IPRESS, al llegar un caso nuevo, escribían solo ese caso y se perdían los ya guardados (p. ej. guardó 1 el

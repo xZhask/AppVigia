@@ -35,7 +35,7 @@ class BaseLaboratorio
         'toma_1'       => 'a97_fecha_de_toma_primera_muestra',
         'toma_2'       => 'a97_fecha_de_toma_segunda_muestra',
         'otros'        => 'a97_otros_prueba_especificar',
-        'columna_fecha' => 3,
+        'columna_fecha' => 'Fecha de resultado',
     ];
 
     /** Resultados de serología/PCR de caso_muestra (B05, P35.0). */
@@ -218,7 +218,11 @@ class BaseLaboratorio
             return [];
         }
         $campo = CampoDef::porClave($enfermedadId, self::PANEL_A97['campo']);
-        $filasPanel = json_decode((string) ($campo['config'] ?? ''), true)['filas'] ?? [];
+        $configPanel = json_decode((string) ($campo['config'] ?? ''), true) ?: [];
+        $filasPanel = $configPanel['filas'] ?? [];
+        // Índice de «Fecha de resultado» según el config (era 3; es 4 desde que
+        // se agregó «Pendiente», 2026-12-28).
+        $columnaFecha = array_search(self::PANEL_A97['columna_fecha'], $configPanel['columnas'] ?? [], true);
         $fechaDe = fn(string $clave): string => fechaIsoValida((string) ($v[$clave]['valor'] ?? '')) ?: '';
 
         $pruebas = [];
@@ -238,7 +242,7 @@ class BaseLaboratorio
                 'prueba'          => $nombre,
                 'fecha_toma'      => $fechaDe(str_contains($nombre, '2.ª muestra') ? self::PANEL_A97['toma_2'] : self::PANEL_A97['toma_1']),
                 'resultado'       => mb_convert_case(mb_strtolower($marcado), MB_CASE_TITLE),
-                'fecha_resultado' => is_array($fila) ? (fechaIsoValida((string) ($fila[self::PANEL_A97['columna_fecha']] ?? '')) ?: '') : '',
+                'fecha_resultado' => is_array($fila) && $columnaFecha !== false ? (fechaIsoValida((string) ($fila[$columnaFecha] ?? '')) ?: '') : '',
                 'detalle'         => '',
             ];
         }

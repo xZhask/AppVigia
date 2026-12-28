@@ -880,8 +880,8 @@ $renderizarCampos = function (int $seccionId) use (&$opcionesPorCatalogo, $valor
             endif;
             $abreWrapOtrosLabA97 = ($campo['clave'] ?? '') === 'a97_otros_prueba_especificar' && $nombreRadioOtrosLabA97 !== '';
             if ($abreWrapOtrosLabA97):
-                $ocultoOtrosLabA97 = !in_array($valorOtrosLabA97, ['POSITIVO', 'NEGATIVO'], true);
-                ?><div class="dep-wrap" data-depende-de="<?= e($nombreRadioOtrosLabA97) ?>" data-valor-activador="POSITIVO,NEGATIVO" <?= $ocultoOtrosLabA97 ? 'hidden' : '' ?>><?php
+                $ocultoOtrosLabA97 = !in_array($valorOtrosLabA97, ['PENDIENTE', 'POSITIVO', 'NEGATIVO'], true);
+                ?><div class="dep-wrap" data-depende-de="<?= e($nombreRadioOtrosLabA97) ?>" data-valor-activador="PENDIENTE,POSITIVO,NEGATIVO" <?= $ocultoOtrosLabA97 ? 'hidden' : '' ?>><?php
             endif;
             if (in_array($campo['clave'] ?? '', ['a44_palidez', 'a44_petequias', 'a44_equimosis', 'a44_conjuntivas_palidas', 'a44_escleroticas_ictericas', 'a44_inyeccion_conjuntival'], true)):
                 // Petequias/Equimosis van en 2 columnas, una junto a la otra

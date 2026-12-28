@@ -129,7 +129,7 @@ $fechaEvento = function (string $f): string {
           <?php if ($a['sin_dato']): ?><p class="sg-aviso">La ficha no responde «¿Recibe tratamiento ambulatorio?»: la IPRESS debe completarla.</p><?php endif; ?>
           <?php if ($a['alerta_alta']): ?><p class="sg-aviso">Lleva <?= (int) $a['dias'] ?> días internado sin fecha de alta. Confirme con <?= e(nombreEnOracion($a['establecimiento'])) ?> si ya salió y pida que anote el alta en la ficha.</p>
           <?php elseif ($a['alta_txt'] === \App\Models\EstadisticaDengue::SIN_FECHA_ALTA): ?><p class="sg-aviso">Sin fecha de alta registrada: si ya salió de alta, la IPRESS debe anotarla.</p><?php endif; ?>
-          <?php foreach ($p['probables_vencidas'] as $pv): ?><p class="sg-aviso">La ficha <?= e($pv['codigo']) ?> sigue en «Probable» desde su notificación hace <?= (int) $pv['dias_probable'] ?> días. Pida a <?= e(nombreEnOracion($pv['establecimiento'])) ?> el resultado de laboratorio y que confirme o descarte el caso.</p><?php endforeach; ?>
+          <?php foreach ($p['probables_vencidas'] as $pv): ?><p class="sg-aviso">La ficha <?= e($pv['codigo']) ?> sigue en «Probable» desde su notificación hace <?= (int) $pv['dias_probable'] ?> días. <?= $pv['pruebas_pendientes'] ? 'Prueba' . (count($pv['pruebas_pendientes']) === 1 ? '' : 's') . ' pendiente' . (count($pv['pruebas_pendientes']) === 1 ? '' : 's') . ': ' . e(implode(', ', $pv['pruebas_pendientes'])) . '. ' : 'La ficha no tiene ninguna prueba marcada como pendiente. ' ?>Pida a <?= e(nombreEnOracion($pv['establecimiento'])) ?> el resultado de laboratorio y que confirme o descarte el caso.</p><?php endforeach; ?>
         </td>
       </tr>
       <?php endforeach; ?>

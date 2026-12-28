@@ -58,7 +58,7 @@ $campoFecha = fn(string $fecha): string => Csrf::campoOculto() . '<input type="h
       Con el resultado de laboratorio, abra la ficha, pulse «Editar» y cambie la clasificación a «Confirmado» o «Descartado». Si aún no hay resultado, no haga nada.
       <ul>
         <?php foreach (array_slice($probablesSinCerrar, 0, $maxProb) as $pac): ?>
-          <li><a href="/casos/<?= (int) $pac['id'] ?>"><?= e($pac['codigo']) ?></a> · <?= e($pac['nombre']) ?> · notificada el <?= e(fechaIsoADmy($pac['notificacion'])) ?> (<?= (int) $pac['dias'] ?> días)</li>
+          <li><a href="/casos/<?= (int) $pac['id'] ?>"><?= e($pac['codigo']) ?></a> · <?= e($pac['nombre']) ?> · notificada el <?= e(fechaIsoADmy($pac['notificacion'])) ?> (<?= (int) $pac['dias'] ?> días)<?= $pac['pendientes'] ? ' · <b>pendiente: ' . e(implode(', ', $pac['pendientes'])) . '</b>' : '' ?></li>
         <?php endforeach; ?>
         <?php if ($nProb > $maxProb): ?><li>y <?= $nProb - $maxProb ?> más.</li><?php endif; ?>
       </ul>

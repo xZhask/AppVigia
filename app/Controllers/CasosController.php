@@ -1986,7 +1986,7 @@ class CasosController extends Controller
             }
 
             if ($campo['clave'] === 'a97_otros_prueba_especificar') {
-                $activadoOtrosLabA97 = in_array($valorOtrosLabA97Post, ['POSITIVO', 'NEGATIVO'], true);
+                $activadoOtrosLabA97 = in_array($valorOtrosLabA97Post, ['PENDIENTE', 'POSITIVO', 'NEGATIVO'], true);
                 $valOtrosEspecificar = $activadoOtrosLabA97 ? trim((string) ($_POST[$nombreCampo] ?? '')) : '';
                 $valoresCampos[$campoId] = $valOtrosEspecificar;
                 if ($valOtrosEspecificar !== '') {

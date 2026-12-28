@@ -455,11 +455,47 @@ class EstadisticaDengue
                 'destino'           => $valor('a97_hospital_c_s'),
                 'es_fallecido'      => $c['fallecido'],
                 'fecha_defuncion'   => $fecha('a97_fecha_de_defuncion'),
+                // Pruebas de laboratorio en «Pendiente» (2026-12-28).
+                'pruebas_pendientes' => self::pruebasPendientes($valor('a97_pruebas_de_laboratorio'), $valor('a97_otros_prueba_especificar')),
             ];
         }
         usort($filas, fn($x, $y) => [$x['notificacion'], $x['establecimiento'], $x['id']] <=> [$y['notificacion'], $y['establecimiento'], $y['id']]);
 
         return $filas;
+    }
+
+    /**
+     * Nombres de las pruebas en «Pendiente» de la tabla de laboratorio de la
+     * ficha (2026-12-28), en el orden del papel: «ELISA NS1 dengue»,
+     * «Otros: …». Vacío si no hay ninguna.
+     *
+     * @return list<string>
+     */
+    private static function pruebasPendientes(string $json, string $otros): array
+    {
+        static $filas = null;
+        $panel = json_decode($json, true);
+        if (!is_array($panel) || !str_contains($json, 'PENDIENTE')) {
+            return [];
+        }
+        if ($filas === null) {
+            $config = Database::conexion()->query(
+                "SELECT cd.config FROM campo_def cd
+                   JOIN seccion_def s ON s.id = cd.seccion_id
+                   JOIN enfermedad e ON e.id = s.enfermedad_id AND e.cie10 = 'A97'
+                  WHERE cd.clave = 'a97_pruebas_de_laboratorio' LIMIT 1"
+            )->fetchColumn();
+            $filas = json_decode((string) $config, true)['filas'] ?? [];
+        }
+        $pendientes = [];
+        foreach ($panel as $indice => $fila) {
+            if (is_array($fila) && ($fila['_radio'] ?? '') === 'PENDIENTE') {
+                $nombre = (string) ($filas[(int) $indice] ?? '');
+                $pendientes[] = $nombre === 'Otros' && trim($otros) !== '' ? 'Otros: ' . trim($otros) : $nombre;
+            }
+        }
+
+        return array_values(array_filter($pendientes, fn($n) => $n !== ''));
     }
 
     /** Días que se miran hacia atrás desde la fecha de corte del reporte diario. */
@@ -871,6 +907,7 @@ class EstadisticaDengue
             $resultado[] = [
                 'id' => (int) $f['id'], 'codigo' => (string) $f['codigo'], 'nombre' => (string) $f['nombre'],
                 'notificacion' => (string) $f['notificacion'], 'dias' => $dias,
+                'pendientes' => $f['pruebas_pendientes'],
             ];
         }
         usort($resultado, fn($a, $b) => [$b['dias'], $a['id']] <=> [$a['dias'], $b['id']]);
